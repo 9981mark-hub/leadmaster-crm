@@ -13,6 +13,7 @@ import { safeFormat } from '../../utils';
 import { useAuth } from '../../contexts/AuthContext';
 import { canViewInboundPath, canViewRealPartnerName, getPartnerDisplayName } from '../../services/org';
 import { useVisibilityPolicy } from '../../services/visibilityPolicy';
+import { TranscriptChatView, parseTranscriptTextToLines } from '../common/TranscriptChatView';
 
 interface CaseDetailDrawerProps {
   c: Case | null;
@@ -311,17 +312,24 @@ export const CaseDetailDrawer: React.FC<CaseDetailDrawerProps> = ({
                   </h4>
                 </div>
 
-                {/* 최근 메모 3건 */}
-                <div className="space-y-2 max-h-48 overflow-y-auto custom-scrollbar">
+                {/* 최근 메모 5건 (대화록 형식이면 메신저 말풍선 뷰어로 자동 표시) */}
+                <div className="space-y-2 max-h-64 overflow-y-auto custom-scrollbar">
                   {c.specialMemo && c.specialMemo.length > 0 ? (
-                    [...c.specialMemo].reverse().slice(0, 5).map((m, idx) => (
-                      <div key={m.id || idx} className="text-xs p-2 bg-[#f6f7fb] dark:bg-muted/40 rounded-[6px] border border-[#d0d4e4]/60 dark:border-border">
-                        <div className="flex justify-between text-xs text-[#676879] dark:text-muted-foreground mb-0.5 font-mono">
-                          <span>{safeFormat(m.createdAt, 'yyyy-MM-dd HH:mm')}</span>
+                    [...c.specialMemo].reverse().slice(0, 5).map((m, idx) => {
+                      const chatLines = parseTranscriptTextToLines(m.content || '');
+                      return (
+                        <div key={m.id || idx} className="text-xs p-2.5 bg-[#f6f7fb] dark:bg-muted/40 rounded-[8px] border border-[#d0d4e4]/60 dark:border-border">
+                          <div className="flex justify-between text-xs text-[#676879] dark:text-muted-foreground mb-1.5 font-mono">
+                            <span>{safeFormat(m.createdAt, 'yyyy-MM-dd HH:mm')}</span>
+                          </div>
+                          {chatLines ? (
+                            <TranscriptChatView lines={chatLines} compact />
+                          ) : (
+                            <p className="text-[#323338] dark:text-foreground whitespace-pre-wrap">{m.content}</p>
+                          )}
                         </div>
-                        <p className="text-[#323338] dark:text-foreground whitespace-pre-wrap">{m.content}</p>
-                      </div>
-                    ))
+                      );
+                    })
                   ) : (
                     <p className="text-xs text-[#676879] dark:text-muted-foreground py-2 text-center">등록된 메모가 없습니다.</p>
                   )}

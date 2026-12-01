@@ -5,6 +5,7 @@ import { generateSummary, injectSummaryMetadata, parseAiTranscript } from '../..
 import { FillFromSummaryButton } from './FillFromSummaryButton';
 import { useCaseCallHistory } from '../../services/callHistory';
 import { CallHistoryTimeline } from './CallHistoryTimeline';
+import { TranscriptChatView } from '../common/TranscriptChatView';
 
 interface CaseSummaryTabProps {
     c: Case;
@@ -134,25 +135,9 @@ export const CaseSummaryTab: React.FC<CaseSummaryTabProps> = ({
     };
 
     const showTranscript = (!!activeRawText || hasTranscript) && aiTab === 'transcript';
-    const transcriptList = activeTranscriptLines.length > 0 ? activeTranscriptLines.map(line => {
-        const isAgent = /상담원|담당자|사무장/.test(line.speaker);
-        return (
-            <div
-                key={line.id}
-                className={`p-2.5 rounded-lg border text-xs leading-relaxed ${
-                    isAgent
-                        ? 'bg-muted/40 border-border text-foreground'
-                        : 'bg-card border-border text-foreground'
-                }`}
-            >
-                <div className="flex items-center gap-2 mb-1">
-                    <span className="font-semibold text-primary">{line.speaker}</span>
-                    {line.time && <span className="text-xs text-muted-foreground font-mono tabular-nums">{line.time}</span>}
-                </div>
-                <div className="whitespace-pre-wrap">{line.text}</div>
-            </div>
-        );
-    }) : (
+    const transcriptList = activeTranscriptLines.length > 0 ? (
+        <TranscriptChatView lines={activeTranscriptLines} />
+    ) : (
         <div className="text-sm text-muted-foreground whitespace-pre-wrap">
             {activeRawTranscript || '분석된 대화록이 없습니다.'}
         </div>
