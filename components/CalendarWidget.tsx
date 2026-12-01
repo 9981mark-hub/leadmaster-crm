@@ -8,10 +8,11 @@ import {
 import { ko } from 'date-fns/locale';
 import {
   ChevronLeft, ChevronRight, Phone, Briefcase, MapPin, MoreHorizontal,
-  Calendar, List, Clock, Plus, Filter, DollarSign, FileText, Edit, Download, Gift
+  Calendar, List, Clock, Plus, Filter, DollarSign, FileText, Edit, Download, Gift,
+  X, ArrowRight
 } from 'lucide-react';
 import { Case, SettlementBatch, CalendarMemo, CalendarEventType, Partner, CommissionRule, SettlementConfig } from '../types';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { fetchCalendarMemos, createCalendarMemo, updateCalendarMemo, deleteCalendarMemo } from '../services/calendarMemoService';
 import { fetchKoreanHolidays, HolidayEvent, downloadICS } from '../services/icsService';
 import CalendarMemoModal from './CalendarMemoModal';
@@ -94,6 +95,7 @@ export default function CalendarWidget({
   selectedDate,
   showFilters = true
 }: CalendarWidgetProps) {
+  const navigate = useNavigate();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [hoveredDate, setHoveredDate] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('month');
@@ -102,6 +104,8 @@ export default function CalendarWidget({
   const [isMemoModalOpen, setIsMemoModalOpen] = useState(false);
   const [memoModalDate, setMemoModalDate] = useState<string | undefined>();
   const [editingMemo, setEditingMemo] = useState<CalendarMemo | null>(null);
+  const [previewEvent, setPreviewEvent] = useState<UnifiedEvent | null>(null);
+  const [dayModalDate, setDayModalDate] = useState<Date | null>(null);
 
   // Filters (including holiday)
   const [filters, setFilters] = useState<Record<ExtendedEventType, boolean>>({
@@ -565,6 +569,16 @@ export default function CalendarWidget({
     }
   };
 
+  // 일정 칩 클릭 공통 핸들러: 메모는 즉시 편집, 나머지는 퀵 뷰 팝업 오픈
+  const handleEventClick = (ev: UnifiedEvent) => {
+    if (ev.type === 'memo' && ev.id.startsWith('memo-')) {
+      const memoId = ev.id.replace('memo-', '').replace(/-\d+$/, '');
+      handleEditMemo(memoId);
+      return;
+    }
+    setPreviewEvent(ev);
+  };
+
   // List view: Get upcoming events
   const upcomingEvents = useMemo(() => {
     const today = format(new Date(), 'yyyy-MM-dd');
@@ -701,12 +715,7 @@ export default function CalendarWidget({
                 <div
                   key={ev.id}
                   className={`flex items-center gap-3 p-3 rounded-lg border ${getColorClass(ev.color, 'border')} ${getColorClass(ev.color, 'bg')} cursor-pointer hover:opacity-80`}
-                  onClick={() => {
-                    if (ev.type === 'memo' && ev.id.startsWith('memo-')) {
-                      const memoId = ev.id.replace('memo-', '').replace(/-\d+$/, '');
-                      handleEditMemo(memoId);
-                    }
-                  }}
+                  onClick={() => handleEventClick(ev)}
                 >
                   <div className={`p-2 rounded-lg bg-white ${getColorClass(ev.color, 'text')}`}>
                     {ev.icon}
@@ -855,10 +864,7 @@ export default function CalendarWidget({
                           key={ev.id}
                           onClick={(e) => {
                             e.stopPropagation();
-                            if (ev.type === 'memo') {
-                              const memoId = ev.id.replace('memo-', '').replace(/-\d+$/, '');
-                              handleEditMemo(memoId);
-                            }
+                            handleEventClick(ev);
                           }}
                           className={`text-2xs px-1.5 py-0.5 rounded truncate cursor-pointer hover:opacity-80 flex items-center gap-1 font-mono
                             ${isSettlement
@@ -880,9 +886,16 @@ export default function CalendarWidget({
                       );
                     })}
                     {dayEvents.length > (viewMode === 'week' ? 8 : 3) && (
-                      <div className="text-2xs text-muted-foreground text-center font-mono">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDayModalDate(day);
+                        }}
+                        className="w-full text-2xs text-primary hover:underline text-center font-mono cursor-pointer py-0.5"
+                      >
                         +{dayEvents.length - (viewMode === 'week' ? 8 : 3)}개 더
-                      </div>
+                      </button>
                     )}
                   </div>
                 </div>
@@ -891,6 +904,179 @@ export default function CalendarWidget({
           </div>
         </>
       )}
+
+      {/* 일정 퀵 뷰 팝업 (1차 미리보기 + 2차 상세페이지 이동) */}
+      {previewEvent && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
+          onClick={() => setPreviewEvent(null)}
+        >
+          <div
+            className="bg-card text-card-foreground border border-border rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-border pb-3">
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="px-2 py-0.5 rounded-md text-2xs font-bold bg-primary/10 text-primary border border-primary/20">
+                    {previewEvent.type === 'reminder'
+                      ? '고객 리마인더'
+                      : previewEvent.type === 'settlement'
+                        ? '정산 일정'
+                        : previewEvent.type === 'tax'
+                          ? '세무 일정'
+                          : '공휴일'}
+                  </span>
+                  <span className="text-xs text-muted-foreground font-mono">
+                    {format(parseISO(previewEvent.date), 'yyyy년 M월 d일 (E)', { locale: ko })}
+                    {previewEvent.time ? ` · ${previewEvent.time}` : ''}
+                  </span>
+                </div>
+                <h4 className="text-base font-bold text-foreground break-keep">
+                  {previewEvent.title}
+                </h4>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewEvent(null)}
+                className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-muted/40 border border-border text-xs text-foreground leading-relaxed break-keep">
+              {previewEvent.subtitle || '등록된 상세 메모가 없습니다.'}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setPreviewEvent(null)}
+                className="px-3.5 py-2 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+              >
+                닫기
+              </button>
+              {(previewEvent.link || previewEvent.type === 'settlement' || previewEvent.type === 'tax') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target =
+                      previewEvent.link ||
+                      (previewEvent.type === 'settlement' || previewEvent.type === 'tax' ? '/settlement' : '');
+                    setPreviewEvent(null);
+                    if (target) navigate(target);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold transition-colors shadow-xs cursor-pointer"
+                >
+                  <span>
+                    {previewEvent.link
+                      ? '고객 상세페이지로 이동'
+                      : previewEvent.type === 'tax'
+                        ? '세무·정산 관리 보기'
+                        : '정산·손익 센터로 이동'}
+                  </span>
+                  <ArrowRight size={13} />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 특정 날짜 전체 일정 모달 (+N개 더 클릭 시) */}
+      {dayModalDate && (() => {
+        const allDayEvents = getEventsForDay(dayModalDate);
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
+            onClick={() => setDayModalDate(null)}
+          >
+            <div
+              className="bg-card text-card-foreground border border-border rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4 max-h-[82vh] flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-border pb-3">
+                <div>
+                  <h4 className="text-base font-bold text-foreground">
+                    {format(dayModalDate, 'yyyy년 M월 d일 (EEEE)', { locale: ko })}
+                  </h4>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    총 {allDayEvents.length}건의 일정이 있습니다. 항목을 누르면 상세 내용을 확인합니다.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDayModalDate(null)}
+                  className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+                {allDayEvents.length === 0 ? (
+                  <div className="py-10 text-center text-xs text-muted-foreground">
+                    등록된 일정이 없습니다.
+                  </div>
+                ) : (
+                  allDayEvents.map(ev => (
+                    <button
+                      type="button"
+                      key={ev.id}
+                      onClick={() => {
+                        setDayModalDate(null);
+                        handleEventClick(ev);
+                      }}
+                      className="w-full text-left p-3 rounded-xl bg-muted/40 hover:bg-muted border border-border hover:border-primary/40 transition-all flex items-center justify-between gap-3 cursor-pointer group"
+                    >
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          {ev.time && (
+                            <span className="text-xs font-mono font-semibold text-primary">
+                              {ev.time}
+                            </span>
+                          )}
+                          <span className="text-sm font-semibold text-foreground truncate group-hover:text-primary transition-colors">
+                            {ev.title}
+                          </span>
+                        </div>
+                        {ev.subtitle && (
+                          <p className="text-xs text-muted-foreground truncate">
+                            {ev.subtitle}
+                          </p>
+                        )}
+                      </div>
+                      <ArrowRight size={14} className="text-muted-foreground group-hover:text-primary shrink-0 transition-colors" />
+                    </button>
+                  ))
+                )}
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-border">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const d = dayModalDate;
+                    setDayModalDate(null);
+                    handleAddMemo(d);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <Plus size={13} /> 이 날짜에 메모 추가
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDayModalDate(null)}
+                  className="px-3.5 py-1.5 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:bg-muted transition-colors cursor-pointer"
+                >
+                  닫기
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Memo Modal */}
       <CalendarMemoModal
