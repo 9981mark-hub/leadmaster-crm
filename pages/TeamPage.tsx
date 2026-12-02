@@ -731,8 +731,8 @@ export default function TeamPage() {
 
             {/* 테이블 */}
             <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
-              <table className="w-full text-xs">
-                <thead className="bg-muted text-muted-foreground font-mono">
+              <table className="w-full min-w-[640px] text-xs">
+                <thead className="bg-muted text-muted-foreground font-mono whitespace-nowrap">
                   <tr>
                     <th className="sticky top-0 z-10 bg-muted px-4 py-2.5 w-10 text-center border-b border-border">
                       <input type="checkbox" checked={allVisibleSelected} onChange={toggleAllVisible} className="rounded border-input text-primary focus:ring-primary cursor-pointer" />

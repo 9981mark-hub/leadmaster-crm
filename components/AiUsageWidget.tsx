@@ -87,16 +87,17 @@ export default function AiUsageWidget({ className = '' }: Props) {
             <Sparkles size={16} />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-bold text-gray-900 dark:text-white text-base">
-                Gemini AI 실시간 사용량 & 비용 분석
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="font-bold text-gray-900 dark:text-white text-sm sm:text-base break-keep">
+                Gemini AI 실시간 사용량 &amp; 비용 분석
               </h3>
-              <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+              <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 whitespace-nowrap shrink-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                실시간 연동 중
+                <span className="sm:hidden">연동중</span>
+                <span className="hidden sm:inline">실시간 연동 중</span>
               </span>
             </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
+            <p className="text-xs text-gray-500 dark:text-gray-400 break-keep mt-0.5">
               통화 녹음 AI 분석 및 고객정보 추출 호출 현황과 실시간 발생 비용을 집계합니다
             </p>
           </div>
@@ -121,19 +122,19 @@ export default function AiUsageWidget({ className = '' }: Props) {
       </div>
 
       {/* 2. 상단 4대 핵심 지표 카드 */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         {/* CARD 1: 오늘 사용량 & 상한 */}
-        <div className="p-3.5 rounded-xl bg-purple-50/50 dark:bg-purple-950/20 border border-purple-100 dark:border-purple-900/40 flex flex-col justify-between">
+        <div className="p-3 sm:p-3.5 rounded-xl bg-purple-50/50 dark:bg-purple-950/20 border border-purple-100 dark:border-purple-900/40 flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between text-xs font-semibold text-purple-700 dark:text-purple-300 mb-1">
-              <span className="flex items-center gap-1">
-                <Zap size={14} /> 오늘 AI 호출
+            <div className="flex items-center justify-between gap-1 text-xs font-semibold text-purple-700 dark:text-purple-300 mb-1">
+              <span className="flex items-center gap-1 whitespace-nowrap">
+                <Zap size={13} className="shrink-0" /> 오늘 AI 호출
               </span>
-              <span className={`text-xs px-1.5 py-0.2 rounded font-bold ${isCapWarning ? 'bg-red-100 text-red-700' : 'bg-purple-100 text-purple-800'}`}>
+              <span className={`text-[11px] px-1.5 py-0.2 rounded font-bold whitespace-nowrap shrink-0 ${isCapWarning ? 'bg-red-100 text-red-700' : 'bg-purple-100 text-purple-800'}`}>
                 {todayPercentage}%
               </span>
             </div>
-            <div className="text-xl font-black text-gray-900 dark:text-white tabular-nums">
+            <div className="text-lg sm:text-xl font-black text-gray-900 dark:text-white tabular-nums whitespace-nowrap">
               {todayCount.toLocaleString()} <span className="text-xs font-normal text-gray-500">/ {dailyCap}회</span>
             </div>
           </div>
@@ -145,78 +146,84 @@ export default function AiUsageWidget({ className = '' }: Props) {
                 style={{ width: `${todayPercentage}%` }}
               />
             </div>
-            <div className="text-xs text-gray-500 dark:text-gray-400 flex justify-between">
-              <span>잔여: {Math.max(0, dailyCap - todayCount)}회</span>
-              <span>상한: {dailyCap}회/일</span>
+            <div className="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 flex flex-wrap justify-between gap-x-2 whitespace-nowrap">
+              <span>잔여 {Math.max(0, dailyCap - todayCount)}회</span>
+              <span>상한 {dailyCap}회</span>
             </div>
           </div>
         </div>
 
         {/* CARD 2: 오늘 발생 비용 */}
-        <div className="p-3.5 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/40 flex flex-col justify-between">
+        <div className="p-3 sm:p-3.5 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/40 flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between text-xs font-semibold text-indigo-700 dark:text-indigo-300 mb-1">
-              <span className="flex items-center gap-1">
-                <DollarSign size={14} /> 오늘 예상 비용
+            <div className="flex items-center justify-between gap-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300 mb-1">
+              <span className="flex items-center gap-1 whitespace-nowrap">
+                <DollarSign size={13} className="shrink-0" />
+                <span className="sm:hidden">오늘 비용</span>
+                <span className="hidden sm:inline">오늘 예상 비용</span>
               </span>
-              <span className="text-xs text-indigo-500">실시간 환산</span>
+              <span className="hidden sm:inline text-xs text-indigo-500 whitespace-nowrap">실시간 환산</span>
             </div>
-            <div className="text-xl font-black text-gray-900 dark:text-white tabular-nums font-mono">
+            <div className="text-lg sm:text-xl font-black text-gray-900 dark:text-white tabular-nums font-mono whitespace-nowrap">
               약 {data ? `₩ ${data.todayCostKrw.toLocaleString()}` : '₩ 0'}
             </div>
           </div>
-          <div className="mt-2.5 text-xs text-gray-500 dark:text-gray-400 flex items-center justify-between border-t border-indigo-100/60 dark:border-indigo-900/40 pt-1.5">
-            <span>달러 환산: ${data?.todayCostUsd.toFixed(4) || '0.0000'}</span>
-            <span className="text-xs text-indigo-600 font-medium">Flash 요금</span>
+          <div className="mt-2.5 text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 flex flex-wrap items-center justify-between gap-x-2 border-t border-indigo-100/60 dark:border-indigo-900/40 pt-1.5 whitespace-nowrap">
+            <span>${data?.todayCostUsd.toFixed(4) || '0.0000'}</span>
+            <span className="text-indigo-600 dark:text-indigo-400 font-medium">Flash</span>
           </div>
         </div>
 
         {/* CARD 3: 이번 달 누적 호출 */}
-        <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-gray-800/60 border border-slate-200 dark:border-gray-700 flex flex-col justify-between">
+        <div className="p-3 sm:p-3.5 rounded-xl bg-slate-50 dark:bg-gray-800/60 border border-slate-200 dark:border-gray-700 flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">
-              <span className="flex items-center gap-1">
-                <Activity size={14} /> 이번 달 누적 호출
+            <div className="flex items-center justify-between gap-1 text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">
+              <span className="flex items-center gap-1 whitespace-nowrap">
+                <Activity size={13} className="shrink-0" />
+                <span className="sm:hidden">월 누적 호출</span>
+                <span className="hidden sm:inline">이번 달 누적 호출</span>
               </span>
-              <span className="text-xs text-gray-500 dark:text-gray-400">당월 총계</span>
+              <span className="hidden sm:inline text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">당월 총계</span>
             </div>
-            <div className="text-xl font-black text-gray-900 dark:text-white tabular-nums">
+            <div className="text-lg sm:text-xl font-black text-gray-900 dark:text-white tabular-nums whitespace-nowrap">
               {data?.monthCount.toLocaleString() || 0} <span className="text-xs font-normal text-gray-500">건</span>
             </div>
           </div>
-          <div className="mt-2.5 text-xs text-gray-500 dark:text-gray-400 flex items-center justify-between border-t border-slate-200 dark:border-gray-700 pt-1.5">
-            <span>토큰 입력: {((data?.monthInputTokens || 0) / 1000000).toFixed(2)}M</span>
-            <span>출력: {((data?.monthOutputTokens || 0) / 1000000).toFixed(2)}M</span>
+          <div className="mt-2.5 text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 flex flex-wrap items-center justify-between gap-x-2 border-t border-slate-200 dark:border-gray-700 pt-1.5 whitespace-nowrap">
+            <span>입력 {((data?.monthInputTokens || 0) / 1000000).toFixed(2)}M</span>
+            <span>출력 {((data?.monthOutputTokens || 0) / 1000000).toFixed(2)}M</span>
           </div>
         </div>
 
         {/* CARD 4: 이번 달 누적 비용 */}
-        <div className="p-3.5 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/40 flex flex-col justify-between">
+        <div className="p-3 sm:p-3.5 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/40 flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between text-xs font-semibold text-emerald-700 dark:text-emerald-300 mb-1">
-              <span className="flex items-center gap-1">
-                <BarChart3 size={14} /> 이번 달 누적 비용
+            <div className="flex items-center justify-between gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 mb-1">
+              <span className="flex items-center gap-1 whitespace-nowrap">
+                <BarChart3 size={13} className="shrink-0" />
+                <span className="sm:hidden">월 누적 비용</span>
+                <span className="hidden sm:inline">이번 달 누적 비용</span>
               </span>
-              <span className="text-xs font-bold text-emerald-600">누적 청구</span>
+              <span className="hidden sm:inline text-xs font-bold text-emerald-600 whitespace-nowrap">누적 청구</span>
             </div>
-            <div className="text-xl font-black text-emerald-700 dark:text-emerald-300 tabular-nums font-mono">
+            <div className="text-lg sm:text-xl font-black text-emerald-700 dark:text-emerald-300 tabular-nums font-mono whitespace-nowrap">
               약 {data ? `₩ ${data.monthCostKrw.toLocaleString()}` : '₩ 0'}
             </div>
           </div>
-          <div className="mt-2.5 text-xs text-gray-500 dark:text-gray-400 flex items-center justify-between border-t border-emerald-100/60 dark:border-emerald-900/40 pt-1.5">
-            <span>달러 합산: ${data?.monthCostUsd.toFixed(3) || '0.000'}</span>
-            <span className="text-xs text-gray-500 dark:text-gray-400">환율 1,390원</span>
+          <div className="mt-2.5 text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 flex flex-wrap items-center justify-between gap-x-2 border-t border-emerald-100/60 dark:border-emerald-900/40 pt-1.5 whitespace-nowrap">
+            <span>${data?.monthCostUsd.toFixed(3) || '0.000'}</span>
+            <span>환율 1,390원</span>
           </div>
         </div>
       </div>
 
       {/* 3. 하단 탭 네비게이션: 기능별 통계 / 최근 실시간 로그 / 요금 기준 */}
       <div className="space-y-3 pt-1">
-        <div className="flex items-center gap-1 border-b border-gray-100 dark:border-gray-800 text-xs font-bold">
+        <div className="flex items-center gap-1 border-b border-gray-100 dark:border-gray-800 text-xs font-bold overflow-x-auto no-scrollbar">
           <button
             type="button"
             onClick={() => setActiveTab('tasks')}
-            className={`px-3 py-2 border-b-2 transition-all flex items-center gap-1.5 ${
+            className={`shrink-0 whitespace-nowrap px-3 py-2 border-b-2 transition-all flex items-center gap-1.5 ${
               activeTab === 'tasks'
                 ? 'border-purple-600 text-purple-700 dark:text-purple-300'
                 : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-600 dark:text-gray-300'
@@ -228,7 +235,7 @@ export default function AiUsageWidget({ className = '' }: Props) {
           <button
             type="button"
             onClick={() => setActiveTab('logs')}
-            className={`px-3 py-2 border-b-2 transition-all flex items-center gap-1.5 ${
+            className={`shrink-0 whitespace-nowrap px-3 py-2 border-b-2 transition-all flex items-center gap-1.5 ${
               activeTab === 'logs'
                 ? 'border-purple-600 text-purple-700 dark:text-purple-300'
                 : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-600 dark:text-gray-300'

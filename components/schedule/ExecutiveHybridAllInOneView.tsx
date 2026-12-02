@@ -174,13 +174,14 @@ export const ExecutiveHybridAllInOneView: React.FC<ExecutiveHybridAllInOneViewPr
             <Sparkles size={20} strokeWidth={1.75} />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-2xs font-semibold text-primary bg-primary/10 px-2.5 py-0.5 rounded-md border border-primary/20 tracking-tight">
-                TM 최고경영자 · 현장 총괄 통합 뷰
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-2xs font-semibold text-primary bg-primary/10 px-2.5 py-0.5 rounded-md border border-primary/20 tracking-tight whitespace-nowrap">
+                <span className="sm:hidden">TM 총괄 통합 뷰</span>
+                <span className="hidden sm:inline">TM 최고경영자 · 현장 총괄 통합 뷰</span>
               </span>
-              <span className="text-2xs text-muted-foreground font-medium">{todayFormatted}</span>
+              <span className="text-2xs text-muted-foreground font-medium whitespace-nowrap">{todayFormatted}</span>
             </div>
-            <h3 className="text-sm font-semibold text-foreground mt-1">
+            <h3 className="text-sm font-semibold text-foreground mt-1 break-keep">
               자금 흐름(수임료·인센티브·DB)과 당일 콜 영업(입금·미처리) 원스톱 관제
             </h3>
           </div>
@@ -205,88 +206,89 @@ export const ExecutiveHybridAllInOneView: React.FC<ExecutiveHybridAllInOneViewPr
       </div>
 
       {/* 1단: 대표 핵심 경영 & 자금 타임라인 바 (Executive Financial Bar) */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3.5">
         
         {/* 제휴처 청구 수임료 */}
-        <div className="p-4 rounded-xl bg-card border border-border shadow-xs">
-          <div className="flex items-center justify-between text-xs text-muted-foreground font-medium mb-1.5">
-            <span className="flex items-center gap-1.5 text-foreground">
-              <DollarSign size={14} strokeWidth={1.75} className="text-primary" />
-              제휴처 수수료 매출
+        <div className="p-3 sm:p-4 rounded-xl bg-card border border-border shadow-xs">
+          <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground font-medium mb-1.5">
+            <span className="flex items-center gap-1 text-foreground truncate">
+              <DollarSign size={13} strokeWidth={1.75} className="text-primary shrink-0" />
+              <span className="truncate">제휴처 매출</span>
             </span>
-            <span className="text-2xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20 tracking-tight">
+            <span className="text-[10px] sm:text-2xs font-semibold text-primary bg-primary/10 px-1.5 sm:px-2 py-0.5 rounded border border-primary/20 tracking-tight whitespace-nowrap shrink-0">
               {partners.length}개 로펌
             </span>
           </div>
           <div className="flex items-baseline gap-1 mt-1">
-            <span className="text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+            <span className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground tabular-nums">
               ₩ {financialSummary.totalCommissionWon.toLocaleString()}
             </span>
             <span className="text-xs text-muted-foreground">원</span>
           </div>
-          <div className="text-2xs text-muted-foreground mt-2 flex justify-between font-normal">
-            <span>수금 ₩ {financialSummary.totalDepositedWon.toLocaleString()}원</span>
-            <span className="text-amber-500 font-medium">미수 ₩ {financialSummary.outstandingWon.toLocaleString()}원</span>
+          <div className="text-[11px] sm:text-2xs text-muted-foreground mt-2 flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-normal">
+            <span className="whitespace-nowrap">수금 ₩ {financialSummary.totalDepositedWon.toLocaleString()}원</span>
+            <span className="text-amber-500 font-medium whitespace-nowrap">미수 ₩ {financialSummary.outstandingWon.toLocaleString()}원</span>
           </div>
         </div>
 
         {/* 상담원 인센티브 지급 대기 */}
-        <div className="p-4 rounded-xl bg-card border border-border shadow-xs">
-          <div className="flex items-center justify-between text-xs text-muted-foreground font-medium mb-1.5">
-            <span className="flex items-center gap-1.5 text-foreground">
-              <Users size={14} strokeWidth={1.75} className="text-primary" />
-              상담원 수당 지급 대기
+        <div className="p-3 sm:p-4 rounded-xl bg-card border border-border shadow-xs">
+          <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground font-medium mb-1.5">
+            <span className="flex items-center gap-1 text-foreground truncate">
+              <Users size={13} strokeWidth={1.75} className="text-primary shrink-0" />
+              <span className="truncate">수당 지급 대기</span>
             </span>
-            <span className="text-2xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20 tracking-tight">
+            <span className="text-[10px] sm:text-2xs font-semibold text-primary bg-primary/10 px-1.5 sm:px-2 py-0.5 rounded border border-primary/20 tracking-tight whitespace-nowrap shrink-0">
               지급 예정
             </span>
           </div>
           <div className="flex items-baseline gap-1 mt-1">
-            <span className="text-2xl font-semibold tracking-tight text-primary tabular-nums">
+            <span className="text-xl sm:text-2xl font-semibold tracking-tight text-primary tabular-nums">
               ₩ {financialSummary.pendingPayoutWon.toLocaleString()}
             </span>
             <span className="text-xs text-primary font-medium">원</span>
           </div>
-          <div className="text-2xs text-muted-foreground mt-2 font-normal">
-            정기 수당 지급일 D-Day 카운트다운
+          <div className="text-[11px] sm:text-2xs text-muted-foreground mt-2 font-normal break-keep">
+            정기 수당 지급일 D-Day
           </div>
         </div>
 
         {/* 당일 통화 예약 (리마인더) 현황 */}
-        <div className="p-4 rounded-xl bg-card border border-border shadow-xs">
-          <div className="flex items-center justify-between text-xs text-muted-foreground font-medium mb-1.5">
-            <span className="flex items-center gap-1.5 text-foreground">
-              <PhoneForwarded size={14} strokeWidth={1.75} className="text-primary" />
-              오늘 통화 예약
+        <div className="p-3 sm:p-4 rounded-xl bg-card border border-border shadow-xs">
+          <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground font-medium mb-1.5">
+            <span className="flex items-center gap-1 text-foreground truncate">
+              <PhoneForwarded size={13} strokeWidth={1.75} className="text-primary shrink-0" />
+              <span className="truncate">오늘 통화 예약</span>
             </span>
-            <span className="text-2xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20 tracking-tight">
+            <span className="text-[10px] sm:text-2xs font-semibold text-primary bg-primary/10 px-1.5 sm:px-2 py-0.5 rounded border border-primary/20 tracking-tight whitespace-nowrap shrink-0">
               당일 콜
             </span>
           </div>
           <div className="flex items-baseline gap-1 mt-1">
-            <span className="text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+            <span className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground tabular-nums">
               {todayOperations.callReminders.length}
             </span>
             <span className="text-xs text-muted-foreground">건</span>
           </div>
-          <div className="text-2xs text-muted-foreground mt-2 font-normal">
-            재통화 및 고객 상담 예약 건
+          <div className="text-[11px] sm:text-2xs text-muted-foreground mt-2 font-normal break-keep">
+            재통화 및 상담 예약 건
           </div>
         </div>
 
         {/* 지연된 미처리 콜 (Overdue) */}
-        <div className={`p-4 rounded-xl border shadow-xs ${
+        <div className={`p-3 sm:p-4 rounded-xl border shadow-xs ${
           todayOperations.overdueRemindersCount > 0 
             ? 'bg-destructive/5 border-destructive/20' 
             : 'bg-card border-border'
         }`}>
-          <div className="flex items-center justify-between text-xs font-medium mb-1.5">
-            <span className={`flex items-center gap-1.5 ${todayOperations.overdueRemindersCount > 0 ? 'text-destructive font-semibold' : 'text-foreground'}`}>
-              <AlertTriangle size={14} strokeWidth={1.75} className={todayOperations.overdueRemindersCount > 0 ? 'text-destructive' : 'text-muted-foreground'} />
-              지연된 미처리 콜 (Overdue)
+          <div className="flex items-center justify-between gap-1 text-xs font-medium mb-1.5">
+            <span className={`flex items-center gap-1 truncate ${todayOperations.overdueRemindersCount > 0 ? 'text-destructive font-semibold' : 'text-foreground'}`}>
+              <AlertTriangle size={13} strokeWidth={1.75} className={`shrink-0 ${todayOperations.overdueRemindersCount > 0 ? 'text-destructive' : 'text-muted-foreground'}`} />
+              <span className="sm:hidden truncate">미처리 콜</span>
+              <span className="hidden sm:inline truncate">지연된 미처리 콜</span>
             </span>
             {todayOperations.overdueRemindersCount > 0 && (
-              <span className="text-2xs font-semibold text-destructive bg-destructive/10 px-2 py-0.5 rounded border border-destructive/20 tracking-tight">
+              <span className="text-[10px] sm:text-2xs font-semibold text-destructive bg-destructive/10 px-1.5 sm:px-2 py-0.5 rounded border border-destructive/20 tracking-tight whitespace-nowrap shrink-0">
                 독려 필요
               </span>
             )}

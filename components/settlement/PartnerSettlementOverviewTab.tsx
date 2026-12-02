@@ -176,64 +176,70 @@ export const PartnerSettlementOverviewTab: React.FC<PartnerSettlementOverviewTab
         </div>
 
         {/* 남은 미수금 */}
-        <div className="bg-card text-card-foreground p-5 rounded-xl border border-border shadow-xs flex flex-col justify-between card-interactive hover:border-primary/40 transition-all">
-          <div className="flex items-center justify-between text-xs text-muted-foreground font-medium mb-1.5">
-            <span>남은 미수금 (받을 돈)</span>
-            <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-muted text-muted-foreground border border-border flex items-center gap-1">
+        <div className="bg-card text-card-foreground p-4 sm:p-5 rounded-xl border border-border shadow-xs flex flex-col justify-between card-interactive hover:border-primary/40 transition-all">
+          <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground font-medium mb-1.5">
+            <span className="truncate">
+              <span className="sm:hidden">남은 미수금</span>
+              <span className="hidden sm:inline">남은 미수금 (받을 돈)</span>
+            </span>
+            <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-muted text-muted-foreground border border-border flex items-center gap-1 whitespace-nowrap shrink-0">
               <Clock size={12} strokeWidth={1.75} /> 미수
             </span>
           </div>
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl font-bold text-foreground font-mono tabular-nums">
+            <span className="text-xl sm:text-2xl font-bold text-foreground font-mono tabular-nums whitespace-nowrap">
               ₩ {(totals.outstandingWon / 10000).toLocaleString()}
             </span>
-            <span className="text-xs font-semibold text-muted-foreground">만원</span>
+            <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap">만원</span>
           </div>
-          <div className="mt-2.5 text-xs text-muted-foreground font-normal">
+          <div className="mt-2.5 text-xs text-muted-foreground font-normal whitespace-nowrap">
             7일 내 도래: ₩ {(totals.dueSoonWon / 10000).toLocaleString()} 만원
           </div>
         </div>
 
         {/* 기한 초과 연체금 */}
-        <div className="bg-card text-card-foreground p-5 rounded-xl border border-border shadow-xs flex flex-col justify-between card-interactive hover:border-primary/40 transition-all">
-          <div className="flex items-center justify-between text-xs text-muted-foreground font-medium mb-1.5">
-            <span>입금 기한 지난 연체</span>
-            <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold flex items-center gap-1 ${totals.overdueWon > 0 ? 'bg-red-500/15 text-red-600 dark:text-red-300 border border-red-500/30' : 'bg-muted text-muted-foreground border border-border'}`}>
+        <div className="bg-card text-card-foreground p-4 sm:p-5 rounded-xl border border-border shadow-xs flex flex-col justify-between card-interactive hover:border-primary/40 transition-all">
+          <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground font-medium mb-1.5">
+            <span className="truncate">
+              <span className="sm:hidden">기한 초과 연체</span>
+              <span className="hidden sm:inline">입금 기한 지난 연체</span>
+            </span>
+            <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold flex items-center gap-1 whitespace-nowrap shrink-0 ${totals.overdueWon > 0 ? 'bg-red-500/15 text-red-600 dark:text-red-300 border border-red-500/30' : 'bg-muted text-muted-foreground border border-border'}`}>
               <AlertTriangle size={12} strokeWidth={1.75} /> {totals.overdueWon > 0 ? '연체' : '정상'}
             </span>
           </div>
           <div className="flex items-baseline gap-1.5">
-            <span className={`text-2xl font-bold font-mono tabular-nums ${totals.overdueWon > 0 ? 'text-red-500 dark:text-red-400' : 'text-foreground'}`}>
+            <span className={`text-xl sm:text-2xl font-bold font-mono tabular-nums whitespace-nowrap ${totals.overdueWon > 0 ? 'text-red-500 dark:text-red-400' : 'text-foreground'}`}>
               ₩ {(totals.overdueWon / 10000).toLocaleString()}
             </span>
-            <span className="text-xs font-semibold text-muted-foreground">만원</span>
+            <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap">만원</span>
           </div>
-          <div className="mt-2.5 text-xs text-muted-foreground font-normal">
+          <div className="mt-2.5 text-xs text-muted-foreground font-normal whitespace-nowrap">
             {totals.overdueWon > 0 ? '⚠️ 즉시 확인 필요' : '정상 수금 관리중'}
           </div>
         </div>
 
         {/* 총 파트너 거래처 */}
-        <div className="bg-card text-card-foreground p-5 rounded-xl border border-border shadow-xs flex flex-col justify-between card-interactive hover:border-primary/40 transition-all">
-          <div className="flex items-center justify-between text-xs text-muted-foreground font-medium mb-1.5">
-            <span>제휴 법무법인</span>
-            <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-primary/10 text-primary border border-primary/20">제휴처</span>
+        <div className="bg-card text-card-foreground p-4 sm:p-5 rounded-xl border border-border shadow-xs flex flex-col justify-between card-interactive hover:border-primary/40 transition-all">
+          <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground font-medium mb-1.5">
+            <span className="truncate">제휴 법무법인</span>
+            <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-primary/10 text-primary border border-primary/20 whitespace-nowrap shrink-0">제휴처</span>
           </div>
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl font-bold text-foreground font-mono tabular-nums">
+            <span className="text-xl sm:text-2xl font-bold text-foreground font-mono tabular-nums whitespace-nowrap">
               {totals.partnerCount.toLocaleString()}
             </span>
-            <span className="text-xs font-semibold text-muted-foreground">개 사무소</span>
+            <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap">개 사무소</span>
           </div>
-          <div className="mt-2.5 text-xs text-muted-foreground font-normal">
+          <div className="mt-2.5 text-xs text-muted-foreground font-normal whitespace-nowrap">
             정산 회수율: {collectionRate}%
           </div>
         </div>
       </div>
 
       {/* 2. 검색 & 필터 & 엑셀 액션 바 */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card p-4 rounded-xl border border-border shadow-2xs">
-        <div className="flex items-center gap-2.5 w-full sm:w-auto">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3 bg-card p-3.5 sm:p-4 rounded-xl border border-border shadow-2xs">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
           {/* 검색창 */}
           <div className="relative flex-1 sm:w-64">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" strokeWidth={1.75} />
@@ -247,11 +253,11 @@ export const PartnerSettlementOverviewTab: React.FC<PartnerSettlementOverviewTab
           </div>
 
           {/* 주기 필터 */}
-          <div className="flex items-center bg-muted/70 p-1 rounded-lg border border-border/60 text-xs">
+          <div className="flex items-center bg-muted/70 p-1 rounded-lg border border-border/60 text-xs overflow-x-auto no-scrollbar">
             <button
               type="button"
               onClick={() => setCycleFilter('all')}
-              className={`px-3 py-1.5 rounded-md font-medium transition-all cursor-pointer ${
+              className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-md font-medium transition-all cursor-pointer ${
                 cycleFilter === 'all' ? 'bg-background text-foreground shadow-2xs border border-border font-semibold' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -260,7 +266,7 @@ export const PartnerSettlementOverviewTab: React.FC<PartnerSettlementOverviewTab
             <button
               type="button"
               onClick={() => setCycleFilter('weekly')}
-              className={`px-3 py-1.5 rounded-md font-medium transition-all cursor-pointer ${
+              className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-md font-medium transition-all cursor-pointer ${
                 cycleFilter === 'weekly' ? 'bg-background text-foreground shadow-2xs border border-border font-semibold' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -269,7 +275,7 @@ export const PartnerSettlementOverviewTab: React.FC<PartnerSettlementOverviewTab
             <button
               type="button"
               onClick={() => setCycleFilter('monthly')}
-              className={`px-3 py-1.5 rounded-md font-medium transition-all cursor-pointer ${
+              className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-md font-medium transition-all cursor-pointer ${
                 cycleFilter === 'monthly' ? 'bg-background text-foreground shadow-2xs border border-border font-semibold' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -281,7 +287,7 @@ export const PartnerSettlementOverviewTab: React.FC<PartnerSettlementOverviewTab
         <button
           type="button"
           onClick={handleExportExcel}
-          className="px-3.5 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+          className="px-3.5 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
           <Download size={14} strokeWidth={1.75} />
           정산 현황 엑셀 다운로드

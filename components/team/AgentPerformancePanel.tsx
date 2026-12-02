@@ -395,12 +395,12 @@ export default function AgentPerformancePanel() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 text-muted-foreground text-2xs font-mono">
-          <span className="truncate max-w-[420px]" title={scheduleSentence}>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-2xs font-mono">
+          <span className="truncate max-w-full sm:max-w-[420px]" title={scheduleSentence}>
             📌 <b>지급 규칙</b>: {scheduleSentence}
           </span>
-          <span>·</span>
-          <span className="text-primary font-medium">
+          <span className="hidden sm:inline">·</span>
+          <span className="text-primary font-medium whitespace-nowrap">
             계약 종류 {settings.contractTypes.length}개 적용 중
           </span>
         </div>
@@ -466,8 +466,8 @@ export default function AgentPerformancePanel() {
 
       {/* 4. 팀원 랭킹 및 세부 활동 테이블 */}
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/40 text-muted-foreground text-2xs font-mono border-b border-border">
+        <table className="w-full min-w-[820px] text-sm">
+          <thead className="bg-muted/40 text-muted-foreground text-2xs font-mono border-b border-border whitespace-nowrap">
             <tr>
               <th className="text-center px-4 py-2.5 w-12">순위</th>
               <th className="text-left px-4 py-2.5">팀원명 / 역할</th>
