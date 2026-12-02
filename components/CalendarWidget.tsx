@@ -97,6 +97,12 @@ export default function CalendarWidget({
 }: CalendarWidgetProps) {
   const navigate = useNavigate();
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [internalSelectedDate, setInternalSelectedDate] = useState<Date>(() => selectedDate || new Date());
+  const activeSelectedDate = selectedDate || internalSelectedDate;
+  const handleSelectDate = (day: Date) => {
+    setInternalSelectedDate(day);
+    onDateSelect?.(day);
+  };
   const [hoveredDate, setHoveredDate] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('month');
   const [memos, setMemos] = useState<CalendarMemo[]>([]);
@@ -641,9 +647,9 @@ export default function CalendarWidget({
           </div>
         </div>
 
-        {/* Filter Buttons */}
+        {/* Filter Buttons (모바일 1줄 가로 스크롤) */}
         {showFilters && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 md:flex-wrap md:overflow-visible md:pb-0">
             <button
               onClick={() => toggleFilter('reminder')}
               className={`px-3 py-1 text-xs rounded-lg font-semibold transition-colors ${filters.reminder 
@@ -760,15 +766,15 @@ export default function CalendarWidget({
               const dayEvents = getEventsForDay(day);
               const isCurrentMonth = isSameMonth(day, monthStart);
               const isTodayDate = isToday(day);
-              const isSelected = selectedDate ? isSameDay(day, selectedDate) : false;
+              const isSelected = isSameDay(day, activeSelectedDate);
 
               return (
                 <div
                   key={day.toISOString()}
-                  onClick={() => onDateSelect && onDateSelect(day)}
+                  onClick={() => handleSelectDate(day)}
                   onMouseEnter={() => dayEvents.length > 0 && setHoveredDate(day.toISOString())}
                   onMouseLeave={() => setHoveredDate(null)}
-                  className={`p-1 md:p-2 flex flex-col gap-1 cursor-pointer transition-colors ${viewMode === 'week' ? 'h-[260px]' : 'h-[104px] md:h-[156px]'} border border-border/40 relative
+                  className={`p-1 md:p-2 flex flex-col gap-0.5 md:gap-1 cursor-pointer transition-colors ${viewMode === 'week' ? 'h-[92px] md:h-[260px]' : 'h-[64px] md:h-[156px]'} border border-border/40 relative
                     ${isSelected 
                       ? 'bg-primary/5 ring-1 ring-primary/40 ring-inset z-10' 
                       : (!isCurrentMonth && viewMode === 'month' 
@@ -777,10 +783,10 @@ export default function CalendarWidget({
                     }
                   `}
                 >
-                  {/* Tooltip */}
+                  {/* Tooltip (데스크톱 전용) */}
                   {hoveredDate === day.toISOString() && dayEvents.length > 0 && (
                     <div
-                      className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 z-50 w-64 bg-card text-foreground border border-border rounded-lg shadow-xl p-3 animate-fade-in"
+                      className="hidden md:block absolute left-1/2 -translate-x-1/2 bottom-full mb-2 z-50 w-64 bg-card text-foreground border border-border rounded-lg shadow-xl p-3 animate-fade-in"
                     >
                       <div className="text-xs font-semibold text-primary mb-2 border-b border-border pb-1 font-mono">
                         {format(day, 'M월 d일')} 일정 ({dayEvents.length}건)
@@ -800,9 +806,9 @@ export default function CalendarWidget({
                     </div>
                   )}
 
-                  <div className="flex justify-between items-start">
+                  <div className="flex justify-between items-start gap-0.5">
                     <span
-                      className={`text-xs font-mono w-6 h-6 flex items-center justify-center rounded-full
+                      className={`text-[11px] md:text-xs font-mono w-5 h-5 md:w-6 md:h-6 flex items-center justify-center rounded-full shrink-0
                         ${isTodayDate 
                           ? 'bg-primary text-primary-foreground font-semibold shadow-2xs' 
                           : (isSelected 
@@ -816,25 +822,25 @@ export default function CalendarWidget({
                     </span>
                     <div className="flex items-center gap-1">
                       {dayEvents.length > 0 && (
-                        <span className="text-2xs bg-primary/10 text-primary border border-primary/20 px-1.5 py-0.2 rounded font-mono font-semibold">
+                        <span className="text-[10px] md:text-2xs bg-primary/10 text-primary border border-primary/20 px-1 md:px-1.5 rounded font-mono font-semibold leading-tight">
                           {dayEvents.length}
                         </span>
                       )}
                       <button
                         onClick={(e) => { e.stopPropagation(); handleAddMemo(day); }}
-                        className="opacity-0 hover:opacity-100 p-0.5 hover:bg-muted rounded text-muted-foreground hover:text-foreground transition-colors"
+                        className="hidden md:inline-flex opacity-0 hover:opacity-100 p-0.5 hover:bg-muted rounded text-muted-foreground hover:text-foreground transition-colors"
                       >
                         <Plus size={12} />
                       </button>
                     </div>
                   </div>
 
-                  {/* Mobile: Dot View */}
-                  <div className="md:hidden flex flex-wrap gap-1 content-end mt-auto px-1 pb-1">
-                    {dayEvents.slice(0, 5).map((ev, i) => (
+                  {/* Mobile: Compact Dot View */}
+                  <div className="md:hidden flex items-center gap-0.5 mt-auto px-0.5 pb-0.5">
+                    {dayEvents.slice(0, 4).map((ev, i) => (
                       <div key={i} className={`w-1.5 h-1.5 rounded-full ${getColorClass(ev.color, 'bg').replace('100', '500')}`} />
                     ))}
-                    {dayEvents.length > 5 && <span className="text-[8px] text-muted-foreground">+</span>}
+                    {dayEvents.length > 4 && <span className="text-[9px] leading-none text-muted-foreground font-mono">+</span>}
                   </div>
 
                   {/* Desktop: Event List */}
@@ -902,6 +908,92 @@ export default function CalendarWidget({
               );
             })}
           </div>
+
+          {/* 모바일 전용: 선택한 날짜 하단 일정 피드 (Agenda Panel) */}
+          {(() => {
+            const mobileDayEvents = getEventsForDay(activeSelectedDate);
+            return (
+              <div className="md:hidden border-t border-border bg-muted/15 p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-foreground">
+                      {format(activeSelectedDate, 'M월 d일 (E)', { locale: ko })}
+                    </span>
+                    <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                      {mobileDayEvents.length}건
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleAddMemo(activeSelectedDate)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary text-primary-foreground text-xs font-semibold shadow-2xs active:scale-95 transition-transform"
+                  >
+                    <Plus size={12} /> 메모
+                  </button>
+                </div>
+
+                {mobileDayEvents.length === 0 ? (
+                  <div className="py-6 text-center space-y-2 bg-card/60 rounded-xl border border-dashed border-border">
+                    <p className="text-xs text-muted-foreground">예정된 일정이 없습니다.</p>
+                    <button
+                      type="button"
+                      onClick={() => handleAddMemo(activeSelectedDate)}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                    >
+                      <Plus size={12} /> 이 날짜에 메모 추가하기
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-2 max-h-[320px] overflow-y-auto pr-0.5">
+                    {mobileDayEvents.map((ev) => {
+                      const typeLabel =
+                        ev.type === 'reminder'
+                          ? '리마인더'
+                          : ev.type === 'settlement'
+                            ? '정산'
+                            : ev.type === 'tax'
+                              ? '세금'
+                              : ev.type === 'memo'
+                                ? '메모'
+                                : '공휴일';
+                      return (
+                        <button
+                          type="button"
+                          key={ev.id}
+                          onClick={() => handleEventClick(ev)}
+                          className="w-full text-left p-3 rounded-xl bg-card border border-border hover:border-primary/40 active:scale-[0.99] transition-all flex items-center justify-between gap-3 shadow-2xs"
+                        >
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span
+                                className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${getColorClass(ev.color, 'bg')} ${getColorClass(ev.color, 'text')} border ${getColorClass(ev.color, 'border')}`}
+                              >
+                                {typeLabel}
+                              </span>
+                              {ev.time && (
+                                <span className="text-xs font-mono font-semibold text-primary">
+                                  {ev.time}
+                                </span>
+                              )}
+                              <span className="text-xs font-bold text-foreground truncate">
+                                {ev.title}
+                              </span>
+                            </div>
+                            {ev.subtitle && (
+                              <p className="text-xs text-muted-foreground truncate">
+                                {ev.subtitle}
+                              </p>
+                            )}
+                          </div>
+                          <ArrowRight size={14} className="text-muted-foreground shrink-0" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </>
       )}
 
