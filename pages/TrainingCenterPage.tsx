@@ -1520,9 +1520,9 @@ export default function TrainingCenterPage() {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="w-full min-w-[780px] text-left text-xs">
                   <thead>
-                    <tr className="bg-muted/50 border-b border-border text-muted-foreground font-semibold">
+                    <tr className="bg-muted/50 border-b border-border text-muted-foreground font-semibold whitespace-nowrap">
                       <th className="py-3 px-4">훈련 일시</th>
                       <th className="py-3 px-4">연습 고객 페르소나 (유형)</th>
                       <th className="py-3 px-4">통화 시간</th>
@@ -1679,9 +1679,9 @@ export default function TrainingCenterPage() {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="w-full min-w-[780px] text-left text-xs">
                   <thead>
-                    <tr className="bg-muted/50 border-b border-border text-muted-foreground font-semibold">
+                    <tr className="bg-muted/50 border-b border-border text-muted-foreground font-semibold whitespace-nowrap">
                       <th className="py-3 px-4">훈련 일시</th>
                       <th className="py-3 px-4">소속 팀</th>
                       <th className="py-3 px-4">상담원</th>
@@ -1699,20 +1699,20 @@ export default function TrainingCenterPage() {
                         <td className="py-3 px-4 text-muted-foreground font-mono text-2xs tabular-nums whitespace-nowrap">
                           {new Date(record.date).toLocaleDateString()} {new Date(record.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </td>
-                        <td className="py-3 px-4">
-                          <span className="px-2 py-0.5 rounded text-2xs font-semibold bg-muted text-foreground border border-border font-mono">
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded text-2xs font-semibold bg-muted text-foreground border border-border font-mono whitespace-nowrap">
                             {record.teamName || '1팀'}
                           </span>
                         </td>
                         <td className="py-3 px-4 font-semibold text-foreground whitespace-nowrap">
                           {record.agentName || '신입 상담원'}
                         </td>
-                        <td className="py-3 px-4">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-semibold text-foreground">
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-semibold text-foreground whitespace-nowrap">
                               {record.personaName || '가상 고객'}
                             </span>
-                            <span className="px-2 py-0.5 rounded text-2xs bg-muted text-muted-foreground border border-border font-medium">
+                            <span className="px-2 py-0.5 rounded text-2xs bg-muted text-muted-foreground border border-border font-medium whitespace-nowrap">
                               {record.categoryTitle || '모의'}
                             </span>
                           </div>

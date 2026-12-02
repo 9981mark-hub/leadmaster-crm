@@ -588,7 +588,7 @@ export const NoticePage: React.FC = () => {
       {activeTab === 'notices' && (
         <div className="space-y-4">
           {/* Filter Chips */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 text-xs">
             {[
               { id: 'all', label: '전체 보기' },
               ...(unreadNoticeCount > 0 ? [{ id: 'unread', label: `⚠️ 미확인 공지 (${unreadNoticeCount})` }] : []),
@@ -602,7 +602,7 @@ export const NoticePage: React.FC = () => {
               <button
                 key={f.id}
                 onClick={() => setNoticeFilter(f.id)}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
                   noticeFilter === f.id
                     ? 'bg-primary text-primary-foreground shadow-xs'
                     : 'bg-card border border-border text-muted-foreground hover:bg-muted hover:text-foreground'
