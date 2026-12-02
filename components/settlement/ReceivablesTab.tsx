@@ -74,8 +74,8 @@ export default function ReceivablesTab({ cases, partners }: Props) {
       {/* 사무실별 */}
       <section className="rounded-xl bg-card text-card-foreground border border-border shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 border-b border-border text-muted-foreground font-mono text-xs">
+          <table className="w-full min-w-[680px] text-sm">
+            <thead className="bg-muted/50 border-b border-border text-muted-foreground font-mono text-xs whitespace-nowrap">
               <tr>
                 <th className="text-left px-4 py-2.5 font-semibold">사무실</th>
                 <th className="text-right px-3 py-2.5 font-semibold">청구할 금액</th>
@@ -90,18 +90,18 @@ export default function ReceivablesTab({ cases, partners }: Props) {
               {ledgers.map(lg => (
                 <tr key={lg.partner.partnerId} onClick={() => setSelected(lg.partner.partnerId)}
                   className={`cursor-pointer transition-colors hover:bg-muted/30 ${selected === lg.partner.partnerId ? 'bg-primary/10' : ''}`}>
-                  <td className="px-4 py-3 font-semibold text-foreground">
-                    {lg.partner.name}
+                  <td className="px-4 py-3 font-semibold text-foreground whitespace-nowrap">
+                    <span>{lg.partner.name}</span>
                     <span className="ml-2 text-xs font-normal text-muted-foreground">{VAT_LABEL[vatModeOf(lg.partner)]}</span>
-                    {lg.problems.length > 0 && <span className="ml-2 text-xs font-medium text-amber-500 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">확인 필요 {lg.problems.length}건</span>}
+                    {lg.problems.length > 0 && <span className="ml-2 text-xs font-medium text-amber-500 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20 whitespace-nowrap">확인 필요 {lg.problems.length}건</span>}
                   </td>
-                  <td className={`px-3 py-3 text-right ${num} text-foreground`}>{fmtMan(lg.billedTotal)}</td>
-                  <td className={`px-3 py-3 text-right text-primary font-semibold ${num}`}>{fmtMan(lg.receivedTotal)}</td>
-                  <td className={`px-3 py-3 text-right font-bold ${lg.outstanding > 0 ? 'text-foreground' : 'text-primary'} ${num}`}>
+                  <td className={`px-3 py-3 text-right whitespace-nowrap ${num} text-foreground`}>{fmtMan(lg.billedTotal)}</td>
+                  <td className={`px-3 py-3 text-right text-primary font-semibold whitespace-nowrap ${num}`}>{fmtMan(lg.receivedTotal)}</td>
+                  <td className={`px-3 py-3 text-right font-bold whitespace-nowrap ${lg.outstanding > 0 ? 'text-foreground' : 'text-primary'} ${num}`}>
                     {lg.outstanding < 0 ? `더 받음 ${fmtMan(-lg.outstanding)}` : fmtMan(lg.outstanding)}
                   </td>
-                  <td className={`px-3 py-3 text-right ${lg.overdue > 0 ? 'text-red-500 dark:text-red-400 font-bold' : 'text-muted-foreground'} ${num}`}>{lg.overdue > 0 ? fmtMan(lg.overdue) : '-'}</td>
-                  <td className="px-3 py-3 text-muted-foreground font-mono text-xs">{lg.nextDueAt ? `${md(lg.nextDueAt)} (${daysBetween(today, lg.nextDueAt)}일 뒤)` : '-'}</td>
+                  <td className={`px-3 py-3 text-right whitespace-nowrap ${lg.overdue > 0 ? 'text-red-500 dark:text-red-400 font-bold' : 'text-muted-foreground'} ${num}`}>{lg.overdue > 0 ? fmtMan(lg.overdue) : '-'}</td>
+                  <td className="px-3 py-3 text-muted-foreground font-mono text-xs whitespace-nowrap">{lg.nextDueAt ? `${md(lg.nextDueAt)} (${daysBetween(today, lg.nextDueAt)}일 뒤)` : '-'}</td>
                   <td className="px-3 py-3 text-muted-foreground"><ChevronRight size={15} strokeWidth={1.75} /></td>
                 </tr>
               ))}
