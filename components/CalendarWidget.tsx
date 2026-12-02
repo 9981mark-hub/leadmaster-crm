@@ -652,7 +652,7 @@ export default function CalendarWidget({
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 md:flex-wrap md:overflow-visible md:pb-0">
             <button
               onClick={() => toggleFilter('reminder')}
-              className={`px-3 py-1 text-xs rounded-lg font-semibold transition-colors ${filters.reminder 
+              className={`shrink-0 whitespace-nowrap px-2.5 md:px-3 py-1 text-xs rounded-lg font-semibold transition-colors ${filters.reminder 
                 ? 'bg-primary/10 text-primary border border-primary/30' 
                 : 'bg-muted/50 border border-border text-muted-foreground hover:bg-muted hover:text-foreground'}`}
             >
@@ -660,7 +660,7 @@ export default function CalendarWidget({
             </button>
             <button
               onClick={() => toggleFilter('settlement')}
-              className={`px-3 py-1 text-xs rounded-lg font-semibold transition-colors ${filters.settlement 
+              className={`shrink-0 whitespace-nowrap px-2.5 md:px-3 py-1 text-xs rounded-lg font-semibold transition-colors ${filters.settlement 
                 ? 'bg-primary/10 text-primary border border-primary/30' 
                 : 'bg-muted/50 border border-border text-muted-foreground hover:bg-muted hover:text-foreground'}`}
             >
@@ -668,7 +668,7 @@ export default function CalendarWidget({
             </button>
             <button
               onClick={() => toggleFilter('tax')}
-              className={`px-3 py-1 text-xs rounded-lg font-semibold transition-colors ${filters.tax 
+              className={`shrink-0 whitespace-nowrap px-2.5 md:px-3 py-1 text-xs rounded-lg font-semibold transition-colors ${filters.tax 
                 ? 'bg-primary/10 text-primary border border-primary/30' 
                 : 'bg-muted/50 border border-border text-muted-foreground hover:bg-muted hover:text-foreground'}`}
             >
@@ -676,7 +676,7 @@ export default function CalendarWidget({
             </button>
             <button
               onClick={() => toggleFilter('memo')}
-              className={`px-3 py-1 text-xs rounded-lg font-semibold transition-colors ${filters.memo 
+              className={`shrink-0 whitespace-nowrap px-2.5 md:px-3 py-1 text-xs rounded-lg font-semibold transition-colors ${filters.memo 
                 ? 'bg-primary/10 text-primary border border-primary/30' 
                 : 'bg-muted/50 border border-border text-muted-foreground hover:bg-muted hover:text-foreground'}`}
             >
@@ -684,22 +684,22 @@ export default function CalendarWidget({
             </button>
             <button
               onClick={() => toggleFilter('holiday')}
-              className={`px-3 py-1 text-xs rounded-lg font-semibold transition-colors ${filters.holiday 
+              className={`shrink-0 whitespace-nowrap px-2.5 md:px-3 py-1 text-xs rounded-lg font-semibold transition-colors ${filters.holiday 
                 ? 'bg-destructive/10 text-destructive border border-destructive/30' 
                 : 'bg-muted/50 border border-border text-muted-foreground hover:bg-muted hover:text-foreground'}`}
             >
               🎌 공휴일
             </button>
-            <div className="flex-1" />
+            <div className="hidden md:block flex-1" />
             <button
               onClick={() => handleAddMemo(new Date())}
-              className="px-3 py-1 text-xs rounded-lg font-semibold bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1 shadow-xs transition-colors cursor-pointer"
+              className="shrink-0 whitespace-nowrap px-2.5 md:px-3 py-1 text-xs rounded-lg font-semibold bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1 shadow-xs transition-colors cursor-pointer"
             >
               <Plus size={12} strokeWidth={1.75} /> 메모 추가
             </button>
             <button
               onClick={handleExport}
-              className="px-3 py-1 text-xs rounded-lg font-semibold bg-card border border-border text-foreground hover:bg-muted flex items-center gap-1 shadow-xs transition-colors cursor-pointer"
+              className="shrink-0 whitespace-nowrap px-2.5 md:px-3 py-1 text-xs rounded-lg font-semibold bg-card border border-border text-foreground hover:bg-muted flex items-center gap-1 shadow-xs transition-colors cursor-pointer"
               title="ICS 파일로 내보내기"
             >
               <Download size={12} strokeWidth={1.75} /> 내보내기
