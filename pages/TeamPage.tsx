@@ -1302,21 +1302,21 @@ export default function TeamPage() {
               {/* 좌석 하드 리밋(Hard Seat Limit) 현황 게이지 바 */}
               {seatStatus && seatStatus.maxSeats < 999999 && (
                 <div className="p-3 bg-card border border-border rounded-xl space-y-2 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                      <ShieldCheck size={14} className="text-primary" />
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-1.5 font-semibold text-foreground whitespace-nowrap">
+                      <ShieldCheck size={14} className="text-primary shrink-0" />
                       <span>라이선스 좌석 현황 (Seat Limit)</span>
                     </div>
-                    <div className="flex items-center gap-2 font-mono">
-                      <span className="text-muted-foreground">사용 중: <strong className="text-foreground">{seatStatus.totalOccupied}석</strong> / 최대 {seatStatus.maxSeats}석</span>
-                      <span className={`px-2 py-0.5 rounded text-2xs font-semibold border ${seatStatus.isLimitReached ? 'bg-destructive/10 text-destructive border-destructive/20' : 'bg-primary/10 text-primary border-primary/20'}`}>
+                    <div className="flex flex-wrap items-center gap-2 font-mono">
+                      <span className="text-muted-foreground whitespace-nowrap">사용 중: <strong className="text-foreground">{seatStatus.totalOccupied}석</strong> / 최대 {seatStatus.maxSeats}석</span>
+                      <span className={`px-2 py-0.5 rounded text-2xs font-semibold border whitespace-nowrap shrink-0 ${seatStatus.isLimitReached ? 'bg-destructive/10 text-destructive border-destructive/20' : 'bg-primary/10 text-primary border-primary/20'}`}>
                         {seatStatus.isLimitReached ? '한도 소진' : `잔여 ${seatStatus.remainingSeats}석`}
                       </span>
                       {(isOwner || isPlatformAdmin) && (
                         <button
                           type="button"
                           onClick={() => setShowSeatExpansion(true)}
-                          className="ml-1 px-2.5 py-1 text-2xs font-semibold rounded-lg bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 flex items-center gap-1 transition-colors cursor-pointer"
+                          className="px-2.5 py-1 text-2xs font-semibold rounded-lg bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                         >
                           <Sparkles size={11} /> 좌석 증설 요청
                         </button>
@@ -1413,15 +1413,15 @@ export default function TeamPage() {
                 <div className="space-y-1">
                   <div className="text-xs font-semibold text-muted-foreground font-mono">수락 대기 {invites.length}건</div>
                   {invites.map(inv => (
-                    <div key={inv.id} className="flex items-center justify-between text-xs bg-card border border-border rounded-lg px-3 py-1.5 font-mono shadow-2xs">
-                      <span className="text-foreground">
+                    <div key={inv.id} className="flex flex-wrap items-center justify-between gap-2 text-xs bg-card border border-border rounded-lg px-3 py-2 font-mono shadow-2xs">
+                      <span className="text-foreground min-w-0 break-all">
                         {inv.email} <span className="text-muted-foreground">· {ROLE_LABEL[inv.role]}{inv.displayName ? ` · ${inv.displayName}` : ''} · {fmtDate(inv.expiresAt)}까지</span>
                       </span>
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex items-center gap-2.5 shrink-0 ml-auto">
                         <button
                           disabled={busy}
                           onClick={() => handleResendInviteEmail(inv)}
-                          className="text-xs text-primary hover:underline flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                          className="text-xs text-primary hover:underline flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
                         >
                           <Mail size={12} /> 메일 재발송
                         </button>
@@ -1431,7 +1431,7 @@ export default function TeamPage() {
                             await cancelInvite(inv.id).catch(e => showToast(e.message, 'error'));
                             reload();
                           }}
-                          className="text-xs text-muted-foreground hover:text-destructive flex items-center gap-0.5 transition-colors cursor-pointer"
+                          className="text-xs text-muted-foreground hover:text-destructive flex items-center gap-0.5 transition-colors cursor-pointer whitespace-nowrap"
                         >
                           <X size={13} /> 취소
                         </button>

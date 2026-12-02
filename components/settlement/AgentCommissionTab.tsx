@@ -273,9 +273,9 @@ export default function AgentCommissionTab({
       {/* 3. 상담원 수당 정산 대장 테이블 */}
       <div className="bg-card border border-border rounded-xl overflow-hidden shadow-2xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full min-w-[760px] text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-muted/40 border-b border-border text-muted-foreground font-mono font-medium">
+              <tr className="bg-muted/40 border-b border-border text-muted-foreground font-mono font-medium whitespace-nowrap">
                 <th className="py-3 px-4">순위</th>
                 <th className="py-3 px-4">상담원명</th>
                 <th className="py-3 px-4 text-center">수임 성공</th>

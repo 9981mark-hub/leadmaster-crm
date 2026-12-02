@@ -406,11 +406,11 @@ export const CaseTimeline: React.FC<CaseTimelineProps> = ({ c, statusLogs, teleg
                                                                     </span>
                                                                 )}
                                                             </div>
-                                                            <p className="text-sm text-foreground mt-0.5 font-medium leading-snug">
+                                                            <p className="text-sm text-foreground mt-0.5 font-medium leading-snug break-all">
                                                                 {event.title}
                                                             </p>
                                                             {event.description && (
-                                                                <p className={`text-xs text-muted-foreground mt-1 leading-relaxed ${hasExpandableContent && !isExpanded ? 'line-clamp-2' : ''
+                                                                <p className={`text-xs text-muted-foreground mt-1 leading-relaxed break-words ${hasExpandableContent && !isExpanded ? 'line-clamp-2' : ''
                                                                     }`}>
                                                                     {event.description}
                                                                 </p>

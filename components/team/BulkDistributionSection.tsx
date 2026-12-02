@@ -129,9 +129,9 @@ export default function BulkDistributionSection({
               <Zap size={18} strokeWidth={1.75} />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-                대용량 리드 스마트 자동 분배
-                <span className="text-2xs font-mono font-medium px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
+              <h2 className="text-base font-semibold text-foreground flex items-center gap-2 flex-wrap">
+                <span>대용량 리드 스마트 자동 분배</span>
+                <span className="text-2xs font-mono font-medium px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 whitespace-nowrap shrink-0">
                   50인 · 15,000건+ 최적화
                 </span>
               </h2>
