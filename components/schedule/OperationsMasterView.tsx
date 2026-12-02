@@ -101,11 +101,12 @@ export const OperationsMasterView: React.FC<OperationsMasterViewProps> = ({
             <Building size={20} strokeWidth={1.75} />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-2xs font-semibold text-primary bg-primary/10 px-2.5 py-0.5 rounded-md border border-primary/20 tracking-tight">
-                총괄 관리자 · 센터 운영 관제 뷰
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-2xs font-semibold text-primary bg-primary/10 px-2.5 py-0.5 rounded-md border border-primary/20 tracking-tight whitespace-nowrap shrink-0">
+                <span className="sm:hidden">센터 운영 관제 뷰</span>
+                <span className="hidden sm:inline">총괄 관리자 · 센터 운영 관제 뷰</span>
               </span>
-              <span className="text-2xs text-muted-foreground font-medium">{todayFormatted}</span>
+              <span className="text-2xs text-muted-foreground font-medium whitespace-nowrap shrink-0">{todayFormatted}</span>
             </div>
             <h3 className="text-sm font-semibold text-foreground mt-1">
               센터 팀별 당일 콜 리마인더 및 지연 콜 병목 모니터링 실무 파이프라인
@@ -114,14 +115,14 @@ export const OperationsMasterView: React.FC<OperationsMasterViewProps> = ({
         </div>
 
         {/* 팀 필터 칩 */}
-        <div className="flex items-center gap-2">
-          <span className="text-2xs text-muted-foreground font-medium flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-2xs text-muted-foreground font-medium flex items-center gap-1 whitespace-nowrap shrink-0">
             <Filter size={12} strokeWidth={1.75} /> 팀 필터:
           </span>
-          <div className="flex items-center gap-1 bg-muted/60 p-0.5 rounded-lg border border-border/80">
+          <div className="flex flex-wrap items-center gap-1 bg-muted/60 p-0.5 rounded-lg border border-border/80">
             <button
               onClick={() => setSelectedTeamFilter('all')}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all whitespace-nowrap ${
                 selectedTeamFilter === 'all'
                   ? 'bg-background text-foreground shadow-2xs font-semibold'
                   : 'text-muted-foreground hover:text-foreground'
@@ -133,7 +134,7 @@ export const OperationsMasterView: React.FC<OperationsMasterViewProps> = ({
               <button
                 key={t}
                 onClick={() => setSelectedTeamFilter(t)}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all whitespace-nowrap ${
                   selectedTeamFilter === t
                     ? 'bg-background text-foreground shadow-2xs font-semibold'
                     : 'text-muted-foreground hover:text-foreground'
@@ -147,19 +148,19 @@ export const OperationsMasterView: React.FC<OperationsMasterViewProps> = ({
       </div>
 
       {/* 1단: 오늘 센터 가동 핵심 요약 바 */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
-        <div className="p-4 rounded-xl bg-card border border-border shadow-xs">
-          <div className="flex items-center justify-between text-xs text-muted-foreground font-medium mb-1">
-            <span className="flex items-center gap-1.5 text-foreground">
-              <Users size={14} strokeWidth={1.75} className="text-primary" />
-              센터 상담 인력
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-3.5">
+        <div className="p-3.5 sm:p-4 rounded-xl bg-card border border-border shadow-xs">
+          <div className="flex items-center justify-between gap-1.5 text-xs text-muted-foreground font-medium mb-1">
+            <span className="flex items-center gap-1 text-foreground min-w-0 truncate">
+              <Users size={14} strokeWidth={1.75} className="text-primary shrink-0" />
+              <span className="truncate">센터 상담 인력</span>
             </span>
-            <span className="text-2xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20 tracking-tight">
+            <span className="text-2xs font-semibold text-primary bg-primary/10 px-1.5 sm:px-2 py-0.5 rounded border border-primary/20 tracking-tight whitespace-nowrap shrink-0">
               가동 중
             </span>
           </div>
           <div className="flex items-baseline gap-1 mt-1">
-            <span className="text-2xl font-semibold tracking-tight text-foreground">
+            <span className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
               정상 근무
             </span>
           </div>
@@ -168,13 +169,13 @@ export const OperationsMasterView: React.FC<OperationsMasterViewProps> = ({
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-card border border-border shadow-xs">
-          <div className="flex items-center justify-between text-xs text-muted-foreground font-medium mb-1">
-            <span className="flex items-center gap-1.5 text-foreground">
-              <PhoneForwarded size={14} strokeWidth={1.75} className="text-primary" />
-              오늘 통화 예약
+        <div className="p-3.5 sm:p-4 rounded-xl bg-card border border-border shadow-xs">
+          <div className="flex items-center justify-between gap-1.5 text-xs text-muted-foreground font-medium mb-1">
+            <span className="flex items-center gap-1 text-foreground min-w-0 truncate">
+              <PhoneForwarded size={14} strokeWidth={1.75} className="text-primary shrink-0" />
+              <span className="truncate">오늘 통화 예약</span>
             </span>
-            <span className="text-2xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20 tracking-tight">
+            <span className="text-2xs font-semibold text-primary bg-primary/10 px-1.5 sm:px-2 py-0.5 rounded border border-primary/20 tracking-tight whitespace-nowrap shrink-0">
               당일 콜
             </span>
           </div>
@@ -189,13 +190,13 @@ export const OperationsMasterView: React.FC<OperationsMasterViewProps> = ({
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-card border border-border shadow-xs">
-          <div className="flex items-center justify-between text-xs text-muted-foreground font-medium mb-1">
-            <span className="flex items-center gap-1.5 text-foreground">
-              <DollarSign size={14} strokeWidth={1.75} className="text-primary" />
-              오늘 입금 약속
+        <div className="p-3.5 sm:p-4 rounded-xl bg-card border border-border shadow-xs">
+          <div className="flex items-center justify-between gap-1.5 text-xs text-muted-foreground font-medium mb-1">
+            <span className="flex items-center gap-1 text-foreground min-w-0 truncate">
+              <DollarSign size={14} strokeWidth={1.75} className="text-primary shrink-0" />
+              <span className="truncate">오늘 입금 약속</span>
             </span>
-            <span className="text-2xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20 tracking-tight">
+            <span className="text-2xs font-semibold text-primary bg-primary/10 px-1.5 sm:px-2 py-0.5 rounded border border-primary/20 tracking-tight whitespace-nowrap shrink-0">
               예상 실현
             </span>
           </div>
@@ -210,16 +211,18 @@ export const OperationsMasterView: React.FC<OperationsMasterViewProps> = ({
           </div>
         </div>
 
-        <div className={`p-4 rounded-xl border shadow-xs ${
+        <div className={`p-3.5 sm:p-4 rounded-xl border shadow-xs ${
           operationsData.totalOverdue > 0 ? 'bg-destructive/5 border-destructive/20' : 'bg-card border-border'
         }`}>
-          <div className="flex items-center justify-between text-xs font-medium mb-1">
-            <span className={`flex items-center gap-1.5 ${operationsData.totalOverdue > 0 ? 'text-destructive font-semibold' : 'text-foreground'}`}>
-              <AlertTriangle size={14} strokeWidth={1.75} className={operationsData.totalOverdue > 0 ? 'text-destructive' : 'text-muted-foreground'} />
-              지연된 콜 (Overdue)
+          <div className="flex items-center justify-between gap-1.5 text-xs font-medium mb-1">
+            <span className={`flex items-center gap-1 min-w-0 truncate ${operationsData.totalOverdue > 0 ? 'text-destructive font-semibold' : 'text-foreground'}`}>
+              <AlertTriangle size={14} strokeWidth={1.75} className={`shrink-0 ${operationsData.totalOverdue > 0 ? 'text-destructive' : 'text-muted-foreground'}`} />
+              <span className="truncate">
+                지연된 콜<span className="hidden sm:inline"> (Overdue)</span>
+              </span>
             </span>
             {operationsData.totalOverdue > 0 && (
-              <span className="text-2xs font-semibold text-destructive bg-destructive/10 px-2 py-0.5 rounded border border-destructive/20 tracking-tight">
+              <span className="text-2xs font-semibold text-destructive bg-destructive/10 px-1.5 sm:px-2 py-0.5 rounded border border-destructive/20 tracking-tight whitespace-nowrap shrink-0">
                 집중 관리
               </span>
             )}
@@ -237,16 +240,16 @@ export const OperationsMasterView: React.FC<OperationsMasterViewProps> = ({
       </div>
 
       {/* 2단: 팀별 지연(Overdue) 리마인더 병목 감지 및 독려 패널 */}
-      <div className="bg-card border border-border rounded-xl p-5 shadow-xs">
-        <div className="flex items-center justify-between mb-4 pb-3 border-b border-border">
-          <div className="flex items-center gap-2">
-            <AlertTriangle size={18} strokeWidth={1.75} className="text-destructive" />
+      <div className="bg-card border border-border rounded-xl p-4 sm:p-5 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-4 pb-3 border-b border-border">
+          <div className="flex items-start sm:items-center gap-2">
+            <AlertTriangle size={18} strokeWidth={1.75} className="text-destructive shrink-0 mt-0.5 sm:mt-0" />
             <div>
               <h4 className="text-sm font-semibold text-foreground">팀별 지연(Overdue) 리마인더 병목 모니터링</h4>
-              <p className="text-xs text-muted-foreground">각 팀별로 당일 처리되지 않고 밀린 고객 콜 건수와 독려 상태입니다.</p>
+              <p className="text-xs text-muted-foreground mt-0.5">각 팀별로 당일 처리되지 않고 밀린 고객 콜 건수와 독려 상태입니다.</p>
             </div>
           </div>
-          <span className="text-2xs font-semibold text-destructive bg-destructive/10 px-2.5 py-1 rounded-md border border-destructive/20 tracking-tight">
+          <span className="text-2xs font-semibold text-destructive bg-destructive/10 px-2.5 py-1 rounded-md border border-destructive/20 tracking-tight whitespace-nowrap shrink-0 self-start sm:self-auto">
             총 {operationsData.totalOverdue}건 지연
           </span>
         </div>
@@ -264,9 +267,9 @@ export const OperationsMasterView: React.FC<OperationsMasterViewProps> = ({
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-sm text-foreground">{teamName}</span>
-                    <span className={`text-2xs font-semibold px-2 py-0.5 rounded border tracking-tight ${
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-sm text-foreground truncate">{teamName}</span>
+                    <span className={`text-2xs font-semibold px-2 py-0.5 rounded border tracking-tight whitespace-nowrap shrink-0 ${
                       hasOverdue ? 'bg-destructive/10 text-destructive border-destructive/20' : 'bg-primary/10 text-primary border border-primary/20'
                     }`}>
                       {hasOverdue ? `${data.count}건 지연` : '정상 완료'}
@@ -283,7 +286,7 @@ export const OperationsMasterView: React.FC<OperationsMasterViewProps> = ({
                   <div className="mt-3 pt-2.5 border-t border-destructive/20 flex justify-end">
                     <button
                       onClick={() => handleNudgeTeam(teamName, data.count)}
-                      className="flex items-center gap-1.5 px-2.5 py-1 bg-destructive/10 hover:bg-destructive/20 text-destructive text-xs font-medium rounded-md border border-destructive/20 transition-all shadow-2xs"
+                      className="flex items-center gap-1.5 px-2.5 py-1 bg-destructive/10 hover:bg-destructive/20 text-destructive text-xs font-medium rounded-md border border-destructive/20 transition-all shadow-2xs whitespace-nowrap"
                     >
                       <BellRing size={12} strokeWidth={1.75} />
                       팀장 독려 알림
@@ -297,23 +300,23 @@ export const OperationsMasterView: React.FC<OperationsMasterViewProps> = ({
       </div>
 
       {/* 4단: 주간 정산 & 운영 파이프라인 트래커 */}
-      <div className="bg-card border border-border rounded-xl p-5 shadow-xs">
-        <div className="flex items-center justify-between mb-4 pb-3 border-b border-border">
-          <div className="flex items-center gap-2">
-            <Calendar size={18} strokeWidth={1.75} className="text-primary" />
+      <div className="bg-card border border-border rounded-xl p-4 sm:p-5 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-border">
+          <div className="flex items-start sm:items-center gap-2">
+            <Calendar size={18} strokeWidth={1.75} className="text-primary shrink-0 mt-0.5 sm:mt-0" />
             <div>
               <h4 className="text-sm font-semibold text-foreground">센터 주간 정산 & 운영 실무 파이프라인</h4>
-              <p className="text-xs text-muted-foreground">주간 마감부터 청구서 발행, 급여 지급 및 DB 회수까지의 실무 타임라인</p>
+              <p className="text-xs text-muted-foreground mt-0.5">주간 마감부터 청구서 발행, 급여 지급 및 DB 회수까지의 실무 타임라인</p>
             </div>
           </div>
-          <span className="text-2xs font-medium text-muted-foreground tracking-tight">단계별 정규 프로세스</span>
+          <span className="text-2xs font-medium text-muted-foreground tracking-tight whitespace-nowrap shrink-0 self-start sm:self-auto">단계별 정규 프로세스</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div className="p-3.5 rounded-lg bg-muted/40 border border-border">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-foreground">[1단계] 수임 건 마감</span>
-              <span className="text-2xs bg-primary/10 text-primary border border-primary/20 px-1.5 py-0.5 rounded font-semibold tracking-tight">완료</span>
+              <span className="text-2xs bg-primary/10 text-primary border border-primary/20 px-1.5 py-0.5 rounded font-semibold tracking-tight whitespace-nowrap shrink-0">완료</span>
             </div>
             <p className="text-xs text-muted-foreground mt-1.5">
               전 팀 수임 사건 계약서 및 입금 내역 1차 대사 마감
@@ -322,9 +325,9 @@ export const OperationsMasterView: React.FC<OperationsMasterViewProps> = ({
           </div>
 
           <div className="p-3.5 rounded-lg bg-primary/5 border border-primary/20">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-foreground">[2단계] 로펌 청구서 발송</span>
-              <span className="text-2xs bg-primary/10 text-primary border border-primary/20 px-1.5 py-0.5 rounded font-semibold tracking-tight">진행중</span>
+              <span className="text-2xs bg-primary/10 text-primary border border-primary/20 px-1.5 py-0.5 rounded font-semibold tracking-tight whitespace-nowrap shrink-0">진행중</span>
             </div>
             <p className="text-xs text-muted-foreground mt-1.5">
               제휴 법률사무소별 세금계산서 발행 및 수수료 입금 요청
@@ -333,9 +336,9 @@ export const OperationsMasterView: React.FC<OperationsMasterViewProps> = ({
           </div>
 
           <div className="p-3.5 rounded-lg bg-muted/40 border border-border">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-foreground">[3단계] 수당 지급</span>
-              <span className="text-2xs bg-muted text-muted-foreground border border-border px-1.5 py-0.5 rounded font-semibold tracking-tight">D-1 대기</span>
+              <span className="text-2xs bg-muted text-muted-foreground border border-border px-1.5 py-0.5 rounded font-semibold tracking-tight whitespace-nowrap shrink-0">D-1 대기</span>
             </div>
             <p className="text-xs text-muted-foreground mt-1.5">
               상담원 개인별 인센티브 확정 및 급여 계좌 일괄 이체
@@ -344,9 +347,9 @@ export const OperationsMasterView: React.FC<OperationsMasterViewProps> = ({
           </div>
 
           <div className="p-3.5 rounded-lg bg-muted/40 border border-border">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-foreground">[4단계] DB 수명 관리</span>
-              <span className="text-2xs bg-amber-500/10 text-amber-500 border border-amber-500/20 px-1.5 py-0.5 rounded font-semibold tracking-tight">정기 회수</span>
+              <span className="text-2xs bg-amber-500/10 text-amber-500 border border-amber-500/20 px-1.5 py-0.5 rounded font-semibold tracking-tight whitespace-nowrap shrink-0">정기 회수</span>
             </div>
             <p className="text-xs text-muted-foreground mt-1.5">
               3일 이상 미접촉 장기 방치 리드 40건 일괄 회수 및 재배분
