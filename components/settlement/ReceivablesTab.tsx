@@ -187,8 +187,8 @@ function PartnerDetail({ lg, today, collections, onCollectionsChange, onClose }:
               <span className="font-normal text-muted-foreground">(받은 돈은 받기로 한 날이 빠른 것부터 차감)</span>
             </h4>
             <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50 border-b border-border text-xs text-muted-foreground font-mono">
+              <table className="w-full min-w-[620px] text-sm">
+                <thead className="bg-muted/50 border-b border-border text-xs text-muted-foreground font-mono whitespace-nowrap">
                   <tr>
                     <th className="text-left px-3 py-2 font-medium">고객</th>
                     <th className="text-left px-2 font-medium">단계</th>
@@ -202,21 +202,21 @@ function PartnerDetail({ lg, today, collections, onCollectionsChange, onClose }:
                 <tbody className="divide-y divide-border/60">
                   {[...lg.lines].reverse().map(l => (
                     <tr key={l.key} className={l.cancelled ? 'bg-amber-500/5' : 'hover:bg-muted/30 transition-colors'}>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2 whitespace-nowrap">
                         <Link to={`/case/${l.caseId}`} className="font-medium text-foreground hover:text-primary transition-colors hover:underline">
                           {l.customerName}
                         </Link>
                         {l.cancelled && <span className="ml-1 text-xs text-amber-500">({l.status})</span>}
                       </td>
-                      <td className="px-2 text-muted-foreground text-xs">{l.stageLabel}</td>
-                      <td className={`px-2 text-muted-foreground text-xs ${num}`}>{md(l.earnedAt)}</td>
-                      <td className={`px-2 text-muted-foreground text-xs ${num}`}>{md(l.dueAt)}</td>
-                      <td className={`px-2 text-right ${num} text-foreground`}>{fmtMan(l.billed)}</td>
-                      <td className={`px-2 text-right font-semibold ${num} ${l.outstanding > 0 ? 'text-foreground' : 'text-primary'}`}>
+                      <td className="px-2 text-muted-foreground text-xs whitespace-nowrap">{l.stageLabel}</td>
+                      <td className={`px-2 text-muted-foreground text-xs whitespace-nowrap ${num}`}>{md(l.earnedAt)}</td>
+                      <td className={`px-2 text-muted-foreground text-xs whitespace-nowrap ${num}`}>{md(l.dueAt)}</td>
+                      <td className={`px-2 text-right whitespace-nowrap ${num} text-foreground`}>{fmtMan(l.billed)}</td>
+                      <td className={`px-2 text-right font-semibold whitespace-nowrap ${num} ${l.outstanding > 0 ? 'text-foreground' : 'text-primary'}`}>
                         {l.outstanding > 0 ? fmtMan(l.outstanding) : '-'}
                       </td>
-                      <td className="px-3">
-                        <span className={`text-2xs font-semibold px-2 py-0.5 rounded-md ${STATE_CLS[l.state]}`}>
+                      <td className="px-3 whitespace-nowrap">
+                        <span className={`text-2xs font-semibold px-2 py-0.5 rounded-md whitespace-nowrap ${STATE_CLS[l.state]}`}>
                           {l.state}{l.state === '연체' ? ` ${l.overdueDays}일` : ''}
                         </span>
                       </td>

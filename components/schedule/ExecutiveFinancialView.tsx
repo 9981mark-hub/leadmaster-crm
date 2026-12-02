@@ -142,13 +142,14 @@ export const ExecutiveFinancialView: React.FC<ExecutiveFinancialViewProps> = ({
             <Building size={20} strokeWidth={1.75} />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-primary bg-primary/10 px-2.5 py-0.5 rounded-md border border-primary/20 tracking-tight">
-                TM 대표 전용 · 경영 & 자금 전용 뷰
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-semibold text-primary bg-primary/10 px-2.5 py-0.5 rounded-md border border-primary/20 tracking-tight whitespace-nowrap">
+                <span className="sm:hidden">TM 경영 · 자금 뷰</span>
+                <span className="hidden sm:inline">TM 대표 전용 · 경영 &amp; 자금 전용 뷰</span>
               </span>
-              <span className="text-xs text-muted-foreground font-medium">{todayFormatted}</span>
+              <span className="text-xs text-muted-foreground font-medium whitespace-nowrap">{todayFormatted}</span>
             </div>
-            <h3 className="text-sm font-semibold text-foreground mt-1">
+            <h3 className="text-sm font-semibold text-foreground mt-1 break-keep">
               제휴 로펌 수임료 청구, 상담원 인센티브, DB 원가 및 고정비 거시 캘린더
             </h3>
           </div>
@@ -173,103 +174,103 @@ export const ExecutiveFinancialView: React.FC<ExecutiveFinancialViewProps> = ({
       </div>
 
       {/* 1단: 자금 4대 핵심 지표 카드 */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
-        <div className="p-4 rounded-xl bg-card border border-border shadow-xs">
-          <div className="flex items-center justify-between text-xs text-muted-foreground font-medium mb-1">
-            <span className="flex items-center gap-1.5 text-foreground">
-              <DollarSign size={14} strokeWidth={1.75} className="text-primary" />
-              로펌 수수료 총매출
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3.5">
+        <div className="p-3 sm:p-4 rounded-xl bg-card border border-border shadow-xs">
+          <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground font-medium mb-1">
+            <span className="flex items-center gap-1 text-foreground truncate">
+              <DollarSign size={13} strokeWidth={1.75} className="text-primary shrink-0" />
+              <span className="truncate">로펌 수수료 매출</span>
             </span>
-            <span className="text-2xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20 tracking-tight">
+            <span className="text-[10px] sm:text-2xs font-semibold text-primary bg-primary/10 px-1.5 sm:px-2 py-0.5 rounded border border-primary/20 tracking-tight whitespace-nowrap shrink-0">
               {partners.length}개 로펌
             </span>
           </div>
           <div className="flex items-baseline gap-1 mt-1">
-            <span className="text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+            <span className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground tabular-nums">
               ₩ {metrics.totalCommissionWon.toLocaleString()}
             </span>
             <span className="text-xs text-muted-foreground">원</span>
           </div>
-          <div className="text-2xs text-muted-foreground mt-2 font-normal">
+          <div className="text-[11px] sm:text-2xs text-muted-foreground mt-2 font-normal break-keep">
             체결 수임 사건 누적 수수료
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-card border border-border shadow-xs">
-          <div className="flex items-center justify-between text-xs text-muted-foreground font-medium mb-1">
-            <span className="flex items-center gap-1.5 text-foreground">
-              <CheckCircle2 size={14} strokeWidth={1.75} className="text-primary" />
-              수금 완료 금액
+        <div className="p-3 sm:p-4 rounded-xl bg-card border border-border shadow-xs">
+          <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground font-medium mb-1">
+            <span className="flex items-center gap-1 text-foreground truncate">
+              <CheckCircle2 size={13} strokeWidth={1.75} className="text-primary shrink-0" />
+              <span className="truncate">수금 완료 금액</span>
             </span>
-            <span className="text-2xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20 tracking-tight">
+            <span className="text-[10px] sm:text-2xs font-semibold text-primary bg-primary/10 px-1.5 sm:px-2 py-0.5 rounded border border-primary/20 tracking-tight whitespace-nowrap shrink-0">
               정산 완료
             </span>
           </div>
           <div className="flex items-baseline gap-1 mt-1">
-            <span className="text-2xl font-semibold tracking-tight text-primary tabular-nums">
+            <span className="text-xl sm:text-2xl font-semibold tracking-tight text-primary tabular-nums">
               ₩ {metrics.totalDepositedWon.toLocaleString()}
             </span>
             <span className="text-xs text-primary font-medium">원</span>
           </div>
-          <div className="text-2xs text-muted-foreground mt-2 font-normal">
+          <div className="text-[11px] sm:text-2xs text-muted-foreground mt-2 font-normal break-keep">
             실제 입금 완료된 계약금 총액
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-card border border-border shadow-xs">
-          <div className="flex items-center justify-between text-xs text-muted-foreground font-medium mb-1">
-            <span className="flex items-center gap-1.5 text-foreground">
-              <AlertCircle size={14} strokeWidth={1.75} className="text-amber-500" />
-              미수금 잔액
+        <div className="p-3 sm:p-4 rounded-xl bg-card border border-border shadow-xs">
+          <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground font-medium mb-1">
+            <span className="flex items-center gap-1 text-foreground truncate">
+              <AlertCircle size={13} strokeWidth={1.75} className="text-amber-500 shrink-0" />
+              <span className="truncate">미수금 잔액</span>
             </span>
-            <span className="text-2xs font-semibold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20 tracking-tight">
+            <span className="text-[10px] sm:text-2xs font-semibold text-amber-500 bg-amber-500/10 px-1.5 sm:px-2 py-0.5 rounded border border-amber-500/20 tracking-tight whitespace-nowrap shrink-0">
               회수 관리
             </span>
           </div>
           <div className="flex items-baseline gap-1 mt-1">
-            <span className="text-2xl font-semibold tracking-tight text-amber-500 tabular-nums">
+            <span className="text-xl sm:text-2xl font-semibold tracking-tight text-amber-500 tabular-nums">
               ₩ {metrics.outstandingWon.toLocaleString()}
             </span>
             <span className="text-xs text-amber-500 font-medium">원</span>
           </div>
-          <div className="text-2xs text-muted-foreground mt-2 font-normal">
+          <div className="text-[11px] sm:text-2xs text-muted-foreground mt-2 font-normal break-keep">
             분납 약정 및 미입금 잔액
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-card border border-border shadow-xs">
-          <div className="flex items-center justify-between text-xs text-muted-foreground font-medium mb-1">
-            <span className="flex items-center gap-1.5 text-foreground">
-              <Users size={14} strokeWidth={1.75} className="text-primary" />
-              상담원 인센티브 대기
+        <div className="p-3 sm:p-4 rounded-xl bg-card border border-border shadow-xs">
+          <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground font-medium mb-1">
+            <span className="flex items-center gap-1 text-foreground truncate">
+              <Users size={13} strokeWidth={1.75} className="text-primary shrink-0" />
+              <span className="truncate">수당 지급 대기</span>
             </span>
-            <span className="text-2xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20 tracking-tight">
+            <span className="text-[10px] sm:text-2xs font-semibold text-primary bg-primary/10 px-1.5 sm:px-2 py-0.5 rounded border border-primary/20 tracking-tight whitespace-nowrap shrink-0">
               지급 예정
             </span>
           </div>
           <div className="flex items-baseline gap-1 mt-1">
-            <span className="text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+            <span className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground tabular-nums">
               ₩ {metrics.pendingPayoutWon.toLocaleString()}
             </span>
             <span className="text-xs text-muted-foreground">원</span>
           </div>
-          <div className="text-2xs text-muted-foreground mt-2 font-normal">
+          <div className="text-[11px] sm:text-2xs text-muted-foreground mt-2 font-normal break-keep">
             정산 확정 미지급 수당 총액
           </div>
         </div>
       </div>
 
       {/* 2단: 이달의 주요 자금 D-Day 캘린더 타임라인 */}
-      <div className="bg-card border border-border rounded-xl p-5 shadow-xs">
-        <div className="flex items-center justify-between mb-4 pb-3 border-b border-border">
-          <div className="flex items-center gap-2">
-            <Calendar size={18} strokeWidth={1.75} className="text-primary" />
-            <div>
-              <h4 className="text-sm font-semibold text-foreground">이번 달 핵심 자금 집행 & 수금 D-Day 타임라인</h4>
-              <p className="text-xs text-muted-foreground">대표가 반드시 사전에 대비해야 할 주간/월간 자금 일정입니다.</p>
+      <div className="bg-card border border-border rounded-xl p-4 sm:p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-border">
+          <div className="flex items-center gap-2 min-w-0">
+            <Calendar size={18} strokeWidth={1.75} className="text-primary shrink-0" />
+            <div className="min-w-0">
+              <h4 className="text-sm font-semibold text-foreground break-keep">이번 달 핵심 자금 집행 &amp; 수금 D-Day 타임라인</h4>
+              <p className="text-xs text-muted-foreground break-keep">대표가 반드시 사전에 대비해야 할 주간/월간 자금 일정입니다.</p>
             </div>
           </div>
-          <span className="text-2xs font-semibold text-primary bg-primary/10 px-2.5 py-1 rounded-md border border-primary/20 tracking-tight">
+          <span className="text-2xs font-semibold text-primary bg-primary/10 px-2.5 py-1 rounded-md border border-primary/20 tracking-tight whitespace-nowrap shrink-0">
             정기 집행 스케줄
           </span>
         </div>
@@ -280,23 +281,23 @@ export const ExecutiveFinancialView: React.FC<ExecutiveFinancialViewProps> = ({
             return (
               <div 
                 key={evt.id}
-                className="p-3.5 rounded-lg bg-muted/40 border border-border hover:border-primary/40 transition-all flex items-center justify-between"
+                className="p-3.5 rounded-lg bg-muted/40 border border-border hover:border-primary/40 transition-all flex items-center justify-between gap-3"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg flex items-center justify-center border bg-muted text-foreground border-border">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="w-9 h-9 rounded-lg flex items-center justify-center border bg-muted text-foreground border-border shrink-0">
                     <Icon size={16} strokeWidth={1.75} />
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-foreground">{evt.title}</span>
-                      <span className="text-2xs font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border tracking-tight">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-semibold text-foreground break-keep">{evt.title}</span>
+                      <span className="text-2xs font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border tracking-tight whitespace-nowrap shrink-0">
                         {evt.category}
                       </span>
                     </div>
-                    <div className="text-xs text-muted-foreground mt-1 flex items-center gap-3 font-normal">
-                      <span>{evt.dateDesc}</span>
+                    <div className="text-xs text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-normal">
+                      <span className="whitespace-nowrap">{evt.dateDesc}</span>
                       {evt.amountWon > 0 && (
-                        <span className="font-semibold text-foreground tabular-nums">
+                        <span className="font-semibold text-foreground tabular-nums whitespace-nowrap">
                           규모: ₩ {evt.amountWon.toLocaleString()}원
                         </span>
                       )}
@@ -304,8 +305,8 @@ export const ExecutiveFinancialView: React.FC<ExecutiveFinancialViewProps> = ({
                   </div>
                 </div>
 
-                <div className="text-right">
-                  <span className="inline-block px-2 py-0.5 rounded text-2xs font-semibold bg-primary/10 text-primary border border-primary/20 tabular-nums">
+                <div className="text-right shrink-0">
+                  <span className="inline-block px-2 py-0.5 rounded text-2xs font-semibold bg-primary/10 text-primary border border-primary/20 tabular-nums whitespace-nowrap">
                     D-{evt.dDay}
                   </span>
                 </div>
@@ -316,18 +317,18 @@ export const ExecutiveFinancialView: React.FC<ExecutiveFinancialViewProps> = ({
       </div>
 
       {/* 3단: N개 제휴 법률사무소별 정산 정책 & 대사 카드 */}
-      <div className="bg-card border border-border rounded-xl p-5 shadow-xs">
-        <div className="flex items-center justify-between mb-4 pb-3 border-b border-border">
-          <div className="flex items-center gap-2">
-            <Building size={18} strokeWidth={1.75} className="text-primary" />
-            <div>
-              <h4 className="text-sm font-semibold text-foreground">제휴 법률사무소별 계약 대사 & 정산 정책 현황</h4>
-              <p className="text-xs text-muted-foreground">제휴처별 독립 수수료율 및 주간 정산 마감 주기</p>
+      <div className="bg-card border border-border rounded-xl p-4 sm:p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-border">
+          <div className="flex items-center gap-2 min-w-0">
+            <Building size={18} strokeWidth={1.75} className="text-primary shrink-0" />
+            <div className="min-w-0">
+              <h4 className="text-sm font-semibold text-foreground break-keep">제휴 법률사무소별 계약 대사 &amp; 정산 정책 현황</h4>
+              <p className="text-xs text-muted-foreground break-keep">제휴처별 독립 수수료율 및 주간 정산 마감 주기</p>
             </div>
           </div>
           <Link
             to="/settlement"
-            className="text-xs text-primary hover:underline flex items-center gap-1 font-medium"
+            className="text-xs text-primary hover:underline flex items-center gap-1 font-medium whitespace-nowrap shrink-0"
           >
             정산 세부 대사 열기 <ChevronRight size={14} />
           </Link>

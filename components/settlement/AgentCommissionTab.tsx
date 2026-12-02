@@ -325,20 +325,20 @@ export default function AgentCommissionTab({
                         {row.agentId}
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-center font-mono font-medium text-foreground">
+                    <td className="py-3 px-4 text-center font-mono font-medium text-foreground whitespace-nowrap">
                       {row.caseCount}건
                     </td>
-                    <td className="py-3 px-4 text-right font-mono text-muted-foreground">
+                    <td className="py-3 px-4 text-right font-mono text-muted-foreground whitespace-nowrap">
                       ₩ {row.totalPartnerFeeWon.toLocaleString()}
                     </td>
-                    <td className="py-3 px-4 text-right text-muted-foreground text-xs font-mono">
+                    <td className="py-3 px-4 text-right text-muted-foreground text-xs font-mono whitespace-nowrap">
                       -₩ {row.companyShareWon.toLocaleString()}
                     </td>
-                    <td className="py-3 px-4 text-right font-bold text-primary text-sm font-mono tabular-nums">
+                    <td className="py-3 px-4 text-right font-bold text-primary text-sm font-mono tabular-nums whitespace-nowrap">
                       ₩ {row.agentShareWon.toLocaleString()}
                     </td>
-                    <td className="py-3 px-4 text-center text-xs">
-                      <span className="px-2 py-0.5 bg-muted/60 text-muted-foreground rounded font-mono text-2xs border border-border">
+                    <td className="py-3 px-4 text-center text-xs whitespace-nowrap">
+                      <span className="px-2 py-0.5 bg-muted/60 text-muted-foreground rounded font-mono text-2xs border border-border whitespace-nowrap">
                         {row.nextPayoutDate}
                       </span>
                       {row.payoutNote && <span className="block mt-0.5 text-2xs text-muted-foreground">{row.payoutNote}</span>}

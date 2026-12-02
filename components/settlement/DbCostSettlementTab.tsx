@@ -281,9 +281,9 @@ export default function DbCostSettlementTab({
       {/* 3. 회차별 DB 매입 대장 테이블 */}
       <div className="bg-card border border-border rounded-xl overflow-hidden shadow-2xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full min-w-[740px] text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-muted/40 border-b border-border text-muted-foreground font-mono font-medium">
+              <tr className="bg-muted/40 border-b border-border text-muted-foreground font-mono font-medium whitespace-nowrap">
                 <th className="py-3 px-4">회차명 / 등록일시</th>
                 <th className="py-3 px-4">공급사 (Vendor)</th>
                 <th className="py-3 px-4 text-center">유입 리드수</th>
