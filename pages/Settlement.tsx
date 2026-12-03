@@ -1734,7 +1734,7 @@ export default function Settlement() {
                     </h3>
                 </div>
                 <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                    <table className="w-full min-w-[580px] text-sm [&_th]:whitespace-nowrap [&_td]:whitespace-nowrap">
                         <thead className="bg-muted/50 border-b border-border text-muted-foreground font-mono text-xs">
                             <tr>
                                 <th className="py-2.5 px-3 text-center font-semibold">월</th>
@@ -1784,7 +1784,7 @@ export default function Settlement() {
                         <p className="text-2xs text-muted-foreground mt-0.5">파트너별 수임 건수 및 수수료 지급 현황</p>
                     </div>
                     <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
+                        <table className="w-full min-w-[560px] text-sm [&_th]:whitespace-nowrap [&_td]:whitespace-nowrap">
                             <thead className="bg-muted/50 border-b border-border text-muted-foreground font-mono text-xs">
                                 <tr>
                                     <th className="py-2.5 px-3 text-left font-semibold">파트너명</th>

@@ -598,16 +598,16 @@ export default function CalendarWidget({
     <div className="bg-card rounded-xl shadow-2xs border border-border text-foreground">
       {/* Header */}
       <div className="p-4 border-b border-border">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="font-bold text-foreground flex items-center gap-2">
-            <span className="text-xl font-mono">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 className="font-bold text-foreground flex items-center gap-2 shrink-0">
+            <span className="text-base sm:text-xl font-mono whitespace-nowrap">
               {viewMode === 'week'
                 ? `${format(startDate, 'M/d', { locale: ko })} ~ ${format(endDate, 'M/d', { locale: ko })}`
                 : format(currentDate, 'yyyy년 M월')
               }
             </span>
           </h3>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* View Mode Toggle */}
             <div className="flex bg-muted/50 rounded-lg p-0.5 border border-border">
               <button
@@ -633,7 +633,7 @@ export default function CalendarWidget({
               </button>
             </div>
 
-            <button onClick={goToday} className="px-3 py-1 text-xs font-semibold bg-muted/50 border border-border hover:bg-muted text-foreground rounded transition-colors font-mono">
+            <button onClick={goToday} className="px-2.5 sm:px-3 py-1 text-xs font-semibold bg-muted/50 border border-border hover:bg-muted text-foreground rounded transition-colors font-mono whitespace-nowrap shrink-0">
               오늘
             </button>
             <div className="flex rounded-md border border-border bg-card">
