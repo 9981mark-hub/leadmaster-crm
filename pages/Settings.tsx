@@ -809,11 +809,11 @@ export default function SettingsPage() {
             </div>
 
             {/* 2. 대분류 4대 탭 바 (모바일: 2x2 그리드 / 데스크톱: 가로 1줄) */}
-            <div className="bg-muted/70 p-1 rounded-lg border border-border/60 grid grid-cols-2 md:flex items-center gap-1.5 md:gap-1 md:overflow-x-auto">
+            <div className="bg-muted/70 p-1 rounded-lg border border-border/60 flex items-center gap-1.5 overflow-x-auto no-scrollbar md:gap-1">
                 {showPartnersTab && (
                     <button
                         onClick={() => setActiveTab('partners')}
-                        className={`flex items-center gap-2 px-3.5 py-1.5 rounded-md text-xs font-medium transition-all shrink-0 ${
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all shrink-0 whitespace-nowrap ${
                             activeTab === 'partners'
                                 ? 'bg-background text-foreground shadow-2xs border border-border font-semibold'
                                 : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
@@ -821,7 +821,7 @@ export default function SettingsPage() {
                     >
                         <Building size={14} strokeWidth={1.75} />
                         <span>1. 거래처 맞춤 관리</span>
-                        <span className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-muted text-muted-foreground font-mono tabular-nums">
+                        <span className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-muted text-muted-foreground font-mono tabular-nums whitespace-nowrap shrink-0">
                             {partners.length}개
                         </span>
                     </button>
@@ -830,7 +830,7 @@ export default function SettingsPage() {
                 {showOperationsTab && (
                     <button
                         onClick={() => setActiveTab('operations')}
-                        className={`flex items-center gap-2 px-3.5 py-1.5 rounded-md text-xs font-medium transition-all shrink-0 ${
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all shrink-0 whitespace-nowrap ${
                             activeTab === 'operations'
                                 ? 'bg-background text-foreground shadow-2xs border border-border font-semibold'
                                 : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
@@ -838,7 +838,7 @@ export default function SettingsPage() {
                     >
                         <Sliders size={14} strokeWidth={1.75} />
                         <span>2. 공통 업무 설정</span>
-                        <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-muted text-muted-foreground">
+                        <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-muted text-muted-foreground whitespace-nowrap shrink-0">
                             {isOwner || settingsPerms.allowOperations ? '편집 가능' : '안전 열람'}
                         </span>
                     </button>
@@ -847,7 +847,7 @@ export default function SettingsPage() {
                 {showIntegrationsTab && (
                     <button
                         onClick={() => setActiveTab('integrations')}
-                        className={`flex items-center gap-2 px-3.5 py-1.5 rounded-md text-xs font-medium transition-all shrink-0 ${
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all shrink-0 whitespace-nowrap ${
                             activeTab === 'integrations'
                                 ? 'bg-background text-foreground shadow-2xs border border-border font-semibold'
                                 : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
@@ -855,7 +855,7 @@ export default function SettingsPage() {
                     >
                         <MessageCircle size={14} strokeWidth={1.75} />
                         <span>3. 외부 연동 & AI</span>
-                        <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-primary/10 text-primary border border-primary/20">
+                        <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-primary/10 text-primary border border-primary/20 whitespace-nowrap shrink-0">
                             텔레그램/AI
                         </span>
                     </button>
@@ -864,7 +864,7 @@ export default function SettingsPage() {
                 {showDataSecurityTab && (
                     <button
                         onClick={() => setActiveTab('data_security')}
-                        className={`flex items-center gap-2 px-3.5 py-1.5 rounded-md text-xs font-medium transition-all shrink-0 ${
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all shrink-0 whitespace-nowrap ${
                             activeTab === 'data_security'
                                 ? 'bg-background text-foreground shadow-2xs border border-border font-semibold'
                                 : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
@@ -872,7 +872,7 @@ export default function SettingsPage() {
                     >
                         <Shield size={14} strokeWidth={1.75} />
                         <span>4. 데이터 & 보안</span>
-                        <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-muted text-muted-foreground">
+                        <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-muted text-muted-foreground whitespace-nowrap shrink-0">
                             {isOwner ? '전권 관리' : '백업 다운로드'}
                         </span>
                     </button>

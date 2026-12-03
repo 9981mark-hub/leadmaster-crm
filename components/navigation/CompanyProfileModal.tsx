@@ -137,18 +137,18 @@ export const CompanyProfileModal: React.FC<CompanyProfileModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-background/80 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto">
-      <div className="relative w-full max-w-lg max-h-[88vh] my-auto flex flex-col rounded-2xl bg-card border border-border shadow-2xl overflow-hidden text-card-foreground">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-5 bg-background/80 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto">
+      <div className="relative w-full max-w-lg max-h-[90dvh] sm:max-h-[88vh] my-auto flex flex-col rounded-2xl bg-card border border-border shadow-2xl overflow-hidden text-card-foreground">
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between bg-card shrink-0">
-          <div className="flex items-center gap-2.5">
+        <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between gap-2 bg-card shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <div className="p-2 rounded-lg bg-primary/10 text-primary border border-primary/20 shadow-2xs shrink-0">
               <Building2 size={18} />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <h3 className="text-sm font-bold text-foreground">회사(워크스페이스) 프로필 설정</h3>
-                <span className="px-2 py-0.5 rounded-md text-2xs font-mono font-bold bg-primary/10 text-primary border border-primary/20">
+                <span className="px-2 py-0.5 rounded-md text-2xs font-mono font-bold bg-primary/10 text-primary border border-primary/20 whitespace-nowrap shrink-0">
                   대표 전용
                 </span>
               </div>
@@ -247,35 +247,41 @@ export const CompanyProfileModal: React.FC<CompanyProfileModalProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('upload')}
-                className={`flex-1 pb-2 flex items-center justify-center gap-1.5 transition-all border-b-2 cursor-pointer ${
+                className={`flex-1 pb-2 px-1 flex items-center justify-center gap-1 sm:gap-1.5 transition-all border-b-2 cursor-pointer whitespace-nowrap ${
                   activeTab === 'upload'
                     ? 'border-primary text-primary font-semibold'
                     : 'border-transparent text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <Upload size={13} /> 사진 직접 업로드
+                <Upload size={13} className="shrink-0" />
+                <span className="sm:hidden">사진 업로드</span>
+                <span className="hidden sm:inline">사진 직접 업로드</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('preset')}
-                className={`flex-1 pb-2 flex items-center justify-center gap-1.5 transition-all border-b-2 cursor-pointer ${
+                className={`flex-1 pb-2 px-1 flex items-center justify-center gap-1 sm:gap-1.5 transition-all border-b-2 cursor-pointer whitespace-nowrap ${
                   activeTab === 'preset'
                     ? 'border-primary text-primary font-semibold'
                     : 'border-transparent text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <Sparkles size={13} /> 비즈니스 심볼 프리셋
+                <Sparkles size={13} className="shrink-0" />
+                <span className="sm:hidden">심볼 프리셋</span>
+                <span className="hidden sm:inline">비즈니스 심볼 프리셋</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('url')}
-                className={`flex-1 pb-2 flex items-center justify-center gap-1.5 transition-all border-b-2 cursor-pointer ${
+                className={`flex-1 pb-2 px-1 flex items-center justify-center gap-1 sm:gap-1.5 transition-all border-b-2 cursor-pointer whitespace-nowrap ${
                   activeTab === 'url'
                     ? 'border-primary text-primary font-semibold'
                     : 'border-transparent text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <LinkIcon size={13} /> 로고 웹 주소
+                <LinkIcon size={13} className="shrink-0" />
+                <span className="sm:hidden">웹 주소</span>
+                <span className="hidden sm:inline">로고 웹 주소</span>
               </button>
             </div>
 

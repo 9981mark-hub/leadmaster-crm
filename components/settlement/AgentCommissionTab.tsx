@@ -301,7 +301,7 @@ export default function AgentCommissionTab({
                     className="hover:bg-muted/40 transition-colors group cursor-pointer"
                     onClick={() => setSelectedAgent(row)}
                   >
-                    <td className="py-3 px-4 text-muted-foreground font-mono">
+                    <td className="py-3 px-4 text-muted-foreground font-mono whitespace-nowrap">
                       {idx === 0 ? (
                         <span className="inline-flex items-center gap-1 text-primary font-bold">
                           <Award className="w-3.5 h-3.5" strokeWidth={2} /> 1위
