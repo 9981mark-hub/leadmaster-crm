@@ -1,6 +1,6 @@
 {
-  "versionCode": 38,
-  "versionName": "1.8.6",
-  "releaseDate": "2026-11-28",
-  "notes": "1.8.6: 모바일 Google 계정 선택 팝업을 화면 중앙 라운드 모달 카드 UI로 업그레이드."
+  "versionCode": 39,
+  "versionName": "1.8.7",
+  "releaseDate": "2026-12-04",
+  "notes": "1.8.7: 오픈 전 안정화 패치(일시적 네트워크 지연 시 통화 녹취 영구 누락 방지, +82 번호 정규화, 코루틴 안전성 및 AAC 트랜스코더 개선)."
 }

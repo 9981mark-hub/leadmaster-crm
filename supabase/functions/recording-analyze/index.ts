@@ -323,19 +323,26 @@ async function geminiDeleteFile(name: string) {
 async function callGemini(prompt: string, audioPart: Record<string, unknown>) {
   let lastErr = '';
   for (const model of MODELS) {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST',
-      headers: { 'x-goog-api-key': GEMINI_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }, audioPart] }],
-        generationConfig: { temperature: 0.2, maxOutputTokens: 16384, responseMimeType: 'application/json', responseSchema: SCHEMA },
-      }),
-    });
+    let res: Response;
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'x-goog-api-key': GEMINI_API_KEY, 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(95_000),
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }, audioPart] }],
+          generationConfig: { temperature: 0.2, maxOutputTokens: 16384, responseMimeType: 'application/json', responseSchema: SCHEMA },
+        }),
+      });
+    } catch (fetchErr) {
+      lastErr = `${model}: ${(fetchErr as Error)?.message || 'timeout/network'}`;
+      continue;
+    }
     const j = await res.json().catch(() => ({}));
     if (!res.ok) {
       lastErr = `${model}: HTTP ${res.status} ${String(j?.error?.message || '').slice(0, 200)}`;
-      // 모델 없음·과부하면 다음 모델, 그 밖(키·요청 오류)은 바로 중단
-      if ([404, 429, 500, 503].includes(res.status) || /not found|not supported/i.test(lastErr)) continue;
+      // 모델 없음·과부하·타임아웃이면 다음 모델, 그 밖(키·요청 오류)은 바로 중단
+      if ([404, 408, 429, 500, 502, 503, 504].includes(res.status) || /not found|not supported/i.test(lastErr)) continue;
       throw new Error(lastErr);
     }
     const cand = j?.candidates?.[0];
@@ -386,7 +393,9 @@ function normalize(d: any) {
 }
 
 async function cleanupExpired(orgId: string, retentionDays: number) {
-  const before = new Date(Date.now() - retentionDays * 86400_000).toISOString();
+  // 050_recording_6m_grace_purge 정책과 동일하게 보존기간 + 21일 유예기간 이후에만 정리
+  const effectiveDays = Math.max(1, Number(retentionDays) || 180) + 21;
+  const before = new Date(Date.now() - effectiveDays * 86400_000).toISOString();
   // Supabase 임시 보관 파일만 정리한다. 구글 드라이브 원본은 자동 삭제하지 않는다 (017)
   const { data } = await admin.from('call_recordings').select('id, storage_path')
     .eq('org_id', orgId).eq('storage_kind', 'supabase').not('storage_path', 'is', null)

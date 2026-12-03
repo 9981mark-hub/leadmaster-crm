@@ -61,6 +61,9 @@ const TASKS: Record<string, TaskRule> = {
   receipt_text: { maxBytes: 5 * MB, maxFiles: 1, requireFile: true, mime: IMAGE_MIME, maxOutputTokens: 4096, textFirst: false },
   // 2026-11-02 AI 요약문·대화록 글 → 고객 정보 JSON (파일 없음, 웹 services/aiExtract.ts)
   summary_extract: { maxBytes: 0, maxFiles: 0, requireFile: false, mime: /^$/, maxOutputTokens: 8192, textFirst: true },
+  // 2026-12-03 트레이닝 모의통화/채점 전용 작업 (실전 CRM 쿼터와 분리)
+  training_chat: { maxBytes: 0, maxFiles: 0, requireFile: false, mime: /^$/, maxOutputTokens: 2048, textFirst: true },
+  training_eval: { maxBytes: 0, maxFiles: 0, requireFile: false, mime: /^$/, maxOutputTokens: 4096, textFirst: true },
 };
 const MAX_BODY_BYTES = Math.ceil((Math.max(...Object.values(TASKS).map((t) => t.maxBytes)) * 4) / 3) + 512 * 1024;
 

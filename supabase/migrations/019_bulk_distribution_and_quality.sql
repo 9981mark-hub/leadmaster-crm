@@ -70,6 +70,9 @@ BEGIN
     RAISE EXCEPTION '회사 관리자만 대량 배분을 실행할 수 있습니다';
   END IF;
 
+  -- 동시 대량 배분 경합 방지 락
+  PERFORM pg_advisory_xact_lock(hashtextextended('lm_bulk_dist:' || v_org::text, 0));
+
   IF p_mode IS NULL OR p_mode NOT IN ('round_robin', 'quota', 'balanced') THEN
     RAISE EXCEPTION '지원하지 않는 배분 방식입니다 (round_robin, quota, balanced)';
   END IF;

@@ -280,10 +280,19 @@ export async function fetchTeamCallAudits(
     query = query.gte('duration_sec', filter.minDurationSec);
   }
 
-  const { data, error } = await query;
-  if (error) {
-    console.error('[teamCallAudit] fetch failed:', error);
-    throw error;
+  const PAGE_SIZE = 1000;
+  const MAX_PAGES = 10;
+  let data: any[] = [];
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const from = page * PAGE_SIZE;
+    const { data: rows, error } = await query.range(from, from + PAGE_SIZE - 1);
+    if (error) {
+      console.error('[teamCallAudit] fetch failed:', error);
+      throw error;
+    }
+    if (!rows || rows.length === 0) break;
+    data = data.concat(rows);
+    if (rows.length < PAGE_SIZE) break;
   }
 
   const caseMap = new Map<string, Case>();

@@ -71,7 +71,7 @@ function isOwnSender(senderName: string, ownSenders: string[]): boolean {
   if (!n) return false;
   return ownSenders.some(o => {
     const t = normalizeName(o);
-    return !!t && (n === t || n.includes(t));
+    return !!t && t.length >= 2 && (n === t || (t.length >= 3 && n.includes(t)));
   });
 }
 
@@ -137,8 +137,9 @@ async function findCaseByReply(orgId: string, chatId: string, replyTo?: number):
 }
 
 function parseTelegramUpdate(update: any): ParsedMessage | null {
-  const msg = update.message;
-  if (!msg || !msg.text) return null;
+  const msg = update.message || update.edited_message;
+  const text = msg?.text || msg?.caption;
+  if (!msg || !text) return null;
 
   const sender = msg.from;
   const senderName = [sender?.first_name, sender?.last_name].filter(Boolean).join(' ');
@@ -148,7 +149,7 @@ function parseTelegramUpdate(update: any): ParsedMessage | null {
     messageId: msg.message_id,
     replyToMessageId: msg.reply_to_message?.message_id,
     senderName,
-    text: msg.text,
+    text,
     timestamp: new Date(msg.date * 1000).toISOString(),
     chatId: String(chat?.id || ''),
     chatTitle: chat?.title || senderName || '',
@@ -533,10 +534,12 @@ function extractScheduleFromText(text: string, referenceDate: Date = new Date())
   else if (/미팅/.test(text)) scheduleType = '미팅';
   else if (/통화예약|통화요청|재통화/.test(text)) scheduleType = '통화예약';
 
-  const currentYear = referenceDate.getFullYear();
+  // KST (UTC+9) 기준 날짜 계산 — 새벽 0~9시 사이 오늘/내일 오차 방지
+  const kstRef = new Date(referenceDate.getTime() + 9 * 3600_000);
+  const currentYear = kstRef.getUTCFullYear();
   let targetYear = currentYear;
-  let targetMonth = referenceDate.getMonth() + 1;
-  let targetDay = referenceDate.getDate();
+  let targetMonth = kstRef.getUTCMonth() + 1;
+  let targetDay = kstRef.getUTCDate();
   let hour = 14;
   let minute = 0;
   let foundDate = false;
@@ -554,20 +557,20 @@ function extractScheduleFromText(text: string, referenceDate: Date = new Date())
   }
 
   if (hasTomorrow) {
-    const t = new Date(referenceDate);
-    t.setDate(t.getDate() + 1);
-    targetMonth = t.getMonth() + 1;
-    targetDay = t.getDate();
+    const t = new Date(kstRef.getTime() + 86400_000);
+    targetYear = t.getUTCFullYear();
+    targetMonth = t.getUTCMonth() + 1;
+    targetDay = t.getUTCDate();
     foundDate = true;
   } else if (hasDayAfterTomorrow) {
-    const t = new Date(referenceDate);
-    t.setDate(t.getDate() + 2);
-    targetMonth = t.getMonth() + 1;
-    targetDay = t.getDate();
+    const t = new Date(kstRef.getTime() + 2 * 86400_000);
+    targetYear = t.getUTCFullYear();
+    targetMonth = t.getUTCMonth() + 1;
+    targetDay = t.getUTCDate();
     foundDate = true;
   } else if (hasToday) {
-    targetMonth = referenceDate.getMonth() + 1;
-    targetDay = referenceDate.getDate();
+    targetMonth = kstRef.getUTCMonth() + 1;
+    targetDay = kstRef.getUTCDate();
     foundDate = true;
   } else {
     const mdMatches = [...text.matchAll(/(\d{1,2})\s*월\s*(\d{1,2})\s*일|(\d{1,2})\/(\d{1,2})/g)];
@@ -626,7 +629,7 @@ function extractScheduleFromText(text: string, referenceDate: Date = new Date())
   const dateStr = `${targetYear}-${pad(targetMonth)}-${pad(targetDay)}`;
   const timeStr = `${pad(hour)}:${pad(minute)}`;
   return {
-    datetimeIso: `${dateStr}T${timeStr}:00`,
+    datetimeIso: `${dateStr} ${timeStr}`,
     type: scheduleType,
   };
 }
@@ -636,7 +639,8 @@ async function autoApplyFeedback(
   classification: any,
   senderName: string,
   originalText: string,
-  orgId: string
+  orgId: string,
+  orgRule?: any
 ): Promise<void> {
   const { feedbackType, suggestedStatus, suggestedMemo } = classification;
   const memoPrefix = `[TG-자동] ${senderName}:`;
@@ -664,8 +668,15 @@ async function autoApplyFeedback(
   };
   updates.special_memo = [newMemo, ...currentMemos];
 
-  // Status updates (2차 상태 for most feedback)
-  if (feedbackType === '부재' || feedbackType === '지속부재') {
+  // 회사 커스텀 규칙(telegram_feedback_rules) 우선 적용, 없으면 기본 규칙
+  if (orgRule) {
+    if (orgRule.targetStatus) updates.status = orgRule.targetStatus;
+    if (orgRule.targetSecondaryStatus) updates.secondary_status = orgRule.targetSecondaryStatus;
+    if (orgRule.incrementMissedCall) {
+      updates.missed_call_count = (caseData.missed_call_count || 0) + 1;
+      updates.last_missed_call_at = new Date().toISOString();
+    }
+  } else if (feedbackType === '부재' || feedbackType === '지속부재') {
     updates.status = '재통화 예정';
     updates.secondary_status = '부재';
     updates.missed_call_count = (caseData.missed_call_count || 0) + 1;
@@ -685,32 +696,40 @@ async function autoApplyFeedback(
   const log = {
     logId: Date.now().toString(),
     fromStatus: `${caseData.status} (${caseData.secondary_status || '없음'})`,
-    toStatus: `${caseData.status} (${suggestedStatus || caseData.secondary_status || '없음'})`,
+    toStatus: `${updates.status || caseData.status} (${updates.secondary_status || suggestedStatus || caseData.secondary_status || '없음'})`,
     changedAt: new Date().toISOString(),
     changedBy: `TG-${senderName}`,
     memo: memoContent.substring(0, 200),
   };
   updates.status_logs = [log, ...currentLogs];
 
-  // 출장 / 내방 / 미팅 / 방문 예약 시 캘린더 리마인더 자동 생성
-  if (['출장예약', '방문예약', '내방예약', '미팅예약', '미팅', '통화예약'].includes(feedbackType) || /출장|내방|방문|미팅|통화예약/.test(originalText)) {
+  // 출장 / 내방 / 미팅 / 방문 예약 시 캘린더 리마인더 자동 생성 (웹/앱 공통 포맷 'YYYY-MM-DD HH:mm' + content)
+  const shouldAutoCalendar = orgRule ? Boolean(orgRule.autoCalendar) : (
+    ['출장예약', '방문예약', '내방예약', '미팅예약', '미팅', '통화예약'].includes(feedbackType) ||
+    /출장|내방|방문|미팅|통화예약/.test(originalText)
+  );
+  if (shouldAutoCalendar) {
     const sched = extractScheduleFromText(originalText, new Date());
     if (sched && sched.datetimeIso) {
       const currentReminders = getArray(caseData.reminders);
       const reminderType = (sched.type === '내방' || sched.type === '방문' ? '방문' : sched.type === '통화예약' ? '재통화' : sched.type === '미팅' ? '미팅' : '출장');
+      const remContent = `[TG-${senderName}] ${originalText.substring(0, 100)}`;
       const newReminder = {
         id: `rem-tg-${Date.now()}`,
         type: reminderType,
         datetime: sched.datetimeIso,
-        note: `[TG-${senderName}] ${originalText.substring(0, 100)}`,
+        content: remContent,
+        note: remContent,
         isCompleted: false,
         createdAt: new Date().toISOString(),
       };
       updates.reminders = [newReminder, ...currentReminders];
-      if (caseData.status !== '상담중' && caseData.status !== '계약 완료') {
+      if (!orgRule?.targetStatus && caseData.status !== '상담중' && caseData.status !== '계약 완료' && caseData.status !== '계약완료') {
         updates.status = '상담중';
       }
-      updates.secondary_status = feedbackType;
+      if (!orgRule?.targetSecondaryStatus) {
+        updates.secondary_status = feedbackType;
+      }
     }
   }
 
@@ -863,8 +882,20 @@ serve(async (req: Request) => {
     }
     classification.candidates = candidates;
 
+    // 회사별 텔레그램 자동화 규칙(settings.telegram_feedback_rules) 조회
+    const { data: rulesRow } = await supabase
+      .from('settings')
+      .select('value')
+      .eq('org_id', ctx.orgId)
+      .eq('key', 'telegram_feedback_rules')
+      .maybeSingle();
+    const orgRules = (rulesRow?.value && typeof rulesRow.value === 'object') ? (rulesRow.value as Record<string, any>) : null;
+    const matchedRule = orgRules ? orgRules[classification.feedbackType] : null;
+
     // Determine apply mode and urgency (Never auto apply if multiple matches / null id)
-    const isAutoApplyInfo = AUTO_APPLY_TYPES.has(classification.feedbackType);
+    const isAutoApplyInfo = matchedRule
+      ? matchedRule.applyMode === 'auto'
+      : AUTO_APPLY_TYPES.has(classification.feedbackType);
     const isAutoApply = isAutoApplyInfo && !!matchedCaseId;
     
     // 안부인사, 마감인사, 일반대화, 비피드백은 대기목록(pending) 및 알림 배지에서 완전히 제외하기 위해 즉시 확인(is_confirmed = true) 처리
@@ -906,7 +937,7 @@ serve(async (req: Request) => {
 
     // Auto-apply if applicable
     if (isAutoApply && matchedCaseId) {
-      await autoApplyFeedback(matchedCaseId, classification, parsed.senderName, parsed.text, ctx.orgId);
+      await autoApplyFeedback(matchedCaseId, classification, parsed.senderName, parsed.text, ctx.orgId, matchedRule);
     }
 
     return new Response(

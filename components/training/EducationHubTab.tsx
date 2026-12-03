@@ -190,11 +190,9 @@ interface EducationHubTabProps {
 }
 
 export default function EducationHubTab({ initialSubView }: EducationHubTabProps = {}) {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const { showToast } = useToast();
   const { confirm } = useConfirmDialog();
-
-  const isAdmin = user?.role === 'admin' || user?.role === 'owner';
 
   // Core Data State
   const [materials, setMaterials] = useState<TrainingEducationMaterials>(() => getEducationMaterials());

@@ -22,7 +22,7 @@ WHERE role = 'owner';
 
 -- 2. Admin Tier 3 (총괄 실장): 전사 모든 팀 모니터링 + 전사 상담원 코칭/평가 + 대표 위임 시 정책 수정 가능
 UPDATE public.org_members
-SET admin_permissions = admin_permissions || '{
+SET admin_permissions = COALESCE(admin_permissions, '{}'::jsonb) || '{
   "training": {
     "allowAccess": true,
     "viewScope": "all",
@@ -30,11 +30,11 @@ SET admin_permissions = admin_permissions || '{
     "canGrade": true
   }
 }'::jsonb
-WHERE role = 'admin' AND admin_tier = 3;
+WHERE role = 'admin' AND (admin_permissions->>'tier')::int = 3;
 
 -- 3. Admin Tier 2 (수석 팀장): 소속 팀원 코칭 허브 열람 + 소속 팀원 평가/피드백 작성 (정책 수정은 기본 비활성화)
 UPDATE public.org_members
-SET admin_permissions = admin_permissions || '{
+SET admin_permissions = COALESCE(admin_permissions, '{}'::jsonb) || '{
   "training": {
     "allowAccess": true,
     "viewScope": "team",
@@ -42,11 +42,11 @@ SET admin_permissions = admin_permissions || '{
     "canGrade": true
   }
 }'::jsonb
-WHERE role = 'admin' AND admin_tier = 2;
+WHERE role = 'admin' AND (admin_permissions->>'tier')::int = 2;
 
 -- 4. Admin Tier 1 (초급 팀장): 소속 팀원 코칭 허브 열람 + 소속 팀원 평가/피드백 작성 (정책 수정은 기본 비활성화)
 UPDATE public.org_members
-SET admin_permissions = admin_permissions || '{
+SET admin_permissions = COALESCE(admin_permissions, '{}'::jsonb) || '{
   "training": {
     "allowAccess": true,
     "viewScope": "team",
@@ -54,6 +54,6 @@ SET admin_permissions = admin_permissions || '{
     "canGrade": true
   }
 }'::jsonb
-WHERE role = 'admin' AND (admin_tier = 1 OR admin_tier IS NULL);
+WHERE role = 'admin' AND ((admin_permissions->>'tier')::int = 1 OR (admin_permissions->>'tier') IS NULL);
 
 COMMIT;

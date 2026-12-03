@@ -434,7 +434,7 @@ class SpeechService {
           resolved = true;
           if (safetyTimer) clearTimeout(safetyTimer);
           this.currentAudio = null;
-          URL.revokeObjectURL(audioUrl);
+          // ttsAudioCache에 보관된 blob URL은 재사용 시 깨지지 않도록 revoke하지 않음
           resolve(voiceDisplayName);
         }
       };

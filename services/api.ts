@@ -177,29 +177,10 @@ const saveToStorage = () => {
     localStorage.setItem(CACHE_KEYS.EMAILS, JSON.stringify(localAllowedEmails));
   } catch (e: any) {
     console.error("Failed to save to cache", e);
-    // [SYNC FIX] QuotaExceededError 감지 시 추가 정리 시도
+    // [SECURITY & QUOTA FIX] sessionStorage 쿼터 초과 시 localStorage에 PII를 절대 재저장하지 않고 RAM 캐시만 유지
     if (e?.name === 'QuotaExceededError' || e?.code === 22 || e?.code === 1014) {
-      console.warn('[Storage] Quota exceeded! Attempting emergency cleanup...');
-      try {
-        // 최소한 케이스 데이터만이라도 저장 시도 (더 압축)
-        const minimalCases = localCases.map(c => ({
-          caseId: c.caseId, createdAt: c.createdAt, updatedAt: c.updatedAt,
-          status: c.status, secondaryStatus: c.secondaryStatus, tertiaryStatus: c.tertiaryStatus,
-          customerName: c.customerName, phone: c.phone, managerName: c.managerName,
-          partnerId: c.partnerId, inboundPath: c.inboundPath, contractFee: c.contractFee,
-          isViewed: c.isViewed, isStarred: c.isStarred, isNew: c.isNew,
-          deletedAt: c.deletedAt, missedCallCount: c.missedCallCount,
-          lastMissedCallAt: c.lastMissedCallAt,
-          reminders: c.reminders, // 리마인더는 대시보드 KPI에 필요
-          depositHistory: c.depositHistory, // 미수금 계산에 필요
-          specialMemo: c.specialMemo,
-        }));
-        localStorage.setItem(CACHE_KEYS.CASES, JSON.stringify(minimalCases));
-        console.log('[Storage] Emergency minimal save succeeded');
-      } catch (e2) {
-        console.error('[Storage] Emergency save also failed:', e2);
-        syncStatus = 'fetch_failed';
-      }
+      console.warn('[Storage] sessionStorage quota exceeded; keeping cases in memory only (no localStorage PII fallback)');
+      try { sessionStorage.removeItem(CACHE_KEYS.CASES); } catch { /* ignore */ }
     }
   }
 };

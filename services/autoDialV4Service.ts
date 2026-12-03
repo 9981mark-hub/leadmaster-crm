@@ -412,7 +412,16 @@ export async function fetchMyActiveAllocation(agentId: string): Promise<{ alloca
 export async function getNextQueueItem(campaignId: string, agentId: string): Promise<AutoDialQueueItem | null> {
   if (!supabase) return null;
   try {
-    // 1. pending 상태인 리드 1건 조회 (우선순위 점수 높은 순, sort_order 오름차순)
+    // 1. 서버 측 원자적 큐 선점 RPC 우선 (FOR UPDATE SKIP LOCKED)
+    const { data: rpcItems, error: rpcErr } = await supabase.rpc('claim_next_autodial_item', {
+      p_campaign_id: campaignId,
+      p_agent_ref: agentId,
+    });
+    if (!rpcErr && Array.isArray(rpcItems)) {
+      return rpcItems.length > 0 ? rowToQueueItem(rpcItems[0]) : null;
+    }
+
+    // 2. 폴백: 조건부 낙관적 락
     const { data, error } = await supabase
       .from('auto_dial_queue')
       .select('*')
@@ -426,13 +435,15 @@ export async function getNextQueueItem(campaignId: string, agentId: string): Pro
 
     if (error || !data) return null;
 
-    // 2. 잠금 상태('locked')로 전환하여 중복 발신 방지
-    await supabase
+    const { data: lockedRow } = await supabase
       .from('auto_dial_queue')
       .update({ status: 'locked', last_attempt_at: new Date().toISOString() })
-      .eq('id', data.id);
+      .eq('id', data.id)
+      .eq('status', 'pending')
+      .select('*')
+      .maybeSingle();
 
-    return rowToQueueItem({ ...data, status: 'locked' });
+    return lockedRow ? rowToQueueItem(lockedRow) : null;
   } catch (err) {
     console.error('[AutoDialV4] getNextQueueItem error:', err);
     return null;
@@ -554,7 +565,20 @@ export async function completeAutoDialCall(params: CompleteCallParams): Promise<
   } catch (caseErr) {
     console.error('[AutoDialV4] Error updating case after call:', caseErr);
   }
-  // 4. 상담원 할당 카운트 증가
+  // 4 & 5. 상담원 할당 및 캠페인 카운트 원자적 증가 (70인 동시 종료 경합 방지)
+  try {
+    const { error: atomicErr } = await supabase.rpc('complete_autodial_call_atomic', {
+      p_campaign_id: campaignId,
+      p_allocation_id: allocationId,
+      p_is_connected: result === 'connected',
+      p_is_no_answer: result === 'no_answer',
+      p_is_busy: result === 'busy',
+      p_is_rejected: result === 'rejected',
+    });
+    if (!atomicErr) return;
+  } catch { /* fallback below */ }
+
+  // 폴백: RPC 미배포 환경
   try {
     const { data: alloc } = await supabase
       .from('auto_dial_agent_allocations')
@@ -578,7 +602,6 @@ export async function completeAutoDialCall(params: CompleteCallParams): Promise<
     console.error('[AutoDialV4] Error updating allocation stats:', allocErr);
   }
 
-  // 5. 캠페인 카운트 증가
   try {
     const { data: camp } = await supabase
       .from('auto_dial_campaigns')

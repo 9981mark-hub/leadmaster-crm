@@ -589,7 +589,7 @@ export default function TeamPage() {
       {/* 탭 2: 대용량 리드 배정 (스마트 일괄 배분 + 세부 수동 배정 테이블) */}
       {activeTab === 'bulk_assign' && (
         <div className="space-y-6">
-          {!isOwner && !myTeamPerms.canBulkDistribute ? (
+          {!isOwner && !myTeamPerms.canModifyRules ? (
             <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Lock size={16} className="shrink-0 text-amber-600" />

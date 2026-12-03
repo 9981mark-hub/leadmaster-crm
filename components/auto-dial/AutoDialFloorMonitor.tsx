@@ -74,12 +74,12 @@ export const AutoDialFloorMonitor: React.FC<AutoDialFloorMonitorProps> = ({
     return unsub;
   }, [campaignId, loadData]);
 
-  // 자동 폴링 (3초)
+  // 보조 폴링 (Realtime 보완용 30초 — 70인 부하 방지)
   useEffect(() => {
     if (!autoRefresh) return;
     const interval = setInterval(() => {
       loadData();
-    }, 3000);
+    }, 30000);
     return () => clearInterval(interval);
   }, [autoRefresh, loadData]);
 

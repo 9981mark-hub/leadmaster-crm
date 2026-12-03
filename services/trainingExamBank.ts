@@ -2,6 +2,8 @@ import { ExamLevel, ExamRoundResult, LevelExamProgress, TrainingExamQuestion } f
 import { BEGINNER_QUESTIONS } from './exam/beginnerQuestions';
 import { INTERMEDIATE_QUESTIONS } from './exam/intermediateQuestions';
 import { ADVANCED_QUESTIONS } from './exam/advancedQuestions';
+import { supabase } from './supabase';
+import { loadCachedOrg } from './org';
 
 export * from './exam/types';
 export { BEGINNER_QUESTIONS } from './exam/beginnerQuestions';
@@ -39,7 +41,7 @@ export function getAllQuestionsByLevel(level: ExamLevel): TrainingExamQuestion[]
 }
 
 /**
- * 시험 응시 결과를 로컬스토리지에 저장합니다.
+ * 시험 응시 결과를 로컬스토리지 및 서버(training_exam_results)에 저장합니다.
  */
 export function saveExamRoundResult(result: ExamRoundResult): void {
   try {
@@ -47,6 +49,30 @@ export function saveExamRoundResult(result: ExamRoundResult): void {
     localStorage.setItem(key, JSON.stringify(result));
   } catch (e) {
     console.error('Failed to save exam round result:', e);
+  }
+
+  // 서버 동기화 (관리자 원격 조회용, 실패해도 로컬 진행 차단 안 함)
+  const org = loadCachedOrg();
+  if (supabase && org?.orgId && org?.userId) {
+    Promise.resolve(
+      supabase.from('training_exam_results').upsert(
+        {
+          org_id: org.orgId,
+          user_id: org.userId,
+          agent_name: org.displayName || null,
+          level: result.level,
+          round: result.round,
+          score: result.score,
+          total_questions: result.totalCount,
+          passed: result.passed,
+          result_json: result,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'org_id,user_id,level,round' }
+      )
+    ).catch((err) => {
+      console.warn('[TrainingExam] server sync skipped:', err);
+    });
   }
 }
 

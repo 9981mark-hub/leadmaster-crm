@@ -41,14 +41,13 @@ interface Props {
 }
 
 export const OnboardingPipelineTab: React.FC<Props> = ({ onNavigateTab }) => {
-  const { user } = useAuth();
+  const { user, org, isAdmin } = useAuth();
   const { showToast } = useToast();
   const addToast = (msg: string, type?: any) => showToast(msg, type === 'info' ? 'success' : type);
   const { confirm } = useConfirmDialog();
 
-  const currentUserId = user?.email || user?.id || 'new_agent_01';
-  const currentUserName = user?.name || user?.email || '신입 상담원';
-  const isAdmin = user?.role === '대표' || user?.role === '총괄실장' || (user as any)?.isOwner;
+  const currentUserId = user?.email || org?.userId || 'new_agent_01';
+  const currentUserName = user?.name || org?.displayName || user?.email || '신입 상담원';
 
   const [profile, setProfile] = useState<UserOnboardingProfile>(() =>
     getOnboardingProfile(currentUserId, currentUserName)

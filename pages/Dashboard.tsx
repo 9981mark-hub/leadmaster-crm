@@ -87,15 +87,22 @@ export default function Dashboard() {
     loadAllData();
   }, []);
 
-  // 백그라운드 데이터 변경 구독
+  // 백그라운드 데이터 변경 구독 (대량 배분 등 연속 이벤트 시 디바운스로 부하 방어)
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
     const unsubscribe = subscribe(() => {
-      loadAllData();
-      if (isAdmin && org?.orgId) {
-        fetchTeamMembers().then(setTeamMembers).catch(() => {});
-      }
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        loadAllData();
+        if (isAdmin && org?.orgId) {
+          fetchTeamMembers().then(setTeamMembers).catch(() => {});
+        }
+      }, 1500);
     });
-    return () => unsubscribe();
+    return () => {
+      if (timer) clearTimeout(timer);
+      unsubscribe();
+    };
   }, [isAdmin, org?.orgId]);
 
   // 본인 배정 리드 판별자 (상담원 기준)

@@ -23,7 +23,7 @@ WHERE role = 'owner';
 
 -- 2. Admin Tier 3 (총괄 실장): 시스템 설정 4대 탭 운영 권한 (거래처, 공통업무, 연동/AI, 백업 다운로드. 파기/복원은 대표 전권)
 UPDATE public.org_members
-SET admin_permissions = admin_permissions || '{
+SET admin_permissions = COALESCE(admin_permissions, '{}'::jsonb) || '{
   "settings": {
     "allowAccess": true,
     "allowPartners": true,
@@ -32,11 +32,11 @@ SET admin_permissions = admin_permissions || '{
     "allowDataSecurity": true
   }
 }'::jsonb
-WHERE role = 'admin' AND admin_tier = 3;
+WHERE role = 'admin' AND (admin_permissions->>'tier')::int = 3;
 
 -- 3. Admin Tier 2 (수석 팀장): 공통 업무 설정 열람 뷰어 권한 (거래처 수수료율 및 보안 백업 탭은 원천 차단)
 UPDATE public.org_members
-SET admin_permissions = admin_permissions || '{
+SET admin_permissions = COALESCE(admin_permissions, '{}'::jsonb) || '{
   "settings": {
     "allowAccess": true,
     "allowPartners": false,
@@ -45,11 +45,11 @@ SET admin_permissions = admin_permissions || '{
     "allowDataSecurity": false
   }
 }'::jsonb
-WHERE role = 'admin' AND admin_tier = 2;
+WHERE role = 'admin' AND (admin_permissions->>'tier')::int = 2;
 
 -- 4. Admin Tier 1 (초급 팀장): 시스템 설정 메뉴 기본 비노출 (대표 위임 시 오픈)
 UPDATE public.org_members
-SET admin_permissions = admin_permissions || '{
+SET admin_permissions = COALESCE(admin_permissions, '{}'::jsonb) || '{
   "settings": {
     "allowAccess": false,
     "allowPartners": false,
@@ -58,6 +58,6 @@ SET admin_permissions = admin_permissions || '{
     "allowDataSecurity": false
   }
 }'::jsonb
-WHERE role = 'admin' AND (admin_tier = 1 OR admin_tier IS NULL);
+WHERE role = 'admin' AND ((admin_permissions->>'tier')::int = 1 OR (admin_permissions->>'tier') IS NULL);
 
 COMMIT;

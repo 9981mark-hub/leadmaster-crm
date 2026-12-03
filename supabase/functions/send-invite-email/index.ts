@@ -344,13 +344,13 @@ serve(async (req: Request) => {
     return json({ ok: false, error: '활성 멤버 정보를 찾을 수 없습니다' }, 403);
   }
 
-  const perms = ((member?.admin_permissions || {}) as { tier?: number; canInviteMembers?: boolean });
+  const perms = ((member?.admin_permissions || {}) as { tier?: number; canInviteMembers?: boolean; team?: { canInviteMembers?: boolean } });
   const canInvite =
     Boolean(isAdmin) ||
     member?.role === 'owner' ||
-    member?.role === 'admin' ||
+    Boolean(perms.team?.canInviteMembers) ||
     Boolean(perms.canInviteMembers) ||
-    Number(perms.tier || 1) >= 2;
+    (member?.role === 'admin' && Number(perms.tier || 1) >= 2);
   if (!canInvite) return json({ ok: false, error: '팀원 초대 권한이 없습니다' }, 403);
 
   const body = await req.json().catch(() => ({}));
@@ -377,7 +377,16 @@ serve(async (req: Request) => {
   const { data: orgRow } = await admin.from('organizations').select('name').eq('id', orgId).maybeSingle();
   const orgName = String(body?.orgName || orgRow?.name || 'LeadMaster CRM');
   const inviterName = String(body?.inviterName || member?.display_name || user.email);
-  const loginUrl = String(body?.loginUrl || 'https://www.lmaster.xyz/login');
+  const ALLOWED_LOGIN_HOSTS = new Set(['www.lmaster.xyz', 'lmaster.xyz', 'leadmastercrm.vercel.app', '9981mark-hub.github.io']);
+  let loginUrl = 'https://www.lmaster.xyz/login';
+  if (body?.loginUrl) {
+    try {
+      const parsed = new URL(String(body.loginUrl));
+      if (parsed.protocol === 'https:' && ALLOWED_LOGIN_HOSTS.has(parsed.hostname.toLowerCase())) {
+        loginUrl = parsed.toString();
+      }
+    } catch { /* fallback to official domain */ }
+  }
 
   let sentCount = 0;
   const failed: { email: string; reason: string }[] = [];

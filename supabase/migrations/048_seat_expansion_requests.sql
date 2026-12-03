@@ -33,8 +33,8 @@ ALTER TABLE seat_expansion_requests ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "seat_requests_select" ON seat_expansion_requests
     FOR SELECT
     USING (
-        org_id IN (SELECT org_id FROM organization_members WHERE user_id = auth.uid())
-        OR EXISTS (SELECT 1 FROM platform_admins WHERE user_id = auth.uid())
+        org_id IN (SELECT org_id FROM public.org_members WHERE user_id = auth.uid() AND status = 'active')
+        OR public.is_platform_admin()
         OR auth.role() = 'service_role'
     );
 
@@ -42,8 +42,8 @@ CREATE POLICY "seat_requests_select" ON seat_expansion_requests
 CREATE POLICY "seat_requests_insert" ON seat_expansion_requests
     FOR INSERT
     WITH CHECK (
-        org_id IN (SELECT org_id FROM organization_members WHERE user_id = auth.uid())
-        OR EXISTS (SELECT 1 FROM platform_admins WHERE user_id = auth.uid())
+        org_id IN (SELECT org_id FROM public.org_members WHERE user_id = auth.uid() AND status = 'active')
+        OR public.is_platform_admin()
         OR auth.role() = 'service_role'
     );
 
@@ -51,6 +51,6 @@ CREATE POLICY "seat_requests_insert" ON seat_expansion_requests
 CREATE POLICY "seat_requests_update" ON seat_expansion_requests
     FOR UPDATE
     USING (
-        EXISTS (SELECT 1 FROM platform_admins WHERE user_id = auth.uid())
+        public.is_platform_admin()
         OR auth.role() = 'service_role'
     );

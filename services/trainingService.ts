@@ -3,6 +3,7 @@
 // AI 가상 고객 롤플레잉 + 모의 리드 샌드박스 + 실시간 코칭 + 사무장 인계 문진 시스템
 // ============================================
 import { callAi } from './aiProxy';
+import { supabase } from './supabase';
 import { SpeechVoiceOptions } from './speechService';
 import { StoreKeySpec, peekOrgStore, loadOrgStore, mutateOrgStore, readLegacyJson, canWriteOrgStore } from './orgStore';
 import { loadCachedOrg, isAdminRole } from './org';
@@ -1390,14 +1391,35 @@ export const loadTrainingHistory = (): TrainingSessionRecord[] => {
   return mergeSessions(Array.isArray(server) ? server : [], readLocalSessions());
 };
 
-/** 서버에서 훈련 이력 확인 후 합친 목록 */
+/** 서버에서 훈련 이력 확인 후 합친 목록 (training_sessions 테이블 + orgStore + 로컬) */
 export const loadTrainingHistoryFromServer = async (): Promise<TrainingSessionRecord[]> => {
+  let tableRows: TrainingSessionRecord[] = [];
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('training_sessions')
+        .select('record_json, admin_feedback')
+        .order('created_at', { ascending: false })
+        .limit(200);
+      if (!error && Array.isArray(data)) {
+        tableRows = data
+          .map((row: any) => {
+            const rec = row?.record_json as TrainingSessionRecord | undefined;
+            if (!rec?.sessionId) return null;
+            return row.admin_feedback ? { ...rec, adminFeedback: row.admin_feedback } : rec;
+          })
+          .filter(Boolean) as TrainingSessionRecord[];
+      }
+    } catch (e) {
+      console.warn('[Training] training_sessions fetch failed:', e);
+    }
+  }
   const server = await loadOrgStore(TRAINING_SESSIONS_SPEC);
-  return mergeSessions(Array.isArray(server) ? server : [], readLocalSessions());
+  return mergeSessions(tableRows, mergeSessions(Array.isArray(server) ? server : [], readLocalSessions()));
 };
 
 /**
- * 훈련 결과 저장. 관리자는 회사 서버에, 상담원(또는 서버 저장 실패)은 이 브라우저에 남긴다.
+ * 훈련 결과 저장. 상담원·관리자 모두 training_sessions 테이블에 저장하여 관리자가 원격 열람/평가 가능.
  * @returns 'server' | 'local'
  */
 export const saveTrainingSession = async (record: TrainingSessionRecord): Promise<'server' | 'local'> => {
@@ -1409,6 +1431,35 @@ export const saveTrainingSession = async (record: TrainingSessionRecord): Promis
     userId: record.userId || me,
     teamName: record.teamName || team,
   };
+
+  if (supabase && cached?.orgId && rec.userId) {
+    try {
+      const { error } = await supabase.from('training_sessions').upsert({
+        id: rec.sessionId,
+        org_id: cached.orgId,
+        user_id: rec.userId,
+        agent_name: rec.agentName || '',
+        team_name: rec.teamName || null,
+        persona_id: rec.personaId || '',
+        persona_name: rec.personaName || '',
+        persona_type: rec.categoryTitle || '',
+        mode: rec.consultationResult || 'cold_call',
+        duration_sec: Math.round(rec.durationSeconds || 0),
+        total_score: Math.round(rec.report?.totalScore || 0),
+        passed: Boolean(rec.report?.passed),
+        record_json: rec,
+        admin_feedback: rec.adminFeedback || null,
+      });
+      if (!error) {
+        writeLocalSessions([rec, ...readLocalSessions().filter(s => s.sessionId !== rec.sessionId)]);
+        return 'server';
+      }
+      console.warn('[Training] training_sessions upsert error:', error.message);
+    } catch (e) {
+      console.warn('[Training] training_sessions upsert exception:', e);
+    }
+  }
+
   if (canWriteOrgStore()) {
     const res = await mutateOrgStore(TRAINING_SESSIONS_SPEC, list => [rec, ...list.filter(s => s.sessionId !== rec.sessionId)]);
     if (res.ok) return 'server';
@@ -1418,11 +1469,39 @@ export const saveTrainingSession = async (record: TrainingSessionRecord): Promis
   return 'local';
 };
 
-// 관리자(팀장) 피드백 및 등급 저장 (서버 기록이면 서버, 이 브라우저 기록이면 브라우저)
+// 관리자(팀장) 피드백 및 등급 저장
 export const updateAdminFeedback = async (
   sessionId: string,
   feedback: AdminFeedback
 ): Promise<{ ok: boolean; error?: string }> => {
+  if (supabase) {
+    try {
+      const { data: existing } = await supabase
+        .from('training_sessions')
+        .select('id, record_json')
+        .eq('id', sessionId)
+        .maybeSingle();
+      if (existing) {
+        const nextRecord = { ...(existing.record_json || {}), adminFeedback: feedback };
+        const { error: updErr } = await supabase
+          .from('training_sessions')
+          .update({ admin_feedback: feedback, record_json: nextRecord, updated_at: new Date().toISOString() })
+          .eq('id', sessionId);
+        if (!updErr) {
+          const local = readLocalSessions();
+          const li = local.findIndex(h => h.sessionId === sessionId);
+          if (li !== -1) {
+            local[li] = { ...local[li], adminFeedback: feedback };
+            writeLocalSessions(local);
+          }
+          return { ok: true };
+        }
+      }
+    } catch (e) {
+      console.warn('[Training] training_sessions feedback update fallback:', e);
+    }
+  }
+
   const local = readLocalSessions();
   const li = local.findIndex(h => h.sessionId === sessionId);
   if (li !== -1) {
@@ -1663,7 +1742,7 @@ ${conversationText}
 
   try {
     const res = await callAi({
-      task: 'summary_extract',
+      task: 'training_chat',
       prompt,
       responseMimeType: 'text/plain',
       temperature: 0.65,
@@ -1863,7 +1942,7 @@ ${conversationText}
 
   try {
     const res = await callAi({
-      task: 'summary_extract',
+      task: 'training_eval',
       prompt,
       responseMimeType: 'application/json',
       temperature: 0.2,

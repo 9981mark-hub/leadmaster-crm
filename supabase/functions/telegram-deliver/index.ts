@@ -129,6 +129,27 @@ serve(async (req: Request) => {
       return json({ ok: true, chatTitle: chat.title || null });
     }
 
+    // ── 보안 이상 접근 관리자 경보 ──
+    if (action === 'admin_security_alert') {
+      const alertText = String(body?.message || body?.text || '').trim();
+      if (!alertText) return json({ ok: false, error: '알림 내용이 없습니다' }, 400);
+      const { data: chatRows } = await admin
+        .from('org_telegram_chats')
+        .select('chat_id')
+        .eq('org_id', orgId)
+        .eq('bot_status', 'member')
+        .order('updated_at', { ascending: false })
+        .limit(1);
+      const targetChatId = String(body?.chatId || chatRows?.[0]?.chat_id || '').trim();
+      if (!targetChatId) return json({ ok: true, skipped: 'no_admin_chat' });
+      const res = await tg(token, 'sendMessage', {
+        chat_id: targetChatId,
+        text: alertText.slice(0, 3800),
+        disable_web_page_preview: true,
+      });
+      return json({ ok: Boolean(res?.ok) });
+    }
+
     if (action !== 'deliver') return json({ ok: false, error: '알 수 없는 요청' }, 400);
 
     // ── 리드 전달 ──

@@ -32,6 +32,7 @@ CREATE OR REPLACE FUNCTION register_user_session(
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = public
 AS $$
 DECLARE
     v_user_id UUID;
@@ -79,23 +80,38 @@ CREATE OR REPLACE FUNCTION check_user_session_valid(
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = public
 AS $$
 DECLARE
     v_user_id UUID;
     v_current_session_id VARCHAR(100);
+    v_session_updated_at TIMESTAMPTZ;
+    v_revoked_at TIMESTAMPTZ;
+    v_org_id UUID;
 BEGIN
     v_user_id := auth.uid();
     IF v_user_id IS NULL THEN
         RETURN false;
     END IF;
 
-    SELECT session_id INTO v_current_session_id
+    v_org_id := public.current_org_id();
+    IF v_org_id IS NOT NULL THEN
+        SELECT session_revoked_at INTO v_revoked_at
+        FROM public.org_members
+        WHERE org_id = v_org_id AND user_id = v_user_id AND status = 'active'
+        LIMIT 1;
+    END IF;
+
+    SELECT session_id, updated_at INTO v_current_session_id, v_session_updated_at
     FROM user_active_sessions
     WHERE user_id = v_user_id AND platform = p_platform;
 
     IF v_current_session_id IS NULL THEN
-        -- 등록 기록이 없으면 현재 세션을 신규로 인정
-        RETURN true;
+        RETURN false;
+    END IF;
+
+    IF v_revoked_at IS NOT NULL AND v_session_updated_at < v_revoked_at THEN
+        RETURN false;
     END IF;
 
     RETURN (v_current_session_id = p_session_id);
@@ -107,6 +123,7 @@ CREATE OR REPLACE FUNCTION check_org_seat_availability(p_org_id UUID)
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = public
 AS $$
 DECLARE
     v_max_seats INTEGER := 20;
@@ -116,8 +133,25 @@ DECLARE
     v_remaining_seats INTEGER := 0;
     v_permissions JSONB;
 BEGIN
-    -- 1. 조직의 maxSeats 확인 (기본값 20)
-    SELECT permissions INTO v_permissions FROM organizations WHERE id = p_org_id;
+    IF NOT (
+        public.is_platform_admin()
+        OR p_org_id = public.current_org_id()
+        OR EXISTS (
+            SELECT 1 FROM public.org_members
+            WHERE org_id = p_org_id AND user_id = auth.uid() AND status = 'active'
+        )
+    ) THEN
+        RAISE EXCEPTION 'forbidden';
+    END IF;
+
+    -- 1. 조직의 maxSeats 확인 (organizations.feature_permissions 우선, 없으면 settings 조회, 기본값 20)
+    SELECT feature_permissions INTO v_permissions FROM public.organizations WHERE id = p_org_id;
+    IF v_permissions IS NULL OR (v_permissions->>'maxSeats') IS NULL THEN
+        SELECT value INTO v_permissions
+        FROM public.settings
+        WHERE org_id = p_org_id AND key = 'feature_permissions'
+        LIMIT 1;
+    END IF;
     IF v_permissions IS NOT NULL AND (v_permissions->>'maxSeats') IS NOT NULL THEN
         v_max_seats := (v_permissions->>'maxSeats')::INTEGER;
     END IF;
@@ -137,12 +171,12 @@ BEGIN
 
     -- 2. 현재 활성 멤버 수 집계
     SELECT count(*) INTO v_active_members
-    FROM organization_members
-    WHERE org_id = p_org_id;
+    FROM public.org_members
+    WHERE org_id = p_org_id AND status = 'active';
 
     -- 3. 대기 중인 초대 수 집계 (만료되지 않은 유효 초대)
     SELECT count(*) INTO v_pending_invites
-    FROM org_invites
+    FROM public.org_invites
     WHERE org_id = p_org_id 
       AND accepted_at IS NULL 
       AND (expires_at IS NULL OR expires_at > timezone('utc'::text, now()));
@@ -161,3 +195,10 @@ BEGIN
     );
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.register_user_session(VARCHAR, VARCHAR, VARCHAR, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.register_user_session(VARCHAR, VARCHAR, VARCHAR, TEXT) TO authenticated;
+REVOKE ALL ON FUNCTION public.check_user_session_valid(VARCHAR, VARCHAR) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.check_user_session_valid(VARCHAR, VARCHAR) TO authenticated;
+REVOKE ALL ON FUNCTION public.check_org_seat_availability(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.check_org_seat_availability(UUID) TO authenticated;

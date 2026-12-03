@@ -283,7 +283,7 @@ export const initializeOrgPresets = async (orgId: string, orgName: string): Prom
       { org_id: orgId, key: 'secondaryStatuses', value: standardSecondary },
       {
         org_id: orgId,
-        key: 'training_policy',
+        key: 'trainingConfig',
         value: {
           companyName: orgName,
           departmentName: '회생상담팀',
@@ -372,13 +372,19 @@ export const updateOrgFeaturePermissions = async (
 
   try {
     const client = need();
-    await client
-      .from('settings')
-      .upsert({
-        org_id: orgId,
-        key: 'feature_permissions',
-        value: updated,
-      });
+    const { error: rpcErr } = await client.rpc('set_org_feature_permissions', {
+      p_org_id: orgId,
+      p_permissions: updated,
+    });
+    if (rpcErr) {
+      await client
+        .from('settings')
+        .upsert({
+          org_id: orgId,
+          key: 'feature_permissions',
+          value: updated,
+        });
+    }
   } catch (e) {
     console.warn('[Platform] 권한 DB 저장 경고 (로컬 반영 완료):', e);
   }

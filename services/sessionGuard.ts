@@ -188,12 +188,12 @@ export const checkOrgSeatLimit = async (orgId: string): Promise<OrgSeatStatus> =
     if (error || !data) {
       console.warn('[SessionGuard] check_org_seat_availability error:', error?.message);
       return {
-        maxSeats: 20,
+        maxSeats: 0,
         activeMembers: 0,
         pendingInvites: 0,
         totalOccupied: 0,
-        remainingSeats: 20,
-        isLimitReached: false,
+        remainingSeats: 0,
+        isLimitReached: true,
       };
     }
 
@@ -208,12 +208,12 @@ export const checkOrgSeatLimit = async (orgId: string): Promise<OrgSeatStatus> =
   } catch (err) {
     console.warn('[SessionGuard] Error checking seat availability:', err);
     return {
-      maxSeats: 20,
+      maxSeats: 0,
       activeMembers: 0,
       pendingInvites: 0,
       totalOccupied: 0,
-      remainingSeats: 20,
-      isLimitReached: false,
+      remainingSeats: 0,
+      isLimitReached: true,
     };
   }
 };

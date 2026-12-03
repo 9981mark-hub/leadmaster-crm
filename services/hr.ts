@@ -173,19 +173,40 @@ export const fetchMonthlyAttendanceDays = async (month: string): Promise<Record<
   const start = `${month}-01`;
   const next = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`;
   try {
-    const { data, error } = await supabase
-      .from('agent_attendance_logs')
-      .select('user_id, work_date, clock_in_at')
-      .eq('org_id', org.orgId)
-      .gte('work_date', start)
-      .lt('work_date', next)
-      .not('clock_in_at', 'is', null);
-    if (error) throw error;
-    const days: Record<string, Set<string>> = {};
-    (data || []).forEach((r: any) => {
-      if (!days[r.user_id]) days[r.user_id] = new Set();
-      days[r.user_id].add(String(r.work_date));
+    // 1. 서버 집계 RPC 우선 사용 (1,000건 PostgREST 절삭 원천 방지)
+    const { data: rpcRows, error: rpcErr } = await supabase.rpc('get_monthly_attendance_summary', {
+      p_start: start,
+      p_end: next,
     });
+    if (!rpcErr && Array.isArray(rpcRows)) {
+      const out: Record<string, number> = {};
+      rpcRows.forEach((r: any) => {
+        if (r.user_id) out[r.user_id] = Number(r.attended_days || 0);
+      });
+      return out;
+    }
+
+    // 2. 폴백: 페이지네이션 조회
+    const PAGE_SIZE = 1000;
+    const days: Record<string, Set<string>> = {};
+    for (let page = 0; page < 10; page++) {
+      const from = page * PAGE_SIZE;
+      const { data, error } = await supabase
+        .from('agent_attendance_logs')
+        .select('user_id, work_date, clock_in_at')
+        .eq('org_id', org.orgId)
+        .gte('work_date', start)
+        .lt('work_date', next)
+        .not('clock_in_at', 'is', null)
+        .range(from, from + PAGE_SIZE - 1);
+      if (error) throw error;
+      if (!data || data.length === 0) break;
+      data.forEach((r: any) => {
+        if (!days[r.user_id]) days[r.user_id] = new Set();
+        days[r.user_id].add(String(r.work_date));
+      });
+      if (data.length < PAGE_SIZE) break;
+    }
     const out: Record<string, number> = {};
     Object.entries(days).forEach(([uid, set]) => { out[uid] = set.size; });
     return out;

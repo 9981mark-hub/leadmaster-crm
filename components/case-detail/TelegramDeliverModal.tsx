@@ -36,7 +36,16 @@ export const TelegramDeliverModal: React.FC<Props> = ({ c, partner, statuses, on
     const [callText, setCallText] = useState('');
     useEffect(() => {
         let alive = true;
-        fetchLatestAnalyzedRecording(c.caseId).then(r => { if (alive && r?.extracted?.office_summary) setCallText(r.extracted.office_summary); }).catch(() => {});
+        fetchLatestAnalyzedRecording(c.caseId).then(r => {
+            if (!alive || !r?.extracted?.office_summary) return;
+            const officeSummary = r.extracted.office_summary.trim();
+            setCallText(officeSummary);
+            // 기본 템플릿을 수정하지 않은 상태에서 통화 요약이 준비되어 있으면 자동으로 사무실 요약본 선택
+            if (officeSummary && text === templateText && source === 'template') {
+                setSource('call');
+                setText(officeSummary);
+            }
+        }).catch(() => {});
         return () => { alive = false; };
     }, [c.caseId]);
     const progress = useMemo(() => getCheckProgress(c, partner), [c, partner]);
