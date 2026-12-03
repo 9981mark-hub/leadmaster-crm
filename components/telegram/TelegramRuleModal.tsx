@@ -68,22 +68,25 @@ export const TelegramRuleModal: React.FC<Props> = ({
   const ruleKeys = Object.keys(rules);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-card text-card-foreground rounded-2xl max-w-4xl w-full shadow-2xl border border-border overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+      <div className="bg-card text-card-foreground rounded-2xl max-w-4xl w-full max-h-[90dvh] sm:max-h-[88vh] flex flex-col shadow-2xl border border-border overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200">
         
         {/* 모달 헤더 */}
-        <div className="p-5 border-b border-border flex items-center justify-between bg-muted/30">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0 shadow-xs">
-              <Settings2 size={20} strokeWidth={1.75} />
+        <div className="p-4 sm:p-5 border-b border-border flex items-start sm:items-center justify-between gap-2 bg-muted/30 shrink-0">
+          <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0 shadow-xs">
+              <Settings2 size={18} strokeWidth={1.75} />
             </div>
-            <div>
-              <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-                회사별 텔레그램 피드백 자동화 룰 설정
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h2 className="text-sm sm:text-lg font-bold text-foreground">
+                  <span className="sm:hidden">자동화 룰 설정</span>
+                  <span className="hidden sm:inline">회사별 텔레그램 피드백 자동화 룰 설정</span>
+                </h2>
+                <span className="px-2 sm:px-2.5 py-0.5 rounded-full text-2xs sm:text-xs font-semibold bg-primary/10 text-primary border border-primary/20 whitespace-nowrap shrink-0">
                   오토파일럿 엔진
                 </span>
-              </h2>
+              </div>
               <p className="text-xs text-muted-foreground mt-0.5">
                 현장 사무소의 피드백 인입 시 우리 회사의 영업 정책에 맞게 상태 변경 및 후속 조치를 자동 실행합니다.
               </p>
@@ -91,14 +94,14 @@ export const TelegramRuleModal: React.FC<Props> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors cursor-pointer"
+            className="p-1.5 sm:p-2 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors cursor-pointer shrink-0"
           >
             <X size={18} strokeWidth={1.75} />
           </button>
         </div>
 
         {/* 프리셋 바 */}
-        <div className="px-6 py-3 bg-muted/20 border-b border-border flex flex-wrap items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 py-3 bg-muted/20 border-b border-border flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 shrink-0">
           <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
             <Sparkles size={14} strokeWidth={1.75} className="text-primary" />
             원클릭 추천 프리셋:
@@ -253,22 +256,22 @@ export const TelegramRuleModal: React.FC<Props> = ({
         </div>
 
         {/* 모달 푸터 */}
-        <div className="p-4 border-t border-border bg-muted/30 flex items-center justify-between">
+        <div className="p-4 border-t border-border bg-muted/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <AlertTriangle size={14} strokeWidth={1.75} className="text-amber-500" />
+            <AlertTriangle size={14} strokeWidth={1.75} className="text-amber-500 shrink-0" />
             <span>설정된 룰은 신규 수신되는 피드백부터 실시간으로 즉시 적용됩니다.</span>
           </div>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto justify-end shrink-0">
             <button
               onClick={() => handleApplyPreset('smart')}
-              className="px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-muted bg-card border border-border rounded-lg transition-colors flex items-center gap-1 cursor-pointer shadow-2xs"
+              className="px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-muted bg-card border border-border rounded-lg transition-colors flex items-center gap-1 cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
             >
               <RotateCcw size={13} strokeWidth={1.75} /> 초기화
             </button>
             <button
               onClick={handleSave}
               disabled={isSaving}
-              className="px-5 py-2 text-xs font-bold text-primary-foreground bg-primary hover:bg-primary/90 rounded-lg shadow-xs transition-colors disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+              className="px-5 py-2 text-xs font-bold text-primary-foreground bg-primary hover:bg-primary/90 rounded-lg shadow-xs transition-colors disabled:opacity-50 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
             >
               {isSaving ? '저장 중...' : (
                 <>
