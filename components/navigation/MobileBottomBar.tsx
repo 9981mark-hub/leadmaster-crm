@@ -91,7 +91,7 @@ export const MobileBottomBar: React.FC<MobileBottomBarProps> = ({
   return (
     <>
       {/* 1. Mobile Bottom Bar: Fixed 5 Tabs */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe shadow-lg">
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe shadow-lg">
         <div className="flex items-center justify-around h-14 px-1">
           {primaryTabs.map(tab => {
             const active = isActive(tab.to);
