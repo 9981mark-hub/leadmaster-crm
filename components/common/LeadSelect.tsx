@@ -289,9 +289,9 @@ export const LeadSelect = forwardRef<HTMLButtonElement, LeadSelectProps>(
             }
             if (!disabled) setIsOpen((prev) => !prev);
           }}
-          className={`inline-flex items-center justify-between gap-1.5 text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
+          className={`inline-flex items-center justify-between gap-1.5 text-left min-w-0 max-w-full cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
         >
-          <span className="truncate flex-1">{selectedOption?.label ?? ''}</span>
+          <span className="truncate flex-1 min-w-0">{selectedOption?.label ?? ''}</span>
           <ChevronDown
             size={14}
             className={`shrink-0 opacity-60 transition-transform duration-150 ${

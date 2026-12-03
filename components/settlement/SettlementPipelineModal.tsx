@@ -276,11 +276,11 @@ export const SettlementPipelineModal: React.FC<SettlementPipelineModalProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-background/80 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto">
-      <div className="relative w-full max-w-4xl max-h-[88vh] my-auto flex flex-col rounded-2xl bg-card border border-border shadow-2xl overflow-hidden text-card-foreground">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-2.5 sm:p-5 bg-background/80 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto">
+      <div className="relative w-full max-w-4xl max-h-[90dvh] sm:max-h-[88vh] my-auto flex flex-col rounded-2xl bg-card border border-border shadow-2xl overflow-hidden text-card-foreground">
         
         {/* 1. 모달 헤더 (고정) */}
-        <div className="p-5 sm:p-6 bg-card border-b border-border flex items-center justify-between shrink-0">
+        <div className="p-4 sm:p-6 bg-card border-b border-border flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-3.5">
             <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
               <Building size={22} />
@@ -308,14 +308,15 @@ export const SettlementPipelineModal: React.FC<SettlementPipelineModalProps> = (
         </div>
 
         {/* 2. 회차(배치) 선택 바 (고정) */}
-        <div className="px-5 sm:px-6 py-3 bg-muted/30 border-b border-border flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-muted-foreground">정산 회차:</span>
+        <div className="px-4 sm:px-6 py-2.5 sm:py-3 bg-muted/30 border-b border-border flex flex-wrap items-center justify-between gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-2 w-full sm:w-auto min-w-0">
+            <span className="text-xs font-bold text-muted-foreground whitespace-nowrap shrink-0">정산 회차:</span>
             {partnerBatches.length > 0 ? (
               <LeadSelect
                 value={selectedBatchId}
                 onChange={e => setSelectedBatchId(e.target.value)}
-                className="px-3 py-1.5 bg-card border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                popupTitle="정산 회차 선택"
+                className="flex-1 sm:flex-initial min-w-0 px-3 py-1.5 bg-card border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 {partnerBatches.map(b => (
                   <option key={b.batchId} value={b.batchId}>
@@ -352,29 +353,30 @@ export const SettlementPipelineModal: React.FC<SettlementPipelineModalProps> = (
         </div>
 
         {/* 3. 3단계 상태 파이프라인 스테퍼 (고정) */}
-        <div className="px-5 sm:px-6 py-3 bg-card border-b border-border shrink-0">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div className="px-4 sm:px-6 py-2.5 sm:py-3 bg-card border-b border-border shrink-0">
+          <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
             {/* Step 1 버튼 */}
             <button
               type="button"
               onClick={() => setActiveStep(1)}
-              className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+              className={`p-2 sm:p-3 rounded-xl border text-left transition-all cursor-pointer ${
                 activeStep === 1
                   ? 'border-primary bg-primary/10 ring-1 ring-primary/30'
                   : 'border-border/60 bg-muted/20 hover:bg-muted/40'
               }`}
             >
-              <div className="flex items-center justify-between mb-1">
-                <span className={`text-xs font-bold ${activeStep === 1 ? 'text-primary' : 'text-muted-foreground'}`}>
-                  1단계: 수임 건 대사
+              <div className="flex items-center justify-between gap-1 sm:mb-1">
+                <span className={`text-[11px] sm:text-xs font-bold truncate ${activeStep === 1 ? 'text-primary' : 'text-muted-foreground'}`}>
+                  <span className="sm:hidden">1. 대사</span>
+                  <span className="hidden sm:inline">1단계: 수임 건 대사</span>
                 </span>
                 {currentBatch && currentBatch.status !== 'draft' ? (
-                  <CheckCircle2 size={16} className="text-emerald-500" />
+                  <CheckCircle2 size={14} className="text-emerald-500 shrink-0" />
                 ) : (
-                  <Clock size={16} className="text-muted-foreground/60" />
+                  <Clock size={14} className="text-muted-foreground/60 shrink-0" />
                 )}
               </div>
-              <p className="text-xs text-muted-foreground line-clamp-1">
+              <p className="hidden sm:block text-xs text-muted-foreground line-clamp-1">
                 실제 수임 딜 대조 및 금액 확정
               </p>
             </button>
@@ -383,23 +385,24 @@ export const SettlementPipelineModal: React.FC<SettlementPipelineModalProps> = (
             <button
               type="button"
               onClick={() => setActiveStep(2)}
-              className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+              className={`p-2 sm:p-3 rounded-xl border text-left transition-all cursor-pointer ${
                 activeStep === 2
                   ? 'border-primary bg-primary/10 ring-1 ring-primary/30'
                   : 'border-border/60 bg-muted/20 hover:bg-muted/40'
               }`}
             >
-              <div className="flex items-center justify-between mb-1">
-                <span className={`text-xs font-bold ${activeStep === 2 ? 'text-primary' : 'text-muted-foreground'}`}>
-                  2단계: 계산서 청구 & 수금
+              <div className="flex items-center justify-between gap-1 sm:mb-1">
+                <span className={`text-[11px] sm:text-xs font-bold truncate ${activeStep === 2 ? 'text-primary' : 'text-muted-foreground'}`}>
+                  <span className="sm:hidden">2. 청구·수금</span>
+                  <span className="hidden sm:inline">2단계: 계산서 청구 & 수금</span>
                 </span>
                 {currentBatch && (currentBatch.status === 'collected' || currentBatch.status === 'paid') ? (
-                  <CheckCircle2 size={16} className="text-emerald-500" />
+                  <CheckCircle2 size={14} className="text-emerald-500 shrink-0" />
                 ) : (
-                  <Clock size={16} className="text-muted-foreground/60" />
+                  <Clock size={14} className="text-muted-foreground/60 shrink-0" />
                 )}
               </div>
-              <p className="text-xs text-muted-foreground line-clamp-1">
+              <p className="hidden sm:block text-xs text-muted-foreground line-clamp-1">
                 세금계산서 발행 및 입금 확인
               </p>
             </button>
@@ -408,23 +411,24 @@ export const SettlementPipelineModal: React.FC<SettlementPipelineModalProps> = (
             <button
               type="button"
               onClick={() => setActiveStep(3)}
-              className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+              className={`p-2 sm:p-3 rounded-xl border text-left transition-all cursor-pointer ${
                 activeStep === 3
                   ? 'border-primary bg-primary/10 ring-1 ring-primary/30'
                   : 'border-border/60 bg-muted/20 hover:bg-muted/40'
               }`}
             >
-              <div className="flex items-center justify-between mb-1">
-                <span className={`text-xs font-bold ${activeStep === 3 ? 'text-primary' : 'text-muted-foreground'}`}>
-                  3단계: 수당 분배 & 마감
+              <div className="flex items-center justify-between gap-1 sm:mb-1">
+                <span className={`text-[11px] sm:text-xs font-bold truncate ${activeStep === 3 ? 'text-primary' : 'text-muted-foreground'}`}>
+                  <span className="sm:hidden">3. 분배·마감</span>
+                  <span className="hidden sm:inline">3단계: 수당 분배 & 마감</span>
                 </span>
                 {currentBatch && currentBatch.status === 'paid' ? (
-                  <CheckCircle2 size={16} className="text-emerald-500" />
+                  <CheckCircle2 size={14} className="text-emerald-500 shrink-0" />
                 ) : (
-                  <Clock size={16} className="text-muted-foreground/60" />
+                  <Clock size={14} className="text-muted-foreground/60 shrink-0" />
                 )}
               </div>
-              <p className="text-xs text-muted-foreground line-clamp-1">
+              <p className="hidden sm:block text-xs text-muted-foreground line-clamp-1">
                 상담원 수당 지급 및 회차 마감
               </p>
             </button>
