@@ -60,47 +60,59 @@ export const OrgInvoiceModal: React.FC<OrgInvoiceModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-background/80 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto">
-      <div className="relative w-full max-w-3xl max-h-[88vh] my-auto flex flex-col rounded-2xl bg-card border border-border shadow-2xl overflow-hidden text-card-foreground">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-5 bg-background/80 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto">
+      <div className="relative w-full max-w-3xl max-h-[90dvh] sm:max-h-[88vh] my-auto flex flex-col rounded-2xl bg-card border border-border shadow-2xl overflow-hidden text-card-foreground">
         {/* Top Action Bar (Don't Print) - Fixed Header */}
-        <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between bg-card shrink-0 print:hidden">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
-              <FileText size={18} strokeWidth={1.75} />
+        <div className="p-4 sm:p-5 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-card shrink-0 print:hidden">
+          <div className="flex items-start sm:items-center justify-between gap-2.5 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
+                <FileText size={18} strokeWidth={1.75} />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-bold text-foreground truncate">
+                  공식 서비스 이용료 청구서 (LM-BILL)
+                </h3>
+                <p className="text-xs text-muted-foreground font-mono truncate">
+                  문서번호: {invoice.invoiceNumber}
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="text-base font-bold text-foreground">
-                공식 서비스 이용료 청구서 (LM-BILL)
-              </h3>
-              <p className="text-xs text-muted-foreground font-mono">
-                문서번호: {invoice.invoiceNumber}
-              </p>
-            </div>
+            <button
+              onClick={onClose}
+              className="sm:hidden p-1.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0 cursor-pointer"
+              title="청구서 닫기 (Esc)"
+            >
+              <X size={18} />
+            </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               onClick={handlePrint}
-              className="px-3 py-1.5 text-xs font-semibold text-foreground bg-secondary border border-border hover:bg-muted rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
+              className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-foreground bg-secondary border border-border hover:bg-muted rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
             >
-              <Printer size={13} strokeWidth={1.75} /> 인쇄하기
+              <Printer size={13} strokeWidth={1.75} className="shrink-0" />
+              <span className="sm:hidden">인쇄</span>
+              <span className="hidden sm:inline">인쇄하기</span>
             </button>
             <button
               onClick={handleCopyMarkdown}
-              className="px-3 py-1.5 text-xs font-semibold text-foreground bg-secondary border border-border hover:bg-muted rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
+              className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-foreground bg-secondary border border-border hover:bg-muted rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
             >
-              {copied ? <Check size={13} className="text-primary" strokeWidth={2} /> : <Copy size={13} strokeWidth={1.75} />}
-              {copied ? '복사됨' : '마크다운 복사'}
+              {copied ? <Check size={13} className="text-primary shrink-0" strokeWidth={2} /> : <Copy size={13} strokeWidth={1.75} className="shrink-0" />}
+              <span className="sm:hidden">{copied ? '복사됨' : '복사'}</span>
+              <span className="hidden sm:inline">{copied ? '복사됨' : '마크다운 복사'}</span>
             </button>
             <button
               onClick={handleDownloadTxt}
-              className="hidden sm:flex px-3 py-1.5 text-xs font-semibold text-foreground bg-secondary border border-border hover:bg-muted rounded-xl transition-colors items-center gap-1.5 cursor-pointer shadow-2xs"
+              className="hidden sm:flex px-3 py-1.5 text-xs font-semibold text-foreground bg-secondary border border-border hover:bg-muted rounded-xl transition-colors items-center gap-1.5 cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
             >
               <Download size={13} strokeWidth={1.75} /> 파일 저장
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors ml-1 cursor-pointer"
+              className="hidden sm:inline-flex p-1.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors ml-1 cursor-pointer"
               title="청구서 닫기 (Esc)"
             >
               <X size={18} />
@@ -187,7 +199,8 @@ export const OrgInvoiceModal: React.FC<OrgInvoiceModalProps> = ({
             </h4>
 
             <div className="border border-border rounded-xl overflow-hidden text-xs">
-              <table className="w-full text-left">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[540px] text-left [&_th]:whitespace-nowrap [&_td]:whitespace-nowrap">
                 <thead className="bg-muted/50 border-b border-border text-muted-foreground font-semibold">
                   <tr>
                     <th className="py-2.5 px-3">서비스 항목</th>
@@ -231,6 +244,7 @@ export const OrgInvoiceModal: React.FC<OrgInvoiceModalProps> = ({
                   </tr>
                 </tbody>
               </table>
+              </div>
 
               {/* Total Summary Footer */}
               <div className="p-4 bg-muted/40 border-t border-border space-y-1.5 text-xs">
@@ -269,9 +283,9 @@ export const OrgInvoiceModal: React.FC<OrgInvoiceModalProps> = ({
           </div>
 
           {/* Seal / Footer */}
-          <div className="pt-4 flex items-center justify-between text-xs text-muted-foreground border-t border-border/40">
+          <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs text-muted-foreground border-t border-border/40">
             <span>LeadMaster Cloud CRM Platform Operation Team</span>
-            <span className="text-primary font-medium">공식 전자 청구서 인증 완료</span>
+            <span className="text-primary font-medium whitespace-nowrap">공식 전자 청구서 인증 완료</span>
           </div>
         </div>
 
