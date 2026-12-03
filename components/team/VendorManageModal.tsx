@@ -10,6 +10,7 @@ import {
 } from '../../services/vendor';
 import { useToast } from '../../contexts/ToastContext';
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface VendorManageModalProps {
   isOpen: boolean;
@@ -278,7 +279,7 @@ export const VendorManageModal: React.FC<VendorManageModalProps> = ({
                       <label className="block text-2xs font-semibold text-muted-foreground mb-1">
                         취급 DB 유형
                       </label>
-                      <select
+                      <LeadSelect
                         value={formData.leadType}
                         onChange={(e) => setFormData({ ...formData, leadType: e.target.value })}
                         className="w-full px-3 py-2 text-xs rounded-lg border border-input bg-background text-foreground focus:ring-1 focus:ring-primary focus:border-primary"
@@ -288,7 +289,7 @@ export const VendorManageModal: React.FC<VendorManageModalProps> = ({
                         <option value="신용회복">신용회복</option>
                         <option value="새출발기금">새출발기금</option>
                         <option value="대출/금융">대출/금융</option>
-                      </select>
+                      </LeadSelect>
                     </div>
                   </div>
                 ) : (

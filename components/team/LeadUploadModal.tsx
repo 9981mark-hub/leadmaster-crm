@@ -8,6 +8,7 @@ import { Partner, Case } from '../../types';
 import { importCasesToBatch, refreshLocalAssignments } from '../../services/api';
 import { createImportBatch, distributeCases, findExistingPhones, updateImportBatch, DistributeMode } from '../../services/distribution';
 import { findDncPhones } from '../../services/dnc';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface Agent { userId: string; displayName: string; }
 interface Props {
@@ -198,10 +199,10 @@ export default function LeadUploadModal({ agents, partners, onClose, onDone }: P
   const colSelect = (key: keyof typeof col, label: string, required = false) => (
     <label className="flex items-center gap-2 text-sm">
       <span className="w-24 text-gray-600 dark:text-gray-300">{label}{required && <span className="text-red-500">*</span>}</span>
-      <select value={col[key]} onChange={e => { const v = Number(e.target.value); setCol({ ...col, [key]: v }); setMemoCols(m => m.filter(i => i !== v)); setExisting(null); }} className={`${sel} flex-1`}>
+      <LeadSelect value={col[key]} onChange={e => { const v = Number(e.target.value); setCol({ ...col, [key]: v }); setMemoCols(m => m.filter(i => i !== v)); setExisting(null); }} className={`${sel} flex-1`}>
         <option value={-1}>— 없음 —</option>
         {headers.map((h, i) => <option key={i} value={i}>{h}</option>)}
-      </select>
+      </LeadSelect>
     </label>
   );
 
@@ -256,10 +257,10 @@ export default function LeadUploadModal({ agents, partners, onClose, onDone }: P
                       <input value={fixedInbound} onChange={e => setFixedInbound(e.target.value)} placeholder={source || 'DB'} className={`${sel} flex-1`} /></label>
                   )}
                   <label className="flex items-center gap-2 text-sm"><span className="w-24 text-gray-600 dark:text-gray-300">거래처</span>
-                    <select value={partnerId} onChange={e => setPartnerId(e.target.value)} className={`${sel} flex-1`}>
+                    <LeadSelect value={partnerId} onChange={e => setPartnerId(e.target.value)} className={`${sel} flex-1`}>
                       <option value="">— 미정 —</option>
                       {partners.map(p => <option key={p.partnerId} value={p.partnerId}>{p.name}</option>)}
-                    </select></label>
+                    </LeadSelect></label>
                 </div>
               </div>
 

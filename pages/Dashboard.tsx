@@ -22,6 +22,7 @@ import AgentDashboardView from '../components/dashboard/AgentDashboardView';
 import ManagerDashboardView from '../components/dashboard/ManagerDashboardView';
 import OwnerDashboardView from '../components/dashboard/OwnerDashboardView';
 import HybridDashboardView from '../components/dashboard/HybridDashboardView';
+import { LeadSelect } from '../components/common/LeadSelect';
 
 export default function Dashboard() {
   const { theme } = useTheme();
@@ -330,7 +331,7 @@ export default function Dashboard() {
             {(isAdmin || isOwner) && teamMembers.length > 0 && (
               <div className="flex items-center gap-1.5 text-xs">
                 <span className="text-muted-foreground">조회 대상:</span>
-                <select
+                <LeadSelect
                   value={selectedMemberId}
                   onChange={e => setSelectedMemberId(e.target.value)}
                   className="h-8 px-2.5 py-1 text-xs rounded-lg border border-border bg-card text-foreground font-medium shadow-xs focus:outline-none focus:ring-1 focus:ring-ring"
@@ -342,7 +343,7 @@ export default function Dashboard() {
                       {m.displayName}
                     </option>
                   ))}
-                </select>
+                </LeadSelect>
               </div>
             )}
             {!isAdmin && !isOwner && (

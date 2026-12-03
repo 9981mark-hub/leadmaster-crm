@@ -5,6 +5,7 @@ import { TeamMember } from '../../services/team';
 import { useAuth } from '../../contexts/AuthContext';
 import { canViewInboundPath, canViewRealPartnerName, getPartnerDisplayName } from '../../services/org';
 import { useVisibilityPolicy } from '../../services/visibilityPolicy';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface CaseListFilterProps {
     search: string;
@@ -239,27 +240,27 @@ export const CaseListFilter: React.FC<CaseListFilterProps> = ({
                 <div className="grid grid-cols-2 md:contents gap-1.5 w-full">
                     <div className="relative flex-1 min-w-0 md:min-w-[100px]">
                         <Building className="absolute left-2.5 top-2.5 text-muted-foreground" size={14} strokeWidth={1.75} />
-                        <select
+                        <LeadSelect
                             className="w-full border border-border p-2 pl-7 rounded-lg text-xs bg-card text-foreground appearance-none shadow-2xs"
                             value={partnerFilter}
                             onChange={withReset(setPartnerFilter)}
                         >
                             <option value="">전체 거래처</option>
                             {partners.map(p => <option key={p.partnerId} value={p.partnerId}>{getPartnerDisplayName(p, showRealPartnerName)}</option>)}
-                        </select>
+                        </LeadSelect>
                     </div>
 
                     {showInboundPath && (
                     <div className="relative flex-1 min-w-0 md:min-w-[100px]">
                         <Filter className="absolute left-2.5 top-2.5 text-muted-foreground" size={14} strokeWidth={1.75} />
-                        <select
+                        <LeadSelect
                             className="w-full border border-border p-2 pl-7 rounded-lg text-xs bg-card text-foreground appearance-none shadow-2xs"
                             value={inboundPathFilter}
                             onChange={withReset(setInboundPathFilter)}
                         >
                             <option value="">전체 유입경로</option>
                             {inboundPaths.map(p => <option key={p} value={p}>{p}</option>)}
-                        </select>
+                        </LeadSelect>
                     </div>
                     )}
                 </div>
@@ -350,7 +351,7 @@ export const CaseListFilter: React.FC<CaseListFilterProps> = ({
                         {showAssignee && setAssigneeFilter && (
                             <div className="relative flex-1 min-w-[100px] md:hidden">
                                 <User className="absolute left-2.5 top-2.5 text-muted-foreground" size={14} strokeWidth={1.75} />
-                                <select
+                                <LeadSelect
                                     value={assigneeFilter}
                                     onChange={(e) => { setAssigneeFilter(e.target.value); onResetPage(); }}
                                     className="w-full border border-border p-2 pl-7 rounded-lg text-xs bg-card text-foreground appearance-none shadow-2xs"
@@ -361,30 +362,30 @@ export const CaseListFilter: React.FC<CaseListFilterProps> = ({
                                     {members.filter(m => m.status === 'active').map(m => (
                                         <option key={m.userId} value={m.userId}>{m.displayName}</option>
                                     ))}
-                                </select>
+                                </LeadSelect>
                             </div>
                         )}
 
                         {/* 2차/3차 상태 필터 */}
                         {statusFilters.includes('사무장 접수') && (
                             <>
-                                <select
+                                <LeadSelect
                                     className="border border-border p-2 rounded-lg text-xs bg-card text-foreground min-w-[100px] shadow-2xs"
                                     value={secondaryStatusFilter}
                                     onChange={(e) => { setSecondaryStatusFilter(e.target.value); setTertiaryStatusFilter(''); onResetPage(); }}
                                 >
                                     <option value="">전체 2차</option>
                                     {secondaryStatuses.map(s => <option key={s} value={s}>{s}</option>)}
-                                </select>
+                                </LeadSelect>
                                 {secondaryStatusFilter && (tertiaryStatuses[secondaryStatusFilter] || []).length > 0 && (
-                                    <select
+                                    <LeadSelect
                                         className="border border-border p-2 rounded-lg text-xs bg-card text-foreground min-w-[100px] shadow-2xs"
                                         value={tertiaryStatusFilter}
                                         onChange={(e) => { setTertiaryStatusFilter(e.target.value); onResetPage(); }}
                                     >
                                         <option value="">전체 3차</option>
                                         {(tertiaryStatuses[secondaryStatusFilter] || []).map(s => <option key={s} value={s}>{s}</option>)}
-                                    </select>
+                                    </LeadSelect>
                                 )}
                             </>
                         )}
@@ -394,7 +395,7 @@ export const CaseListFilter: React.FC<CaseListFilterProps> = ({
                     <div className="flex flex-wrap flex-1 xl:contents min-w-[200px] gap-1.5 mt-1 xl:mt-0">
                         <div className="relative flex-1 min-w-[120px]">
                             <ArrowUpDown className="absolute left-2.5 top-2.5 text-muted-foreground" size={14} strokeWidth={1.75} />
-                            <select
+                            <LeadSelect
                                 className="w-full border border-border p-2 pl-7 rounded-lg text-xs bg-card text-foreground appearance-none text-ellipsis shadow-2xs"
                                 value={sortOrder}
                                 onChange={(e) => setSortOrder(e.target.value)}
@@ -407,7 +408,7 @@ export const CaseListFilter: React.FC<CaseListFilterProps> = ({
                                 <option value="lastConsultation_desc">최근 상담순</option>
                                 <option value="lastConsultation_asc">오래된 상담순</option>
                                 <option value="inboundPath_asc">유입경로별</option>
-                            </select>
+                            </LeadSelect>
                         </div>
 
                         {/* 대량 업로드 버튼 */}

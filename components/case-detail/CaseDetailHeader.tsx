@@ -10,6 +10,7 @@ import { CheckProgress } from '../../utils/intake';
 import { useAuth } from '../../contexts/AuthContext';
 import { canViewInboundPath, canViewRealPartnerName, getPartnerDisplayName } from '../../services/org';
 import { useVisibilityPolicy } from '../../services/visibilityPolicy';
+import { LeadSelect } from '../common/LeadSelect';
 
 export type SaveState = { state: 'idle' | 'saving' | 'saved' | 'error'; at?: number };
 
@@ -295,28 +296,28 @@ export const CaseDetailHeader: React.FC<CaseDetailHeaderProps> = ({
 
                     {/* 상태 */}
                     <div className="flex flex-wrap items-center gap-1.5">
-                        <select
+                        <LeadSelect
                             aria-label="1차 상태"
                             className={`${sel} border-border bg-card text-foreground`}
                             value={c.status}
                             onChange={(e) => onStatusChangeStart(e.target.value as CaseStatus)}
                         >
                             {statuses.map(s => <option key={s} value={s}>{s}</option>)}
-                        </select>
+                        </LeadSelect>
                         {c.status === '사무장 접수' && (
-                            <select aria-label="2차 상태" className={`${sel} border-primary/40 text-primary`} value={c.secondaryStatus || ''} onChange={(e) => onSecondaryStatusChangeStart(e.target.value || null)}>
+                            <LeadSelect aria-label="2차 상태" className={`${sel} border-primary/40 text-primary`} value={c.secondaryStatus || ''} onChange={(e) => onSecondaryStatusChangeStart(e.target.value || null)}>
                                 <option value="">2차 상태</option>
                                 {c.secondaryStatus && !secondaryStatuses.includes(c.secondaryStatus) && (
                                     <option value={c.secondaryStatus}>{c.secondaryStatus}</option>
                                 )}
                                 {secondaryStatuses.map(s => <option key={s} value={s}>{s}</option>)}
-                            </select>
+                            </LeadSelect>
                         )}
                         {c.status === '사무장 접수' && c.secondaryStatus && availableTertiary.length > 0 && (
-                            <select aria-label="3차 상태" className={`${sel} border-amber-500/40 text-amber-600 dark:text-amber-400`} value={c.tertiaryStatus || ''} onChange={(e) => onTertiaryStatusChangeStart(e.target.value || null)}>
+                            <LeadSelect aria-label="3차 상태" className={`${sel} border-amber-500/40 text-amber-600 dark:text-amber-400`} value={c.tertiaryStatus || ''} onChange={(e) => onTertiaryStatusChangeStart(e.target.value || null)}>
                                 <option value="">3차 상태</option>
                                 {availableTertiary.map(s => <option key={s} value={s}>{s}</option>)}
-                            </select>
+                            </LeadSelect>
                         )}
                         {/* 모바일만: 부재일 때 + */}
                         {isMissedStatus && onMissedCallIncrement && (

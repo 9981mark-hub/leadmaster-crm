@@ -10,6 +10,7 @@ import {
 } from '../../services/telegramRules';
 import { DEFAULT_STATUS_LIST } from '../../constants';
 import { CaseStatus } from '../../types';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface Props {
   isOpen: boolean;
@@ -184,7 +185,7 @@ export const TelegramRuleModal: React.FC<Props> = ({
                     {/* 2. 변경할 케이스 상태 드롭다운 */}
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span className="text-xs text-muted-foreground">변경 상태:</span>
-                      <select
+                      <LeadSelect
                         value={rule.targetStatus || ''}
                         onChange={(e) => handleRuleChange(key, 'targetStatus', e.target.value)}
                         className="p-1.5 bg-background border border-input rounded-lg text-xs font-semibold text-foreground outline-none shadow-2xs"
@@ -192,7 +193,7 @@ export const TelegramRuleModal: React.FC<Props> = ({
                         {availableStatuses.map(st => (
                           <option key={st} value={st}>{st}</option>
                         ))}
-                      </select>
+                      </LeadSelect>
                     </div>
 
                     {/* 3. 옵션 체크박스들 */}

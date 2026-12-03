@@ -12,6 +12,7 @@ import {
   ShuffleSummary, ReclaimSummary,
 } from '../../services/distribution';
 import { refreshLocalAssignments, fetchCases } from '../../services/api';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface Props {
   orgId: string;
@@ -29,7 +30,7 @@ const fmt = (iso?: string) => {
 /** 팀 관리 → 리드 배분: 자동 배분·자동 회수 설정 + 상담원별 현황(받기·가중치·하루 상한) + 회수·담당 변경 */
 export default function DistributionPanel({ orgId, statuses, onChanged }: Props) {
   const { showToast } = useToast();
-  const { confirm } = useConfirmDialog();
+  const { confirm, prompt } = useConfirmDialog();
   const [s, setS] = useState<DistributionSettings>(DEFAULT_SETTINGS);
   const [saved, setSaved] = useState<DistributionSettings>(DEFAULT_SETTINGS);
   const [agents, setAgents] = useState<AgentOverview[]>([]);
@@ -142,10 +143,13 @@ export default function DistributionPanel({ orgId, statuses, onChanged }: Props)
   // [NEW] 미처리 DB만 쏙 빼서 회수
   const handleReclaimUntouched = async (a: AgentOverview) => {
     if (a.untouchedCases === 0) return showToast('미처리 리드가 없습니다.', 'info');
-    const choice = window.prompt(
-      `[${a.displayName}] 상담원의 아직 손대지 않은 미처리 리드 ${a.untouchedCases}건을 회수합니다.\n(진행 중인 다른 상담 건은 안전하게 유지됩니다)\n\n원하시는 방식을 입력하세요:\n1 : 다른 활성 상담원들에게 균등 재배분 (권장)\n2 : 미배정으로 회수 (관리자가 직접 나눔)`,
-      '1'
-    );
+    const choice = await prompt({
+      title: '미처리 리드 회수 방식 선택',
+      message: `[${a.displayName}] 상담원의 아직 손대지 않은 미처리 리드 ${a.untouchedCases}건을 회수합니다.\n(진행 중인 다른 상담 건은 안전하게 유지됩니다)\n\n원하시는 방식을 입력하세요:\n1 : 다른 활성 상담원들에게 균등 재배분 (권장)\n2 : 미배정으로 회수 (관리자가 직접 나눔)`,
+      defaultValue: '1',
+      placeholder: '1 또는 2 입력',
+      confirmText: '회수 실행',
+    });
     if (!choice) return;
 
     const action = choice.trim() === '2' ? 'unassign' : 'reassign';
@@ -287,9 +291,9 @@ export default function DistributionPanel({ orgId, statuses, onChanged }: Props)
           <div className={`space-y-2 ${s.autoAssign ? '' : 'opacity-50'}`}>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="w-24 text-muted-foreground font-mono">나누는 방식</span>
-              <select value={s.method} onChange={e => setS({ ...s, method: e.target.value as DistributionMethod })} className={input}>
+              <LeadSelect value={s.method} onChange={e => setS({ ...s, method: e.target.value as DistributionMethod })} className={input}>
                 {(Object.keys(METHOD_LABEL) as DistributionMethod[]).map(m => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}
-              </select>
+              </LeadSelect>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="w-24 text-muted-foreground font-mono">1인 하루 상한</span>
@@ -333,10 +337,10 @@ export default function DistributionPanel({ orgId, statuses, onChanged }: Props)
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="w-24 text-muted-foreground font-mono">회수한 리드는</span>
-              <select value={s.reclaimAction} onChange={e => setS({ ...s, reclaimAction: e.target.value as any })} className={input}>
+              <LeadSelect value={s.reclaimAction} onChange={e => setS({ ...s, reclaimAction: e.target.value as any })} className={input}>
                 <option value="reassign">다른 상담원에게 바로 다시 배분</option>
                 <option value="unassign">미배정으로 (관리자가 다시 나눔)</option>
-              </select>
+              </LeadSelect>
             </div>
             <div className="text-xs">
               <div className="text-muted-foreground font-mono mb-1">회수 대상 상태</div>
@@ -458,9 +462,9 @@ export default function DistributionPanel({ orgId, statuses, onChanged }: Props)
                 <td className="px-5 py-2 font-medium text-gray-800 dark:text-gray-100">{a.displayName}{a.status === 'disabled' && <span className="ml-1 text-xs text-red-500">사용 중지</span>}</td>
                 <td className="px-2 py-2 text-center"><input type="checkbox" checked={a.receiving} disabled={a.status !== 'active'} onChange={e => updateAgent(a, { receiving: e.target.checked })} /></td>
                 <td className="px-2 py-2 text-center">
-                  <select value={a.weight} disabled={s.method !== 'weighted'} onChange={e => updateAgent(a, { weight: Number(e.target.value) })} className={`${input} disabled:opacity-40`}>
+                  <LeadSelect value={a.weight} disabled={s.method !== 'weighted'} onChange={e => updateAgent(a, { weight: Number(e.target.value) })} className={`${input} disabled:opacity-40`}>
                     {Array.from({ length: 10 }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n}</option>)}
-                  </select>
+                  </LeadSelect>
                 </td>
                 <td className="px-2 py-2 text-center">
                   <input type="number" min={1} defaultValue={a.dailyCap ?? ''} placeholder={s.defaultDailyCap ? String(s.defaultDailyCap) : '없음'}
@@ -506,20 +510,20 @@ export default function DistributionPanel({ orgId, statuses, onChanged }: Props)
       <div className="px-5 py-3 border-t border-gray-100 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-800/60 rounded-b-xl flex flex-wrap items-center gap-2 text-sm">
         <ArrowRightLeft size={16} className="text-indigo-600" />
         <span className="font-semibold text-gray-700 dark:text-gray-200">담당 변경</span>
-        <select value={transferFrom} onChange={e => setTransferFrom(e.target.value)} className={input}>
+        <LeadSelect value={transferFrom} onChange={e => setTransferFrom(e.target.value)} className={input}>
           <option value="">— 보내는 사람 —</option>
           {agents.filter(a => a.totalCases > 0).map(a => <option key={a.userId} value={a.userId}>{a.displayName} (진행 {a.openCases}/전체 {a.totalCases})</option>)}
-        </select>
+        </LeadSelect>
         <span className="text-gray-500">의</span>
-        <select value={transferScope} onChange={e => setTransferScope(e.target.value as any)} className={input}>
+        <LeadSelect value={transferScope} onChange={e => setTransferScope(e.target.value as any)} className={input}>
           <option value="open">진행 중 리드</option>
           <option value="all">전체 리드</option>
-        </select>
+        </LeadSelect>
         <span className="text-gray-500">를</span>
-        <select value={transferTo} onChange={e => setTransferTo(e.target.value)} className={input}>
+        <LeadSelect value={transferTo} onChange={e => setTransferTo(e.target.value)} className={input}>
           <option value="">— 받는 사람 —</option>
           {activeMembers.filter(a => a.userId !== transferFrom).map(a => <option key={a.userId} value={a.userId}>{a.displayName}</option>)}
-        </select>
+        </LeadSelect>
         <button onClick={doTransfer} disabled={busy || !transferFrom || !transferTo}
           className="px-3 py-1.5 text-sm font-bold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-40">옮기기</button>
         <span className="text-xs text-gray-500 dark:text-gray-400">퇴사·휴가 때 사용. 일부만 옮기려면 아래 목록에서 골라 "직접 배정"</span>

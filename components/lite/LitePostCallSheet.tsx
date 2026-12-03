@@ -4,6 +4,7 @@ import { Case, CaseStatus, Partner, ReminderItem } from '../../types';
 import { generateSummary, parseAiTranscript } from '../../utils';
 import { deliverCaseToTelegram, fetchKnownTelegramChats, KnownTelegramChat, DeliveryError } from '../../services/telegramDelivery';
 import { fetchLatestAnalyzedRecording } from '../../services/recordings';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface Props {
   c: Case;
@@ -352,7 +353,7 @@ export const LitePostCallSheet: React.FC<Props> = ({
               )}
             </label>
 
-            <select
+            <LeadSelect
               value={selectedPartnerId}
               onChange={e => setSelectedPartnerId(e.target.value)}
               className="w-full text-xs font-medium p-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 outline-none focus:ring-2 focus:ring-indigo-500"
@@ -362,7 +363,7 @@ export const LitePostCallSheet: React.FC<Props> = ({
                   {p.name} {p.telegramChatId ? `(텔레그램: ${p.telegramChatId})` : '(텔레그램 미연동)'}
                 </option>
               ))}
-            </select>
+            </LeadSelect>
           </div>
 
           {/* 3. AI 상담 요약문 확인 및 편집 */}

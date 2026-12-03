@@ -16,6 +16,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrgStore, mutateOrgStore } from '../services/orgStore';
 import { AD_METRICS_SPEC } from '../services/orgData';
+import { LeadSelect } from '../components/common/LeadSelect';
 
 const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4', '#84CC16'];
 
@@ -1310,7 +1311,7 @@ export default function Statistics() {
                         ))}
                     </div>
 
-                    <select
+                    <LeadSelect
                         value={partnerFilter}
                         onChange={e => setPartnerFilter(e.target.value)}
                         className="h-8 px-2.5 text-xs font-medium bg-background text-foreground border border-input rounded-md outline-none focus:ring-1 focus:ring-ring cursor-pointer"
@@ -1319,9 +1320,9 @@ export default function Statistics() {
                         {partners.map(p => (
                             <option key={p.partnerId} value={p.partnerId}>{p.name}</option>
                         ))}
-                    </select>
+                    </LeadSelect>
 
-                    <select
+                    <LeadSelect
                         value={pathFilter}
                         onChange={e => setPathFilter(e.target.value)}
                         className="h-8 px-2.5 text-xs font-medium bg-background text-foreground border border-input rounded-md outline-none focus:ring-1 focus:ring-ring cursor-pointer"
@@ -1330,7 +1331,7 @@ export default function Statistics() {
                         {inboundPaths.map(p => (
                             <option key={p} value={p}>{p}</option>
                         ))}
-                    </select>
+                    </LeadSelect>
 
                     <span className="text-2xs font-mono text-muted-foreground tabular-nums ml-auto">
                         총 {filteredCases.length}건 조회됨

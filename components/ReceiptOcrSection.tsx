@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 // 영수증 글자 읽기는 서버 AI(ai-proxy)가 한다 → 로그인만 돼 있으면 쓸 수 있다 (키 입력 없음)
 import { analyzeReceiptImage, imageToBase64, resizeImage } from '../services/visionService';
 import { useToast } from '../contexts/ToastContext';
+import { LeadSelect } from './common/LeadSelect';
 
 interface OcrResult {
     success: boolean;
@@ -301,7 +302,7 @@ const ReceiptOcrSection: React.FC<ReceiptOcrSectionProps> = ({ onExpenseSaved })
                                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                                     카테고리
                                 </label>
-                                <select
+                                <LeadSelect
                                     value={ocrFormData.category}
                                     onChange={e => setOcrFormData(prev => ({ ...prev, category: e.target.value as ExpenseFormData['category'] }))}
                                     className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white dark:placeholder-gray-400 rounded-lg px-3 py-2 outline-none"
@@ -313,7 +314,7 @@ const ReceiptOcrSection: React.FC<ReceiptOcrSectionProps> = ({ onExpenseSaved })
                                     <option value="교통비">교통비</option>
                                     <option value="식대">식대</option>
                                     <option value="기타지출">기타지출</option>
-                                </select>
+                                </LeadSelect>
                             </div>
                         </div>
 

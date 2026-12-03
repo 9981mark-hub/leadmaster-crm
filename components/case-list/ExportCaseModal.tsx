@@ -4,6 +4,7 @@ import { Case } from '../../types';
 import { exportCustomCases, ExportDateType } from '../../utils/xlsxExport';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface ExportCaseModalProps {
     isOpen: boolean;
@@ -157,7 +158,7 @@ export const ExportCaseModal: React.FC<ExportCaseModalProps> = ({
                             <h3 className="text-xs font-semibold text-foreground flex items-center gap-2 uppercase tracking-wider">
                                 <Calendar size={14} className="text-primary" /> 3. 기간 설정
                             </h3>
-                            <select 
+                            <LeadSelect 
                                 value={dateType} 
                                 onChange={(e) => setDateType(e.target.value as ExportDateType)}
                                 className="text-xs border border-border rounded-lg py-1 px-2 bg-card text-foreground font-mono"
@@ -165,7 +166,7 @@ export const ExportCaseModal: React.FC<ExportCaseModalProps> = ({
                                 <option value="createdAt">등록일 기준</option>
                                 <option value="statusChangedAt">상태변경일 기준</option>
                                 <option value="contractAt">계약일 기준</option>
-                            </select>
+                            </LeadSelect>
                         </div>
                         
                         <div className="space-y-2">

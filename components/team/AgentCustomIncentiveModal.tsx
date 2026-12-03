@@ -8,6 +8,7 @@ import {
   saveAgentCustomIncentive 
 } from '../../services/performance';
 import { TeamMember } from '../../services/team';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface AgentCustomIncentiveModalProps {
   isOpen: boolean;
@@ -266,7 +267,7 @@ export const AgentCustomIncentiveModal: React.FC<AgentCustomIncentiveModalProps>
               <span>👔 담당 관리자(팀장) 지정 — 오버라이딩 수당 연동</span>
               <span className="text-[11px] text-muted-foreground font-normal">선택 사항</span>
             </label>
-            <select
+            <LeadSelect
               value={managerUserId}
               onChange={e => setManagerUserId(e.target.value)}
               className="w-full px-3 py-2 bg-background border border-input rounded-xl text-foreground text-xs focus:ring-1 focus:ring-primary outline-none cursor-pointer"
@@ -277,7 +278,7 @@ export const AgentCustomIncentiveModal: React.FC<AgentCustomIncentiveModalProps>
                   {m.displayName} ({m.role === 'owner' ? '대표' : m.role === 'admin' ? '관리자/팀장' : '상담원'}) - {m.email}
                 </option>
               ))}
-            </select>
+            </LeadSelect>
             <p className="text-[11px] text-muted-foreground mt-1">
               이 상담원이 계약을 체결할 때마다, 지정된 담당 팀장의 정산 장부에 <strong>관리자 오버라이드 수당</strong>이 자동 적립됩니다.
             </p>

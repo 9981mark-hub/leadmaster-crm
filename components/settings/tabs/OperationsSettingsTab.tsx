@@ -5,6 +5,7 @@ import { CaseStatus, MissedCallIntervalTier } from '../../../types';
 import { DEFAULT_STATUS_LIST } from '../../../constants';
 import { User, PhoneCall, Tag, Layers, Mail, Plus, Trash2, Save, ArrowRight, Lock, Check } from 'lucide-react';
 import { useToast } from '../../../contexts/ToastContext';
+import { LeadSelect } from '../../common/LeadSelect';
 
 interface OperationsSettingsTabProps {
     canEdit?: boolean;
@@ -177,7 +178,7 @@ export const OperationsSettingsTab: React.FC<OperationsSettingsTabProps> = ({
                 </SettingsRow>
 
                 <SettingsRow label="부재 콜 기준 상태" description="케이스가 이 상태일 때만 '부재 확인' 버튼 및 재통화 타이머가 동작합니다.">
-                    <select
+                    <LeadSelect
                         disabled={!canEdit}
                         className="w-full sm:max-w-md h-9 px-3 text-xs bg-background text-foreground border border-input rounded-lg outline-none focus:ring-1 focus:ring-ring focus:border-ring disabled:opacity-60 cursor-pointer"
                         value={missedCallStatus || statusOptions[0] || '부재'}
@@ -190,7 +191,7 @@ export const OperationsSettingsTab: React.FC<OperationsSettingsTabProps> = ({
                         {statusOptions.map(s => (
                             <option key={s} value={s}>{s}</option>
                         ))}
-                    </select>
+                    </LeadSelect>
                 </SettingsRow>
             </SettingsCard>
 

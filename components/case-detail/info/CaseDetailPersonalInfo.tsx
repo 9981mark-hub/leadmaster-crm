@@ -8,6 +8,7 @@ import { SectionCard, Field, Choice, FIELD_GRID, CONTROL, CONTROL_PLAIN } from '
 import { useAuth } from '../../../contexts/AuthContext';
 import { canViewInboundPath, canViewRealPartnerName, getPartnerDisplayName } from '../../../services/org';
 import { useVisibilityPolicy } from '../../../services/visibilityPolicy';
+import { LeadSelect } from '../../common/LeadSelect';
 
 interface CaseDetailPersonalInfoProps {
     c: Case;
@@ -73,7 +74,7 @@ export const CaseDetailPersonalInfo: React.FC<CaseDetailPersonalInfoProps> = ({
             <div className={FIELD_GRID}>
                 <Field label="거래처 (법률사무소)" htmlFor={partnerId} className="col-span-1 md:col-span-2">
                     <div className="relative">
-                        <select
+                        <LeadSelect
                             id={partnerId}
                             className={`${CONTROL} pl-8 font-semibold ${partnerKnown
                                 ? 'border-border bg-card text-foreground'
@@ -83,7 +84,7 @@ export const CaseDetailPersonalInfo: React.FC<CaseDetailPersonalInfoProps> = ({
                         >
                             <option value="">거래처를 선택하세요</option>
                             {partners.map(p => <option key={p.partnerId} value={p.partnerId}>{getPartnerDisplayName(p, showRealPartnerName)}</option>)}
-                        </select>
+                        </LeadSelect>
                         <Building className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" size={15} aria-hidden />
                     </div>
                     {!partnerKnown && c.partnerId && (
@@ -93,7 +94,7 @@ export const CaseDetailPersonalInfo: React.FC<CaseDetailPersonalInfoProps> = ({
 
                 {showInboundPath && (
                 <Field label="유입 경로" htmlFor={inboundId}>
-                    <select
+                    <LeadSelect
                         id={inboundId}
                         className={CONTROL_PLAIN}
                         value={c.inboundPath}
@@ -101,7 +102,7 @@ export const CaseDetailPersonalInfo: React.FC<CaseDetailPersonalInfoProps> = ({
                     >
                         <option value="">선택하세요</option>
                         {inboundPaths.map(p => <option key={p} value={p}>{p}</option>)}
-                    </select>
+                    </LeadSelect>
                 </Field>
                 )}
 

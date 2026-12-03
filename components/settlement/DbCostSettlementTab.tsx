@@ -3,6 +3,7 @@ import { BatchQualityMetric, updateBatchCost } from '../../services/batchQuality
 import { Database, DollarSign, TrendingDown, Layers, Search, Download, Edit3, X, Check, RefreshCw, AlertCircle } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
 import * as XLSX from 'xlsx';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface DbCostSettlementTabProps {
   batchQualityList: BatchQualityMetric[];
@@ -257,7 +258,7 @@ export default function DbCostSettlementTab({
             />
           </div>
 
-          <select
+          <LeadSelect
             value={selectedVendor}
             onChange={(e) => setSelectedVendor(e.target.value)}
             className="bg-muted/40 border border-border text-foreground text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-primary font-mono cursor-pointer"
@@ -266,7 +267,7 @@ export default function DbCostSettlementTab({
             {vendors.map(v => (
               <option key={v} value={v}>{v}</option>
             ))}
-          </select>
+          </LeadSelect>
         </div>
 
         <button

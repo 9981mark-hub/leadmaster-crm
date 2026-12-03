@@ -13,6 +13,7 @@ import {
 } from '../../services/teamCallAudit';
 import { TeamCallDetailModal } from './TeamCallDetailModal';
 import { useNavigate } from 'react-router-dom';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface TeamCallAuditPanelProps {
   members?: TeamMember[];
@@ -198,7 +199,7 @@ export default function TeamCallAuditPanel({ members: initialMembers }: TeamCall
           )}
 
           {/* 직원(상담원) 선택 */}
-          <select
+          <LeadSelect
             value={filter.userId}
             onChange={e => setFilter(f => ({ ...f, userId: e.target.value }))}
             className="px-2.5 py-1 text-xs bg-background border border-border rounded-lg text-foreground outline-none"
@@ -209,10 +210,10 @@ export default function TeamCallAuditPanel({ members: initialMembers }: TeamCall
                 {m.displayName} ({m.role === 'admin' || m.role === 'owner' ? '관리자' : '상담원'})
               </option>
             ))}
-          </select>
+          </LeadSelect>
 
           {/* 통화 유형 / 적격성 필터 */}
-          <select
+          <LeadSelect
             value={filter.auditType}
             onChange={e => setFilter(f => ({ ...f, auditType: e.target.value as CallAuditType }))}
             className="px-2.5 py-1 text-xs bg-background border border-border text-foreground font-medium rounded-lg outline-none"
@@ -223,10 +224,10 @@ export default function TeamCallAuditPanel({ members: initialMembers }: TeamCall
             <option value="simple">ℹ️ 단순 안내/일반 문의</option>
             <option value="all">전체 통화 (단순 부재 포함)</option>
             <option value="skipped">생략/부재 통화만</option>
-          </select>
+          </LeadSelect>
 
           {/* 최소 통화 시간 */}
-          <select
+          <LeadSelect
             value={filter.minDurationSec}
             onChange={e => setFilter(f => ({ ...f, minDurationSec: Number(e.target.value) }))}
             className="px-2.5 py-1 text-xs bg-background border border-border rounded-lg text-foreground outline-none"
@@ -235,7 +236,7 @@ export default function TeamCallAuditPanel({ members: initialMembers }: TeamCall
             <option value={30}>30초 이상</option>
             <option value={60}>1분 이상</option>
             <option value={180}>3분 이상</option>
-          </select>
+          </LeadSelect>
 
           {/* 검색창 */}
           <div className="relative flex-1 min-w-[180px]">

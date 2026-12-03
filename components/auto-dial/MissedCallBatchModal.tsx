@@ -10,6 +10,7 @@ import { X, Phone, Search, CheckSquare, Square, Loader2, Clock, ArrowUpDown } fr
 import { useToast } from '../../contexts/ToastContext';
 import { Case } from '../../types';
 import { createBatch } from '../../services/autoDialService';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface MissedCallBatchModalProps {
   isOpen: boolean;
@@ -173,7 +174,7 @@ const MissedCallBatchModal: React.FC<MissedCallBatchModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-semibold text-foreground block mb-1">정렬 기준</label>
-              <select
+              <LeadSelect
                 value={sortKey}
                 onChange={(e) => setSortKey(e.target.value as SortKey)}
                 className="w-full px-3 py-2 border border-input rounded-xl bg-background text-foreground text-xs focus:ring-1 focus:ring-primary outline-none"
@@ -181,7 +182,7 @@ const MissedCallBatchModal: React.FC<MissedCallBatchModalProps> = ({
                 <option value="lastMissedCallAt">마지막 부재 오래된 순</option>
                 <option value="missedCallCount">부재 횟수 적은 순</option>
                 <option value="createdAt">케이스 최신순</option>
-              </select>
+              </LeadSelect>
             </div>
             <div>
               <label className="text-xs font-semibold text-foreground block mb-1">검색</label>

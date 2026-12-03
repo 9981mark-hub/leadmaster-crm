@@ -10,6 +10,7 @@ import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, Tooltip, L
 import { Partner, Case } from '../../types';
 import { calculatePartnerIncentive } from '../../utils';
 import { PartnerInvoiceModal } from './PartnerInvoiceModal';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface PartnerB2BHubProps {
     partners: Partner[];
@@ -232,7 +233,7 @@ export const PartnerB2BHub: React.FC<PartnerB2BHubProps> = ({
                     </div>
 
                     {/* 거래처 선택 */}
-                    <select
+                    <LeadSelect
                         value={selectedPartnerId}
                         onChange={(e) => setSelectedPartnerId(e.target.value)}
                         className="text-xs font-bold px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 outline-none"
@@ -241,10 +242,10 @@ export const PartnerB2BHub: React.FC<PartnerB2BHubProps> = ({
                         {partners.map(p => (
                             <option key={p.partnerId} value={p.partnerId}>{p.name}</option>
                         ))}
-                    </select>
+                    </LeadSelect>
 
                     {/* 사건종류 선택 */}
-                    <select
+                    <LeadSelect
                         value={selectedCaseType}
                         onChange={(e) => setSelectedCaseType(e.target.value)}
                         className="text-xs font-bold px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 outline-none"
@@ -254,7 +255,7 @@ export const PartnerB2BHub: React.FC<PartnerB2BHubProps> = ({
                         <option value="파산">개인파산</option>
                         <option value="신용회복">신용회복</option>
                         <option value="새출발기금">새출발기금</option>
-                    </select>
+                    </LeadSelect>
                 </div>
             </div>
 

@@ -6,6 +6,7 @@ import { findBatchForCase, getSettlementStatusLabel } from '../../services/api';
 import { computeCaseCommission, todayKST, fmtMan, VAT_LABEL, vatModeOf } from '../../utils/settlement';
 import { SectionCard, Field, FIELD_GRID, CONTROL_PLAIN, LABEL } from './detailUi';
 import { fetchIncentiveSettings, IncentiveContractType, DEFAULT_CONTRACT_TYPES } from '../../services/performance';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface CaseSettlementTabProps {
     c: Case;
@@ -144,7 +145,7 @@ export const CaseSettlementTab: React.FC<CaseSettlementTabProps> = ({
                 <SectionCard title="계약 및 수임료" meta={commission > 0 ? `예상 수당 ${commission.toLocaleString()}만원` : undefined}>
                     <div className={FIELD_GRID}>
                         <Field label="계약 종류 (인센티브)" htmlFor="case-contract-type">
-                            <select
+                            <LeadSelect
                                 id="case-contract-type"
                                 className={CONTROL_PLAIN}
                                 value={c.incentiveTypeId || ''}
@@ -161,7 +162,7 @@ export const CaseSettlementTab: React.FC<CaseSettlementTabProps> = ({
                                         {t.name} ({t.calcType === 'fixed' ? `건당 ${t.amount.toLocaleString()}원` : `수임료 ${t.rate}%`})
                                     </option>
                                 ))}
-                            </select>
+                            </LeadSelect>
                         </Field>
                         <Field label="계약완료일 (정산 기준)" htmlFor={contractId}>
                             <input
@@ -196,7 +197,7 @@ export const CaseSettlementTab: React.FC<CaseSettlementTabProps> = ({
                                     캐피탈
                                 </label>
                             </div>
-                            <select
+                            <LeadSelect
                                 id={installmentId}
                                 className={CONTROL_PLAIN}
                                 value={c.installmentMonths || ''}
@@ -209,7 +210,7 @@ export const CaseSettlementTab: React.FC<CaseSettlementTabProps> = ({
                                         <option key={num} value={`${num} 개월`}>{num}개월</option>
                                     ) : null
                                 ))}
-                            </select>
+                            </LeadSelect>
                         </div>
                         <div className="min-w-0">
                             <div className={LABEL}>예상 수당</div>

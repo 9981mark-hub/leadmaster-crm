@@ -20,6 +20,7 @@ import {
   getNextPendingItem, enqueuePendingCall,
   subscribeToAutoDialItems
 } from '../../services/autoDialService';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface AutoDialRunnerProps {
   batchId: string;
@@ -499,7 +500,7 @@ const AutoDialRunner: React.FC<AutoDialRunnerProps> = ({ batchId, onClose, onCom
                   </div>
                   <div>
                     <label className="text-sm text-gray-600 dark:text-gray-400 block mb-1">상태 변경</label>
-                    <select
+                    <LeadSelect
                       value={selectedStatus}
                       onChange={(e) => setSelectedStatus(e.target.value)}
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
@@ -508,7 +509,7 @@ const AutoDialRunner: React.FC<AutoDialRunnerProps> = ({ batchId, onClose, onCom
                       <option value="계약완료">계약완료</option>
                       <option value="진행불가">진행불가</option>
                       <option value="재통화">재통화</option>
-                    </select>
+                    </LeadSelect>
                   </div>
                 </div>
               </div>

@@ -44,6 +44,7 @@ import { fetchTeamMembers, TeamMember } from '../services/team';
 import { useAuth } from '../contexts/AuthContext';
 import { todayKST, CANCELLED_STATUSES, addDays as addDaysKST, dueDateFor, computeCaseCommission, invoiceSplitOf, vatModeOf, roundWonPrecision } from '../utils/settlement';
 import { DEFAULT_TIER1_PERMISSIONS, OWNER_FULL_PERMISSIONS } from '../services/org';
+import { LeadSelect } from '../components/common/LeadSelect';
 
 type TabType =
     | 'overview'
@@ -1395,7 +1396,7 @@ export default function Settlement() {
                                     {presets.length > 0 && !item.partnerName && (
                                         <div className="mb-3">
                                             <label className="block text-xs text-gray-500 mb-1">프리셋 선택</label>
-                                            <select
+                                            <LeadSelect
                                                 onChange={(e) => {
                                                     const preset = presets.find(p => p.id === e.target.value);
                                                     if (preset) {
@@ -1412,7 +1413,7 @@ export default function Settlement() {
                                                 {presets.map(p => (
                                                     <option key={p.id} value={p.id}>{p.name} - {p.accountInfo}</option>
                                                 ))}
-                                            </select>
+                                            </LeadSelect>
                                         </div>
                                     )}
 
@@ -2820,7 +2821,7 @@ export default function Settlement() {
                                                 </td>
                                                 <td className="py-2 px-3 text-gray-800">{tx.counterparty || tx.description}</td>
                                                 <td className="py-2 px-3">
-                                                    <select
+                                                    <LeadSelect
                                                         value={tx.category}
                                                         onChange={(e) => handleTransactionCategoryChange(tx.id, e.target.value as TransactionCategory)}
                                                         className={`text-xs border rounded px-2 py-1 ${tx.type === 'income' ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'
@@ -2835,7 +2836,7 @@ export default function Settlement() {
                                                                 <option key={cat} value={cat}>{cat}</option>
                                                             ))
                                                         }
-                                                    </select>
+                                                    </LeadSelect>
                                                 </td>
                                                 <td className={`py-2 px-3 text-right font-bold ${tx.type === 'income' ? 'text-green-600' : 'text-red-600'}`}>
                                                     {tx.type === 'income' ? '+' : '-'}{tx.amount.toLocaleString()}원
@@ -4276,7 +4277,7 @@ export default function Settlement() {
                 <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-end">
                     {/* 연도/월 선택기 */}
                     <div className="flex items-center gap-1.5 bg-background border border-input px-2.5 py-1 rounded-lg text-xs">
-                        <select
+                        <LeadSelect
                             className="bg-transparent text-foreground font-semibold cursor-pointer outline-none"
                             value={year}
                             onChange={e => setYear(Number(e.target.value))}
@@ -4284,9 +4285,9 @@ export default function Settlement() {
                             {Array.from({ length: 13 }, (_, i) => 2024 + i).map(y => (
                                 <option key={y} value={y} className="bg-popover text-popover-foreground">{y}년</option>
                             ))}
-                        </select>
+                        </LeadSelect>
                         <span className="text-muted-foreground">/</span>
-                        <select
+                        <LeadSelect
                             className="bg-transparent text-foreground font-semibold cursor-pointer outline-none"
                             value={month}
                             onChange={e => setMonth(e.target.value === 'all' ? 'all' : Number(e.target.value))}
@@ -4295,19 +4296,19 @@ export default function Settlement() {
                             {Array.from({ length: 12 }, (_, i) => i + 1).map(m => (
                                 <option key={m} value={m} className="bg-popover text-popover-foreground">{m}월</option>
                             ))}
-                        </select>
+                        </LeadSelect>
                     </div>
 
                     {/* 거래처 셀렉트 박스 */}
                     <div className="relative">
-                        <select
+                        <LeadSelect
                             className="bg-background border border-input pl-8 pr-3 py-1 text-xs font-semibold text-foreground rounded-lg outline-none cursor-pointer focus:ring-1 focus:ring-ring h-8"
                             value={selectedPartnerId}
                             onChange={e => setSelectedPartnerId(e.target.value)}
                         >
                             <option value="all" className="bg-popover text-popover-foreground">전체 거래처 (Total)</option>
                             {partners.map(p => <option key={p.partnerId} value={p.partnerId} className="bg-popover text-popover-foreground">{p.name}</option>)}
-                        </select>
+                        </LeadSelect>
                         <Building className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" size={13} strokeWidth={1.75} />
                     </div>
 
@@ -4583,7 +4584,7 @@ export default function Settlement() {
                         <Calendar size={14} className="text-primary" strokeWidth={1.75} />
                         조회 기간:
                     </span>
-                    <select
+                    <LeadSelect
                         className="bg-muted/40 border border-border px-3 py-1.5 rounded-lg text-xs font-mono font-medium cursor-pointer text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                         value={year}
                         onChange={e => setYear(Number(e.target.value))}
@@ -4591,8 +4592,8 @@ export default function Settlement() {
                         {Array.from({ length: 13 }, (_, i) => 2024 + i).map(y => (
                             <option key={y} value={y}>{y}년</option>
                         ))}
-                    </select>
-                    <select
+                    </LeadSelect>
+                    <LeadSelect
                         className="bg-muted/40 border border-border px-3 py-1.5 rounded-lg text-xs font-mono font-medium cursor-pointer text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                         value={month}
                         onChange={e => setMonth(e.target.value === 'all' ? 'all' : Number(e.target.value))}
@@ -4601,7 +4602,7 @@ export default function Settlement() {
                         {Array.from({ length: 12 }, (_, i) => i + 1).map(m => (
                             <option key={m} value={m}>{m}월</option>
                         ))}
-                    </select>
+                    </LeadSelect>
                 </div>
             )}
 
@@ -4779,7 +4780,7 @@ export default function Settlement() {
                     {/* Category */}
                     <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">카테고리</label>
-                        <select
+                        <LeadSelect
                             className="w-full border rounded-lg p-2"
                             value={expenseForm.category || '광고비'}
                             onChange={e => setExpenseForm({ ...expenseForm, category: e.target.value as ExpenseCategory })}
@@ -4787,7 +4788,7 @@ export default function Settlement() {
                             {EXPENSE_CATEGORIES.map(cat => (
                                 <option key={cat} value={cat}>{cat}</option>
                             ))}
-                        </select>
+                        </LeadSelect>
                     </div>
 
                     {/* Amount */}

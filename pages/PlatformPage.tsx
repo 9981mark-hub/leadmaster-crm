@@ -37,7 +37,7 @@ const fmtDate = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('ko-KR
 export default function PlatformPage() {
   const { user, org, isPlatformAdmin } = useAuth();
   const { showToast } = useToast();
-  const { confirm } = useConfirmDialog();
+  const { confirm, prompt } = useConfirmDialog();
   const [orgs, setOrgs] = useState<PlatformOrg[]>([]);
   const [applications, setApplications] = useState<OrgApplication[]>([]);
   const [seatRequests, setSeatRequests] = useState<SeatExpansionRequest[]>([]);
@@ -219,7 +219,14 @@ export default function PlatformPage() {
   };
 
   const handleRejectSeat = async (req: SeatExpansionRequest) => {
-    const reason = window.prompt(`'${req.orgName}'의 좌석 증설 요청 반려 사유를 입력하세요:`, '운영 정책상 불가');
+    const reason = await prompt({
+      title: '좌석 증설 요청 반려',
+      message: `'${req.orgName}'의 좌석 증설 요청 반려 사유를 입력하세요.`,
+      defaultValue: '운영 정책상 불가',
+      placeholder: '반려 사유 입력',
+      confirmText: '반려 처리',
+      type: 'warning',
+    });
     if (reason === null) return;
     setBusy(true);
     try {

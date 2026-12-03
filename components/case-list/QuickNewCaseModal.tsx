@@ -8,6 +8,7 @@ import { CASE_TYPES, formatPhone } from '../../constants';
 import { checkIsDuplicate } from '../../utils';
 import { useToast } from '../../contexts/ToastContext';
 import { Case, MemoItem } from '../../types';
+import { LeadSelect } from '../common/LeadSelect';
 
 const LAST_KEY = 'lm_quicknew_last';
 
@@ -245,7 +246,7 @@ export const QuickNewCaseModal: React.FC<QuickNewCaseModalProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label className={labelClass} htmlFor="modal-partner">배정 거래처</label>
-                            <select
+                            <LeadSelect
                                 id="modal-partner"
                                 value={partnerId}
                                 onChange={e => setPartnerId(e.target.value)}
@@ -255,11 +256,11 @@ export const QuickNewCaseModal: React.FC<QuickNewCaseModalProps> = ({
                                 {partners.map(p => (
                                     <option key={p.partnerId} value={p.partnerId}>{p.name}</option>
                                 ))}
-                            </select>
+                            </LeadSelect>
                         </div>
                         <div>
                             <label className={labelClass} htmlFor="modal-inbound">유입 경로</label>
-                            <select
+                            <LeadSelect
                                 id="modal-inbound"
                                 value={inboundPath}
                                 onChange={e => setInboundPath(e.target.value)}
@@ -269,7 +270,7 @@ export const QuickNewCaseModal: React.FC<QuickNewCaseModalProps> = ({
                                 {inboundPaths.map(p => (
                                     <option key={p} value={p}>{p}</option>
                                 ))}
-                            </select>
+                            </LeadSelect>
                         </div>
                     </div>
 

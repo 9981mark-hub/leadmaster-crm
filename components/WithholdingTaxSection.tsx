@@ -5,6 +5,7 @@ import { useOrgStore, mutateOrgStore } from '../services/orgStore';
 import { WITHHOLDING_SPEC, WithholdingRecord, WithholdingData, IncomeType } from '../services/orgData';
 import { useToast } from '../contexts/ToastContext';
 import { useConfirmDialog } from '../contexts/ConfirmDialogContext';
+import { LeadSelect } from './common/LeadSelect';
 
 const INCOME_RATES: Record<IncomeType, number> = {
     '사업소득(3.3%)': 0.033,
@@ -258,13 +259,13 @@ export default function WithholdingTaxSection({ year }: { year: number }) {
                         </div>
                         <div>
                             <label className="text-xs text-gray-600 block mb-1">소득 구분 *</label>
-                            <select value={form.incomeType}
+                            <LeadSelect value={form.incomeType}
                                 onChange={e => setForm(f => ({ ...f, incomeType: e.target.value as IncomeType }))}
                                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
                                 {Object.keys(INCOME_RATES).map(t => (
                                     <option key={t} value={t}>{t}</option>
                                 ))}
-                            </select>
+                            </LeadSelect>
                         </div>
                         <div>
                             <label className="text-xs text-gray-600 block mb-1">메모</label>

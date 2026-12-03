@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Bell, Clock, Palette } from 'lucide-react';
 import { CalendarMemo } from '../types';
 import { format } from 'date-fns';
+import { LeadSelect } from './common/LeadSelect';
 
 interface CalendarMemoModalProps {
     isOpen: boolean;
@@ -138,7 +139,7 @@ export default function CalendarMemoModal({
                         </div>
                         <div>
                             <label className="block text-xs font-semibold text-foreground mb-1">반복 설정</label>
-                            <select
+                            <LeadSelect
                                 value={repeatType}
                                 onChange={(e) => setRepeatType(e.target.value as any)}
                                 className="w-full px-3 py-2 border border-input bg-background text-foreground rounded-xl focus:ring-1 focus:ring-primary outline-none transition-colors text-xs"
@@ -146,7 +147,7 @@ export default function CalendarMemoModal({
                                 {REPEAT_OPTIONS.map((opt) => (
                                     <option key={opt.value} value={opt.value} className="bg-card text-foreground">{opt.label}</option>
                                 ))}
-                            </select>
+                            </LeadSelect>
                         </div>
                     </div>
 
@@ -227,7 +228,7 @@ export default function CalendarMemoModal({
 
                         {hasNotification && (
                             <div>
-                                <select
+                                <LeadSelect
                                     value={notifyMinutesBefore}
                                     onChange={(e) => setNotifyMinutesBefore(Number(e.target.value))}
                                     className="w-full px-3 py-2 border border-input bg-background text-foreground rounded-xl focus:ring-1 focus:ring-primary outline-none transition-colors text-xs"
@@ -235,7 +236,7 @@ export default function CalendarMemoModal({
                                     {NOTIFY_OPTIONS.map((opt) => (
                                         <option key={opt.value} value={opt.value} className="bg-card text-foreground">{opt.label}</option>
                                     ))}
-                                </select>
+                                </LeadSelect>
                             </div>
                         )}
                     </div>

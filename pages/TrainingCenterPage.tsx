@@ -96,14 +96,17 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
+import { useConfirmDialog } from '../contexts/ConfirmDialogContext';
 import { OnboardingPipelineTab } from '../components/training/OnboardingPipelineTab';
 import { completeOnboardingStep } from '../services/trainingOnboardingService';
+import { LeadSelect } from '../components/common/LeadSelect';
 
 type TabMode = 'onboarding' | 'random' | 'clinic' | 'standard' | 'education' | 'admin';
 
 export default function TrainingCenterPage() {
   const { isAdmin, isPlatformAdmin, org, user } = useAuth();
   const { showToast } = useToast();
+  const { confirm } = useConfirmDialog();
 
   // 4대 직급 및 권한 판별
   const isOwner = org?.role === 'owner' || user?.email === (org as any)?.ownerEmail;
@@ -1116,9 +1119,10 @@ export default function TrainingCenterPage() {
   };
 
   // 실전 텔레그램 접수 DB 기반 무한 AI 고객 생성기
-  const handleGenerateRandom = (themeId?: string) => {
+  const handleGenerateRandom = async (themeId?: string) => {
     if (callState === 'connected') {
-      if (!confirm('통화 진행 중입니다. 새 고객을 생성하시겠습니까?')) return;
+      const ok = await confirm({ title: '새 고객 생성', message: '통화 진행 중입니다. 새 고객을 생성하시겠습니까?', type: 'warning' });
+      if (!ok) return;
       handleEndCall();
     }
     const targetTheme = themeId || selectedThemeId;
@@ -1136,9 +1140,10 @@ export default function TrainingCenterPage() {
   };
 
   // Category Clinic Persona Picker
-  const handleSelectCategory = (catId: WeaknessCategoryId) => {
+  const handleSelectCategory = async (catId: WeaknessCategoryId) => {
     if (callState === 'connected') {
-      if (!confirm('통화 진행 중입니다. 다른 카테고리로 변경하시겠습니까?')) return;
+      const ok = await confirm({ title: '카테고리 변경', message: '통화 진행 중입니다. 다른 카테고리로 변경하시겠습니까?', type: 'warning' });
+      if (!ok) return;
       handleEndCall();
     }
     const newPersona = generateCustomPersonaByCategory(catId);
@@ -1154,9 +1159,10 @@ export default function TrainingCenterPage() {
   };
 
   // Inbound Category Persona Picker (광고신청 인바운드 리드 전용)
-  const handleSelectInboundCategory = (catId: InboundCategoryId) => {
+  const handleSelectInboundCategory = async (catId: InboundCategoryId) => {
     if (callState === 'connected') {
-      if (!confirm('통화 진행 중입니다. 다른 광고신청 고객으로 변경하시겠습니까?')) return;
+      const ok = await confirm({ title: '광고신청 고객 변경', message: '통화 진행 중입니다. 다른 광고신청 고객으로 변경하시겠습니까?', type: 'warning' });
+      if (!ok) return;
       handleEndCall();
     }
     setSelectedInboundCategory(catId);
@@ -1182,9 +1188,10 @@ export default function TrainingCenterPage() {
   };
 
   // Toggle Training Mode (Cold Call vs Inbound Lead)
-  const handleToggleTrainingMode = (newMode: TrainingMode) => {
+  const handleToggleTrainingMode = async (newMode: TrainingMode) => {
     if (callState === 'connected') {
-      if (!confirm('통화 진행 중입니다. 영업 모드를 전환하시겠습니까?')) return;
+      const ok = await confirm({ title: '영업 모드 전환', message: '통화 진행 중입니다. 영업 모드를 전환하시겠습니까?', type: 'warning' });
+      if (!ok) return;
       handleEndCall();
     }
     setTrainingMode(newMode);
@@ -1250,8 +1257,14 @@ export default function TrainingCenterPage() {
 
           {history.length > 0 && (
             <button
-              onClick={() => {
-                if (confirm('내 훈련 기록을 모두 초기화하시겠습니까? (다른 상담원 기록은 그대로 둡니다)')) {
+              onClick={async () => {
+                const ok = await confirm({
+                  title: '훈련 기록 초기화',
+                  message: '내 훈련 기록을 모두 초기화하시겠습니까? (다른 상담원 기록은 그대로 둡니다)',
+                  type: 'warning',
+                  confirmText: '초기화',
+                });
+                if (ok) {
                   clearMyTrainingHistory().then(res => {
                     setHistory(loadTrainingHistory());
                     if (res.ok) showToast('훈련 기록이 초기화되었습니다.', 'info');
@@ -1626,7 +1639,7 @@ export default function TrainingCenterPage() {
                   <div className="flex items-center gap-1.5">
                     <SlidersHorizontal size={14} className="text-muted-foreground" />
                     <span className="text-xs font-semibold text-foreground">팀 필터:</span>
-                    <select
+                    <LeadSelect
                       value={selectedTeamFilter}
                       onChange={(e) => setSelectedTeamFilter(e.target.value)}
                       className="text-xs px-2.5 py-1.5 rounded-lg border border-input bg-background text-foreground outline-none focus:ring-1 focus:ring-primary cursor-pointer font-medium"
@@ -1636,7 +1649,7 @@ export default function TrainingCenterPage() {
                       <option value="2팀">2팀</option>
                       <option value="3팀">3팀</option>
                       <option value="4팀">4팀</option>
-                    </select>
+                    </LeadSelect>
                   </div>
                 ) : (
                   <div className="flex items-center gap-1.5 text-xs text-primary font-semibold bg-primary/10 px-3 py-1.5 rounded-lg border border-primary/20">
@@ -3053,7 +3066,7 @@ export default function TrainingCenterPage() {
                     <label className="block text-2xs font-bold text-foreground mb-1">
                       상담 처리 결과 (실습)
                     </label>
-                    <select
+                    <LeadSelect
                       value={consultationResult}
                       onChange={e => setConsultationResult(e.target.value)}
                       className="w-full h-8 px-2.5 text-xs rounded-lg border border-input bg-background text-foreground font-medium outline-none focus:ring-1 focus:ring-primary cursor-pointer"
@@ -3062,7 +3075,7 @@ export default function TrainingCenterPage() {
                       <option value="재통화예정">📞 재통화예정 (리마인더)</option>
                       <option value="접수완료">✅ 서류 안내 문자 발송</option>
                       <option value="단순거절">❌ 단순거절 (추후 재컨택)</option>
-                    </select>
+                    </LeadSelect>
                   </div>
 
                   {/* Save Button */}

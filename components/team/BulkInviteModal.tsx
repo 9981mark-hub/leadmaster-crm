@@ -3,6 +3,7 @@ import { X, Users, AlertCircle, CheckCircle2, UserPlus, Upload, Shield } from 'l
 import { OrgRole, ROLE_LABEL } from '../../services/org';
 import { BulkInviteInput, bulkInviteMembers } from '../../services/team';
 import { sendTeamInviteEmails } from '../../services/mailService';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface BulkInviteModalProps {
   orgId: string;
@@ -220,14 +221,14 @@ export default function BulkInviteModal({
               <Shield size={16} className="text-primary" strokeWidth={1.75} />
               <span>기본 부여 권한:</span>
             </div>
-            <select
+            <LeadSelect
               value={defaultRole}
               onChange={e => setDefaultRole(e.target.value as OrgRole)}
               className="text-xs font-semibold px-3 py-1.5 border border-input rounded-lg bg-background text-foreground outline-none focus:ring-1 focus:ring-primary cursor-pointer shadow-2xs"
             >
               <option value="agent">상담원 (본인 리드 및 통화 전용)</option>
               <option value="admin">관리자 (사무장/팀장 전용)</option>
-            </select>
+            </LeadSelect>
           </div>
 
           {/* Paste Input Area */}

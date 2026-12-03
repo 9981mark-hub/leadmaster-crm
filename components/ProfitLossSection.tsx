@@ -3,6 +3,7 @@ import { fetchExpenses, getExpenseStats, fetchTaxInvoices, getTaxInvoiceStats } 
 import { ExpenseItem, TaxInvoice } from '../types';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend, LineChart, Line } from 'recharts';
 import * as XLSX from 'xlsx';
+import { LeadSelect } from './common/LeadSelect';
 
 interface ProfitLossSectionProps {
     year: number;
@@ -185,14 +186,14 @@ const ProfitLossSection: React.FC<ProfitLossSectionProps> = ({ year, settlementD
                         <p className="text-2xs text-muted-foreground mt-0.5">{year}년 수익/비용/순이익 현황</p>
                     </div>
                     <div className="flex items-center gap-2">
-                        <select
+                        <LeadSelect
                             value={viewMode}
                             onChange={e => setViewMode(e.target.value as typeof viewMode)}
                             className="text-xs bg-muted/40 border border-border rounded-lg px-2.5 py-1.5 text-foreground font-mono focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
                         >
                             <option value="monthly" className="bg-popover text-popover-foreground">월별</option>
                             <option value="quarterly" className="bg-popover text-popover-foreground">분기별</option>
-                        </select>
+                        </LeadSelect>
                         <button
                             onClick={exportToExcel}
                             className="px-3 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold rounded-lg shadow-2xs transition-colors flex items-center gap-1.5 cursor-pointer"

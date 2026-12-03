@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { AgentSettlementRowItem, AgentProblemCase, SettlementPolicy, policyLabel as policyLabelOf, payoutScheduleLabel as payoutScheduleLabelOf } from '../../services/settlementMasterService';
 import { Users, DollarSign, Calendar, TrendingUp, Settings, Download, Search, ChevronRight, X, Award, ShieldCheck } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface AgentCommissionTabProps {
   agentRows: AgentSettlementRowItem[];
@@ -250,7 +251,7 @@ export default function AgentCommissionTab({
         </div>
 
         <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
-          <select
+          <LeadSelect
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as any)}
             className="bg-muted/40 border border-border text-foreground text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-primary font-mono cursor-pointer"
@@ -258,7 +259,7 @@ export default function AgentCommissionTab({
             <option value="commission_desc">실지급 수당 높은 순</option>
             <option value="cases_desc">수임 건수 많은 순</option>
             <option value="name_asc">상담원 이름 가나다 순</option>
-          </select>
+          </LeadSelect>
 
           <button
             onClick={handleExportExcel}

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { CalendarClock, Check, Edit2, Trash2, X, MessageSquare, Zap } from 'lucide-react';
 import { Case, MemoItem, ReminderItem, ReminderType } from '../../../types';
 import { safeFormat } from '../../../utils';
+import { LeadSelect } from '../../common/LeadSelect';
 
 const MAX_REMINDERS = 20;
 
@@ -337,7 +338,7 @@ export const CaseDetailReminders: React.FC<CaseDetailRemindersProps> = ({
                                     disabled={(reminders.length || 0) >= MAX_REMINDERS}
                                 />
                                 <div className="flex gap-1">
-                                    <select
+                                    <LeadSelect
                                         className="flex-1 p-2 border border-border rounded-lg text-xs bg-card text-foreground outline-none focus:border-primary shadow-2xs"
                                         value={remHour}
                                         onChange={e => setRemHour(e.target.value)}
@@ -347,8 +348,8 @@ export const CaseDetailReminders: React.FC<CaseDetailRemindersProps> = ({
                                             const h = i.toString().padStart(2, '0');
                                             return <option key={h} value={h}>{h}시</option>;
                                         })}
-                                    </select>
-                                    <select
+                                    </LeadSelect>
+                                    <LeadSelect
                                         className="flex-1 p-2 border border-border rounded-lg text-xs bg-card text-foreground outline-none focus:border-primary shadow-2xs"
                                         value={remMinute}
                                         onChange={e => setRemMinute(e.target.value)}
@@ -357,8 +358,8 @@ export const CaseDetailReminders: React.FC<CaseDetailRemindersProps> = ({
                                         {['00', '10', '20', '30', '40', '50'].map(m => (
                                              <option key={m} value={m}>{m}분</option>
                                         ))}
-                                    </select>
-                                    <select
+                                    </LeadSelect>
+                                    <LeadSelect
                                         className="flex-1 p-2 border border-border rounded-lg text-xs bg-card text-foreground outline-none focus:border-primary min-w-[60px] shadow-2xs"
                                         value={newReminderType}
                                         onChange={e => setNewReminderType(e.target.value as any)}
@@ -368,7 +369,7 @@ export const CaseDetailReminders: React.FC<CaseDetailRemindersProps> = ({
                                         <option value="문자">문자</option>
                                         <option value="입금">입금</option>
                                         <option value="기타">기타</option>
-                                    </select>
+                                    </LeadSelect>
                                 </div>
                             </div>
                         </div>
@@ -478,7 +479,7 @@ export const CaseDetailReminders: React.FC<CaseDetailRemindersProps> = ({
                                                         onChange={e => setEditReminderData(prev => ({ ...prev, date: e.target.value }))}
                                                     />
                                                     <div className="flex gap-1.5">
-                                                        <select
+                                                        <LeadSelect
                                                             className="flex-1 px-2 py-1.5 border border-border bg-card text-foreground rounded-lg text-sm font-mono"
                                                             value={editReminderData.hour}
                                                             onChange={e => setEditReminderData(prev => ({ ...prev, hour: e.target.value }))}
@@ -487,8 +488,8 @@ export const CaseDetailReminders: React.FC<CaseDetailRemindersProps> = ({
                                                                 const h = i.toString().padStart(2, '0');
                                                                 return <option key={h} value={h}>{h}시</option>;
                                                             })}
-                                                        </select>
-                                                        <select
+                                                        </LeadSelect>
+                                                        <LeadSelect
                                                             className="flex-1 px-2 py-1.5 border border-border bg-card text-foreground rounded-lg text-sm font-mono"
                                                             value={editReminderData.minute}
                                                             onChange={e => setEditReminderData(prev => ({ ...prev, minute: e.target.value }))}
@@ -496,8 +497,8 @@ export const CaseDetailReminders: React.FC<CaseDetailRemindersProps> = ({
                                                             {['00', '10', '20', '30', '40', '50'].map(m => (
                                                                 <option key={m} value={m}>{m}분</option>
                                                             ))}
-                                                        </select>
-                                                        <select
+                                                        </LeadSelect>
+                                                        <LeadSelect
                                                             className="flex-1 px-2 py-1.5 border border-border bg-card text-foreground rounded-lg text-sm min-w-[70px]"
                                                             value={editReminderData.type}
                                                             onChange={e => setEditReminderData(prev => ({ ...prev, type: e.target.value as ReminderType }))}
@@ -507,7 +508,7 @@ export const CaseDetailReminders: React.FC<CaseDetailRemindersProps> = ({
                                                             <option value="문자">문자</option>
                                                             <option value="입금">입금</option>
                                                             <option value="기타">기타</option>
-                                                        </select>
+                                                        </LeadSelect>
                                                     </div>
                                                 </div>
                                                 <div className="flex gap-2">

@@ -49,6 +49,7 @@ import {
   fetchAssignmentLogs, fetchImportBatches, ImportBatch
 } from '../services/distribution';
 import { usePartners, useStatuses, useInboundPaths } from '../services/queries';
+import { LeadSelect } from '../components/common/LeadSelect';
 
 type TeamTab = 'hr' | 'performance' | 'call_audit' | 'bulk_assign' | 'rules' | 'lifecycle' | 'quality' | 'dnc' | 'members';
 type AssignFilter = 'unassigned' | 'all' | string; // string = 특정 멤버 userId
@@ -403,7 +404,7 @@ export default function TeamPage() {
 
       {/* 모바일 전용: 전체 메뉴 드롭다운 + 주요 4개 퀵 칩 */}
       <div className="md:hidden space-y-2">
-        <select
+        <LeadSelect
           value={activeTab}
           onChange={(e) => setActiveTab(e.target.value as any)}
           className="w-full h-10 px-3 rounded-xl border border-border bg-card text-sm font-semibold text-foreground shadow-2xs"
@@ -418,7 +419,7 @@ export default function TeamPage() {
           <option value="quality">📊 회차별 DB 품질</option>
           <option value="dnc">🚫 수신거부 (전화금지)</option>
           <option value="members">👤 멤버 & 설정</option>
-        </select>
+        </LeadSelect>
         <div className="grid grid-cols-4 gap-1.5">
           {[
             { id: 'hr', label: 'HR 관제' },
@@ -617,7 +618,7 @@ export default function TeamPage() {
             </div>
 
             <div className="px-5 py-3 flex flex-wrap gap-2 items-center border-b border-border bg-card">
-              <select
+              <LeadSelect
                 value={assignFilter}
                 onChange={e => setAssignFilter(e.target.value)}
                 className="border border-border rounded-lg px-3 py-1.5 text-xs bg-muted/40 text-foreground font-mono"
@@ -627,16 +628,16 @@ export default function TeamPage() {
                 {activeMembers.map(m => (
                   <option key={m.userId} value={m.userId}>{m.displayName} 담당</option>
                 ))}
-              </select>
+              </LeadSelect>
 
-              <select
+              <LeadSelect
                 value={statusFilter}
                 onChange={e => setStatusFilter(e.target.value)}
                 className="border border-border rounded-lg px-3 py-1.5 text-xs bg-muted/40 text-foreground"
               >
                 <option value="">모든 상태</option>
                 {statuses.map(s => <option key={s} value={s}>{s}</option>)}
-              </select>
+              </LeadSelect>
 
               <input
                 value={search}
@@ -653,7 +654,7 @@ export default function TeamPage() {
             <div className="px-5 py-3 grid md:grid-cols-2 gap-3 border-b border-border bg-muted/30">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-semibold text-foreground">선택한 리드를</span>
-                <select
+                <LeadSelect
                   value={targetUser}
                   onChange={e => setTargetUser(e.target.value)}
                   className="border border-border rounded-lg px-3 py-1.5 text-xs bg-card text-foreground"
@@ -663,7 +664,7 @@ export default function TeamPage() {
                     <option key={m.userId} value={m.userId}>{m.displayName} ({ROLE_LABEL[m.role]})</option>
                   ))}
                   <option value="__none__">배정 해제 (미배정으로 전환)</option>
-                </select>
+                </LeadSelect>
                 <button
                   onClick={handleAssign}
                   disabled={busy || selected.size === 0 || !targetUser}
@@ -675,7 +676,7 @@ export default function TeamPage() {
 
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-semibold text-gray-700 dark:text-gray-200">체크 인원 나눠주기:</span>
-                <select
+                <LeadSelect
                   value={distMode}
                   onChange={e => setDistMode(e.target.value as DistributeMode)}
                   className="border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 text-sm dark:bg-gray-700 dark:text-white"
@@ -683,7 +684,7 @@ export default function TeamPage() {
                   <option value="round_robin">순번 (1/N)</option>
                   <option value="balanced">보유량 균형</option>
                   <option value="quantity">수량 직접입력</option>
-                </select>
+                </LeadSelect>
 
                 {agents.length === 0 && <span className="text-xs text-gray-500 dark:text-gray-400">상담원이 없습니다</span>}
                 {agents.map(a => (
@@ -1112,7 +1113,7 @@ export default function TeamPage() {
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
                         {canEditRole(m) && (isOwner || myTeamPerms.canModifyRules) ? (
-                          <select
+                          <LeadSelect
                             value={m.teamName || '1팀'}
                             disabled={busy}
                             onChange={async (e) => {
@@ -1130,7 +1131,7 @@ export default function TeamPage() {
                             <option value="2팀">2팀</option>
                             <option value="3팀">3팀</option>
                             <option value="본부">본부</option>
-                          </select>
+                          </LeadSelect>
                         ) : (
                           <span className="text-xs font-semibold px-2 py-0.5 rounded bg-muted/50 text-foreground border border-border font-mono">
                             {m.teamName || '1팀'}
@@ -1152,7 +1153,7 @@ export default function TeamPage() {
                                   : 'agent';
 
                               return (
-                                <select
+                                <LeadSelect
                                   value={currentRoleKey}
                                   disabled={busy}
                                   onChange={async (e) => {
@@ -1180,7 +1181,7 @@ export default function TeamPage() {
                                   <option value="team_admin">🛡️ 팀장 (중간 관리자)</option>
                                   <option value="general_admin">🎖️ 총괄 관리자 (전사 운영)</option>
                                   {org.role === 'owner' && <option value="owner">👑 대표이사</option>}
-                                </select>
+                                </LeadSelect>
                               );
                             })()
                           ) : (
@@ -1209,7 +1210,7 @@ export default function TeamPage() {
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
                         {m.role === 'agent' && canEditRole(m) ? (
-                          <select
+                          <LeadSelect
                             value={m.uiMode || 'standard'}
                             disabled={busy}
                             onChange={e => handleMemberChange(m, { uiMode: e.target.value as 'standard' | 'lite_only' })}
@@ -1221,7 +1222,7 @@ export default function TeamPage() {
                           >
                             <option value="standard">일반 모드</option>
                             <option value="lite_only">⚡ 간편콜 전용 (신입)</option>
-                          </select>
+                          </LeadSelect>
                         ) : (
                           <span className={`text-xs px-2 py-0.5 rounded-full font-medium whitespace-nowrap ${
                             m.uiMode === 'lite_only'
@@ -1386,7 +1387,7 @@ export default function TeamPage() {
                       disabled={seatStatus?.isLimitReached}
                       className="w-40 border border-border rounded-lg px-3 py-1.5 text-xs bg-muted/40 text-foreground disabled:opacity-50 placeholder:text-muted-foreground"
                     />
-                    <select
+                    <LeadSelect
                       value={inviteRole}
                       onChange={e => setInviteRole(e.target.value as OrgRole)}
                       disabled={seatStatus?.isLimitReached}
@@ -1395,7 +1396,7 @@ export default function TeamPage() {
                       <option value="agent">상담원</option>
                       {isOwner && <option value="admin">관리자</option>}
                       {isOwner && <option value="owner">대표</option>}
-                    </select>
+                    </LeadSelect>
                     <button
                       onClick={handleInvite}
                       disabled={busy || !inviteEmail.trim() || seatStatus?.isLimitReached}

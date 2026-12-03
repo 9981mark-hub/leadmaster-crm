@@ -43,6 +43,7 @@ import {
     UserPreferences,
     SoundType
 } from '../services/userPrefs';
+import { LeadSelect } from '../components/common/LeadSelect';
 
 interface PopupTemplate {
     name: string;
@@ -703,7 +704,7 @@ export default function MyPage() {
                                         <p className="text-2xs text-muted-foreground font-mono">새로운 리드가 배정되었을 때 울릴 사운드입니다.</p>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <select
+                                        <LeadSelect
                                             className="flex-1 p-2 text-xs bg-card border border-border text-foreground rounded-lg font-mono outline-none focus:ring-1 focus:ring-primary"
                                             value={prefs.soundType}
                                             onChange={(e) => updatePref({ soundType: e.target.value as SoundType })}
@@ -712,7 +713,7 @@ export default function MyPage() {
                                             <option value="bell">맑은 종소리 (Bell)</option>
                                             <option value="marimba">통통 튀는 마림바 (Marimba)</option>
                                             <option value="chime">화사한 차임 (Chime)</option>
-                                        </select>
+                                        </LeadSelect>
                                         <button
                                             type="button"
                                             onClick={handlePlayTestSound}

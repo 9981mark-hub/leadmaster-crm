@@ -33,6 +33,7 @@ import { CaseDetailDrawer } from '../components/case-list/CaseDetailDrawer';
 import { useActiveCall } from '../contexts/ActiveCallContext';
 import { QuickNewCaseModal } from '../components/case-list/QuickNewCaseModal';
 import { FilterChipsBar } from '../components/case-list/FilterChipsBar';
+import { LeadSelect } from '../components/common/LeadSelect';
 
 export default function CaseList() {
     const navigate = useNavigate();
@@ -1027,12 +1028,12 @@ export default function CaseList() {
                     ))}
                 </div>
                 {showAssignee && (
-                    <select value={assigneeFilter} onChange={e => { setAssigneeFilter(e.target.value); setCurrentPage(1); }}
+                    <LeadSelect value={assigneeFilter} onChange={e => { setAssigneeFilter(e.target.value); setCurrentPage(1); }}
                         className="hidden md:block h-10 px-3 rounded-xl border border-border bg-card text-xs text-foreground shadow-2xs" aria-label="담당자">
                         <option value="">모든 담당자</option>
                         <option value="__none__">미배정</option>
                         {members.filter(m => m.status === 'active').map(m => <option key={m.userId} value={m.userId}>{m.displayName}</option>)}
-                    </select>
+                    </LeadSelect>
                 )}
             </div>
 
@@ -1040,19 +1041,19 @@ export default function CaseList() {
             {selected.size > 0 && (
                 <div className="sticky top-2 z-30 flex flex-wrap items-center gap-2 px-4 py-2.5 rounded-xl bg-card border border-border text-foreground shadow-lg">
                     <span className="text-xs font-bold tabular-nums text-foreground">{selected.size}건 선택</span>
-                    <select defaultValue="" onChange={e => { const v = e.target.value; e.target.value = ''; if (v) bulkStatus(v); }}
+                    <LeadSelect defaultValue="" onChange={e => { const v = e.target.value; e.target.value = ''; if (v) bulkStatus(v); }}
                         className="h-8 px-2.5 rounded-lg bg-card text-xs text-foreground border border-border shadow-2xs" aria-label="상태 바꾸기">
                         <option value="" className="bg-card text-foreground">상태 바꾸기…</option>
                         {statuses.filter(s => s !== '휴지통' && !DROP_OFF_STATUSES.includes(s)).map(s => <option key={s} value={s} className="bg-card text-foreground">{s}</option>)}
-                    </select>
+                    </LeadSelect>
                     {isAdmin && members.length > 0 && (
                         <>
-                            <select defaultValue="" disabled={bulkBusy} onChange={e => { const v = e.target.value; e.target.value = ''; if (v) bulkAssign(v); }}
+                            <LeadSelect defaultValue="" disabled={bulkBusy} onChange={e => { const v = e.target.value; e.target.value = ''; if (v) bulkAssign(v); }}
                                 className="h-8 px-2.5 rounded-lg bg-card text-xs text-foreground border border-border shadow-2xs" aria-label="담당 배정">
                                 <option value="" className="bg-card text-foreground">담당 배정…</option>
                                 {members.filter(m => m.status === 'active').map(m => <option key={m.userId} value={m.userId} className="bg-card text-foreground">{m.displayName}</option>)}
                                 <option value="__none__" className="bg-card text-foreground">배정 풀기</option>
-                            </select>
+                            </LeadSelect>
                             <button
                                 type="button"
                                 onClick={bulkDistributeEvenly}

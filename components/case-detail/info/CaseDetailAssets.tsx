@@ -6,6 +6,7 @@ import { ASSET_OWNERS, ASSET_TYPES } from '../../../constants';
 import { getAutoCollateralString, formatKoreanMoney } from '../../../utils';
 import { getDebtSummary } from '../../../utils/intake';
 import { SectionCard, Choice, FIELD_GRID, SPLIT_GRID, LABEL } from '../detailUi';
+import { LeadSelect } from '../../common/LeadSelect';
 
 interface CaseDetailAssetsProps {
     c: Case;
@@ -184,14 +185,14 @@ export const CaseDetailAssets: React.FC<CaseDetailAssetsProps> = ({
                                 ))}
                             </div>
                             <div className="p-2.5 bg-muted/20 rounded-lg border border-border grid grid-cols-2 md:grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-1.5">
-                                <select className={SMALL_CONTROL} aria-label="재산 명의"
+                                <LeadSelect className={SMALL_CONTROL} aria-label="재산 명의"
                                     value={newAsset.owner} onChange={e => setNewAsset({ ...newAsset, owner: e.target.value as any })}>
                                     {ASSET_OWNERS.map(o => <option key={o} value={o}>{o}</option>)}
-                                </select>
-                                <select className={SMALL_CONTROL} aria-label="재산 종류"
+                                </LeadSelect>
+                                <LeadSelect className={SMALL_CONTROL} aria-label="재산 종류"
                                     value={newAsset.type} onChange={e => setNewAsset({ ...newAsset, type: e.target.value })}>
                                     {ASSET_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                                </select>
+                                </LeadSelect>
                                 <MoneyField value={newAsset.amount || 0} onChange={v => setNewAsset({ ...newAsset, amount: v })} placeholder="시세 (만원)" />
                                 <MoneyField value={newAsset.loanAmount || 0} onChange={v => setNewAsset({ ...newAsset, loanAmount: v })} placeholder="담보대출 (만원)" />
                                 {['부동산', '토지'].includes(newAsset.type || '') && (

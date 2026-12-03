@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react';
 import CustomAlertModal, { AlertType } from '../components/common/CustomAlertModal';
 
 export interface ConfirmDialogOptions {
@@ -10,8 +10,19 @@ export interface ConfirmDialogOptions {
   cancelText?: string;
 }
 
+export interface PromptDialogOptions {
+  title: string;
+  message?: string | ReactNode;
+  defaultValue?: string;
+  placeholder?: string;
+  confirmText?: string;
+  cancelText?: string;
+  type?: AlertType;
+}
+
 interface ConfirmDialogContextType {
   confirm: (options: ConfirmDialogOptions | string) => Promise<boolean>;
+  prompt: (options: PromptDialogOptions | string, defaultValue?: string) => Promise<string | null>;
 }
 
 const ConfirmDialogContext = createContext<ConfirmDialogContextType | undefined>(undefined);
@@ -32,11 +43,33 @@ export const ConfirmDialogProvider: React.FC<{ children: ReactNode }> = ({ child
     type?: AlertType;
     confirmText?: string;
     cancelText?: string;
+    showInput?: boolean;
+    inputPlaceholder?: string;
     resolve?: (value: boolean) => void;
+    resolvePrompt?: (value: string | null) => void;
   }>({
     isOpen: false,
     title: ''
   });
+  const [promptValue, setPromptValue] = useState('');
+
+  useEffect(() => {
+    const handleSystemAlert = (e: Event) => {
+      const detail = (e as CustomEvent<{ title?: string; message: string; type?: AlertType }>).detail;
+      if (!detail?.message) return;
+      setDialogState({
+        isOpen: true,
+        title: detail.title || '안내',
+        message: detail.message,
+        type: detail.type || 'error',
+        confirmText: '확인',
+        cancelText: undefined,
+        showInput: false,
+      });
+    };
+    window.addEventListener('lm:system-alert', handleSystemAlert);
+    return () => window.removeEventListener('lm:system-alert', handleSystemAlert);
+  }, []);
 
   const confirm = useCallback((options: ConfirmDialogOptions | string): Promise<boolean> => {
     return new Promise((resolve) => {
@@ -48,6 +81,7 @@ export const ConfirmDialogProvider: React.FC<{ children: ReactNode }> = ({ child
           type: 'warning',
           confirmText: '확인',
           cancelText: '취소',
+          showInput: false,
           resolve
         });
       } else {
@@ -65,7 +99,39 @@ export const ConfirmDialogProvider: React.FC<{ children: ReactNode }> = ({ child
           type: resolvedType,
           confirmText: options.confirmText || '확인',
           cancelText: options.cancelText !== undefined ? options.cancelText : '취소',
+          showInput: false,
           resolve
+        });
+      }
+    });
+  }, []);
+
+  const prompt = useCallback((options: PromptDialogOptions | string, defaultValue = ''): Promise<string | null> => {
+    return new Promise((resolvePrompt) => {
+      if (typeof options === 'string') {
+        setPromptValue(defaultValue);
+        setDialogState({
+          isOpen: true,
+          title: '입력 요청',
+          message: options,
+          type: 'info',
+          confirmText: '확인',
+          cancelText: '취소',
+          showInput: true,
+          resolvePrompt
+        });
+      } else {
+        setPromptValue(options.defaultValue ?? defaultValue);
+        setDialogState({
+          isOpen: true,
+          title: options.title,
+          message: options.message,
+          type: options.type || 'info',
+          confirmText: options.confirmText || '확인',
+          cancelText: options.cancelText !== undefined ? options.cancelText : '취소',
+          showInput: true,
+          inputPlaceholder: options.placeholder,
+          resolvePrompt
         });
       }
     });
@@ -75,18 +141,24 @@ export const ConfirmDialogProvider: React.FC<{ children: ReactNode }> = ({ child
     if (dialogState.resolve) {
       dialogState.resolve(false);
     }
-    setDialogState(prev => ({ ...prev, isOpen: false }));
+    if (dialogState.resolvePrompt) {
+      dialogState.resolvePrompt(null);
+    }
+    setDialogState(prev => ({ ...prev, isOpen: false, resolve: undefined, resolvePrompt: undefined }));
   };
 
   const handleConfirm = () => {
     if (dialogState.resolve) {
       dialogState.resolve(true);
     }
-    setDialogState(prev => ({ ...prev, isOpen: false }));
+    if (dialogState.resolvePrompt) {
+      dialogState.resolvePrompt(promptValue);
+    }
+    setDialogState(prev => ({ ...prev, isOpen: false, resolve: undefined, resolvePrompt: undefined }));
   };
 
   return (
-    <ConfirmDialogContext.Provider value={{ confirm }}>
+    <ConfirmDialogContext.Provider value={{ confirm, prompt }}>
       {children}
       {dialogState.isOpen && (
         <CustomAlertModal
@@ -97,6 +169,10 @@ export const ConfirmDialogProvider: React.FC<{ children: ReactNode }> = ({ child
           type={dialogState.type}
           confirmText={dialogState.confirmText}
           cancelText={dialogState.cancelText}
+          showInput={dialogState.showInput}
+          inputValue={promptValue}
+          onInputChange={setPromptValue}
+          inputPlaceholder={dialogState.inputPlaceholder}
           onConfirm={handleConfirm}
         />
       )}

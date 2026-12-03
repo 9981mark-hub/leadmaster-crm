@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { Case, MemoItem, ReminderItem, Partner } from '../../types';
 import { calculatePartnerIncentive } from '../../utils';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface ParalegalDecisionModalProps {
     c: Case;
@@ -573,7 +574,7 @@ export const ParalegalDecisionModal: React.FC<ParalegalDecisionModalProps> = ({
                                     <label className="text-xs font-bold text-slate-700 dark:text-gray-300 mb-1 flex items-center">
                                         <Building2 size={13} className="mr-1 text-emerald-600" /> 수임 체결 법률사무소 / 법무법인
                                     </label>
-                                    <select
+                                    <LeadSelect
                                         value={selectedPartnerId}
                                         onChange={(e) => setSelectedPartnerId(e.target.value)}
                                         className="w-full text-xs font-bold px-3 py-2 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-gray-700 text-slate-800 dark:text-gray-100 outline-none"
@@ -584,7 +585,7 @@ export const ParalegalDecisionModal: React.FC<ParalegalDecisionModalProps> = ({
                                             </option>
                                         ))}
                                         {partners.length === 0 && <option value="">거래처 없음</option>}
-                                    </select>
+                                    </LeadSelect>
                                 </div>
 
                                 <div className="flex flex-col justify-center bg-emerald-50/80 dark:bg-emerald-950/40 p-2.5 rounded-lg border border-emerald-200 dark:border-emerald-800">
@@ -607,7 +608,7 @@ export const ParalegalDecisionModal: React.FC<ParalegalDecisionModalProps> = ({
                                     <label className="text-xs font-semibold text-slate-600 dark:text-gray-400 mb-1 block">
                                         사건 종류
                                     </label>
-                                    <select
+                                    <LeadSelect
                                         value={contractType}
                                         onChange={(e) => setContractType(e.target.value)}
                                         className="w-full text-xs font-bold px-3 py-2 rounded-lg border border-emerald-200 dark:border-emerald-700 bg-white dark:bg-gray-800 text-slate-800 dark:text-gray-100"
@@ -616,7 +617,7 @@ export const ParalegalDecisionModal: React.FC<ParalegalDecisionModalProps> = ({
                                         <option value="파산">개인파산</option>
                                         <option value="신용회복">신용회복</option>
                                         <option value="새출발기금">새출발기금</option>
-                                    </select>
+                                    </LeadSelect>
                                 </div>
 
                                 <div>

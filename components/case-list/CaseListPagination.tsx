@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface CaseListPaginationProps {
     currentPage: number;
@@ -56,10 +57,10 @@ export const CaseListPagination: React.FC<CaseListPaginationProps> = ({
             {onPageSizeChange && pageSize && (
                 <label className="flex items-center gap-1.5 text-xs text-[#676879] dark:text-muted-foreground">
                     한 쪽에
-                    <select value={pageSize} onChange={e => onPageSizeChange(Number(e.target.value))}
+                    <LeadSelect value={pageSize} onChange={e => onPageSizeChange(Number(e.target.value))}
                         className="h-8 px-2 rounded-[4px] border border-[#d0d4e4] dark:border-border bg-white dark:bg-card text-[#323338] dark:text-foreground shadow-2xs cursor-pointer">
                         {PAGE_SIZES.map(s => <option key={s} value={s}>{s}건</option>)}
-                    </select>
+                    </LeadSelect>
                 </label>
             )}
         </div>

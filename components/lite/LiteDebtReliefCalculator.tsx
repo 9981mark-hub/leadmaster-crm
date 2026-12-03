@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Calculator, Copy, Check, ChevronDown, ChevronUp, Sparkles, TrendingDown, DollarSign, ShieldCheck } from 'lucide-react';
 import { Case } from '../../types';
+import { LeadSelect } from '../common/LeadSelect';
 
 // 2026년 보건복지부 고시 기준 가구원 수별 법원 최저생계비 (기준 중위소득의 60%, 단위: 만 원 반올림)
 const MIN_LIVING_COST_2026: Record<number, number> = {
@@ -135,7 +136,7 @@ export const LiteDebtReliefCalculator: React.FC<Props> = ({ c, onSaveResultToMem
               <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">
                 부양가족 수 (명)
               </label>
-              <select
+              <LeadSelect
                 value={household}
                 onChange={(e) => setHousehold(Number(e.target.value))}
                 className="w-full text-xs font-bold px-2 py-1.5 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
@@ -143,7 +144,7 @@ export const LiteDebtReliefCalculator: React.FC<Props> = ({ c, onSaveResultToMem
                 {[1, 2, 3, 4, 5, 6].map(n => (
                   <option key={n} value={n}>{n}인 가구 ({MIN_LIVING_COST_2026[n]}만)</option>
                 ))}
-              </select>
+              </LeadSelect>
             </div>
 
             <div>

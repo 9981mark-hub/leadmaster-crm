@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, DollarSign, Calendar, Tag, CreditCard, FileText } from 'lucide-react';
 import { ExpenseItem } from '../../types';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface ExpenseAddModalProps {
   isOpen: boolean;
@@ -114,7 +115,7 @@ export const ExpenseAddModal: React.FC<ExpenseAddModalProps> = ({
             <label className="block text-xs font-semibold text-foreground mb-1.5">
               광고 매체 (채널)
             </label>
-            <select
+            <LeadSelect
               value={channel}
               onChange={e => setChannel(e.target.value)}
               className="w-full px-3 py-2 rounded-xl border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary font-medium transition-colors"
@@ -122,7 +123,7 @@ export const ExpenseAddModal: React.FC<ExpenseAddModalProps> = ({
               {AD_CHANNELS.map(ch => (
                 <option key={ch} value={ch} className="bg-card text-foreground">{ch}</option>
               ))}
-            </select>
+            </LeadSelect>
           </div>
 
           {/* 지출 금액 (만원) */}

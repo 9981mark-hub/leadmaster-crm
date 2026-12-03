@@ -14,6 +14,7 @@ import {
   normalizePolicy,
   saveSettlementPolicy
 } from '../../services/settlementMasterService';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface SettlementPolicyModalProps {
   isOpen: boolean;
@@ -333,7 +334,7 @@ export const SettlementPolicyModal: React.FC<SettlementPolicyModalProps> = ({
                     className="accent-primary"
                   />
                 </div>
-                <select
+                <LeadSelect
                   disabled={policy.agentPayoutCycle !== 'monthly_fixed'}
                   value={policy.agentPayoutDay}
                   onChange={e => setPolicy(p => ({ ...p, agentPayoutDay: parseInt(e.target.value, 10) }))}
@@ -344,7 +345,7 @@ export const SettlementPolicyModal: React.FC<SettlementPolicyModalProps> = ({
                   <option value={20}>매월 20일</option>
                   <option value={25}>매월 25일</option>
                   <option value={31}>매월 말일</option>
-                </select>
+                </LeadSelect>
               </label>
 
               {/* 주급 정기 지급 */}
@@ -368,7 +369,7 @@ export const SettlementPolicyModal: React.FC<SettlementPolicyModalProps> = ({
                     className="accent-primary"
                   />
                 </div>
-                <select
+                <LeadSelect
                   disabled={policy.agentPayoutCycle !== 'weekly_fixed'}
                   value={policy.agentPayoutDay}
                   onChange={e => setPolicy(p => ({ ...p, agentPayoutDay: parseInt(e.target.value, 10) }))}
@@ -377,7 +378,7 @@ export const SettlementPolicyModal: React.FC<SettlementPolicyModalProps> = ({
                   <option value={5}>매주 금요일 (추천)</option>
                   <option value={1}>매주 월요일</option>
                   <option value={3}>매주 수요일</option>
-                </select>
+                </LeadSelect>
               </label>
 
               {/* 입금 확인 후 지급 */}
@@ -401,7 +402,7 @@ export const SettlementPolicyModal: React.FC<SettlementPolicyModalProps> = ({
                     className="accent-primary"
                   />
                 </div>
-                <select
+                <LeadSelect
                   disabled={policy.agentPayoutCycle !== 'after_partner_deposit'}
                   value={policy.payoutDelayDays}
                   onChange={e => setPolicy(p => ({ ...p, payoutDelayDays: parseInt(e.target.value, 10) }))}
@@ -410,7 +411,7 @@ export const SettlementPolicyModal: React.FC<SettlementPolicyModalProps> = ({
                   <option value={1}>입금 확인 익일</option>
                   <option value={3}>입금 확인 3일 이내</option>
                   <option value={7}>입금 확인 7일 이내</option>
-                </select>
+                </LeadSelect>
               </label>
             </div>
           </div>

@@ -55,6 +55,7 @@ import {
   OWNER_FULL_PERMISSIONS,
 } from '../services/team';
 import { PlatformOrg, fetchOrganizations } from '../services/platform';
+import { LeadSelect } from '../components/common/LeadSelect';
 
 export const NoticePage: React.FC = () => {
   const { isAdmin, isPlatformAdmin, org, user } = useAuth();
@@ -856,7 +857,7 @@ export const NoticePage: React.FC = () => {
             {/* Dropdown Filters for Managers */}
             <div className="flex items-center gap-2 flex-wrap">
               {canViewAll && (
-                <select
+                <LeadSelect
                   value={teamDirectiveFilter}
                   onChange={e => setTeamDirectiveFilter(e.target.value)}
                   className="px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200 font-bold"
@@ -865,7 +866,7 @@ export const NoticePage: React.FC = () => {
                   {availableTeams.map(t => (
                     <option key={t} value={t}>{t}</option>
                   ))}
-                </select>
+                </LeadSelect>
               )}
 
               {isTeamScope && (
@@ -875,7 +876,7 @@ export const NoticePage: React.FC = () => {
               )}
 
               {!isAgent && (
-                <select
+                <LeadSelect
                   value={memberDirectiveFilter}
                   onChange={e => setMemberDirectiveFilter(e.target.value)}
                   className="px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200 font-medium"
@@ -886,7 +887,7 @@ export const NoticePage: React.FC = () => {
                       {m.displayName || m.email} ({m.teamName || '1팀'})
                     </option>
                   ))}
-                </select>
+                </LeadSelect>
               )}
 
               {isAgent && (
@@ -1127,7 +1128,7 @@ export const NoticePage: React.FC = () => {
                             >
                               전체 고객사 일괄 송출
                             </button>
-                            <select
+                            <LeadSelect
                               value=""
                               onChange={e => {
                                 const selectedId = e.target.value;
@@ -1142,7 +1143,7 @@ export const NoticePage: React.FC = () => {
                               {orgsList.map(o => (
                                 <option key={o.id} value={o.id}>{o.name} ({o.ownerEmail})</option>
                               ))}
-                            </select>
+                            </LeadSelect>
                           </div>
                           {noticeForm.target_org_ids.length > 0 && (
                             <div className="flex flex-wrap gap-1 mt-1.5">
@@ -1193,7 +1194,7 @@ export const NoticePage: React.FC = () => {
                       <span>{myTeam} 소속 팀원 전용 공지로 등록됩니다.</span>
                     </div>
                   ) : (
-                    <select
+                    <LeadSelect
                       value={noticeForm.target_team_name}
                       onChange={e => setNoticeForm(f => ({ ...f, target_team_name: e.target.value }))}
                       className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-xs font-semibold outline-none focus:ring-1 focus:ring-primary"
@@ -1202,7 +1203,7 @@ export const NoticePage: React.FC = () => {
                       {availableTeams.map(t => (
                         <option key={t} value={t}>👥 {t} 전용 공지</option>
                       ))}
-                    </select>
+                    </LeadSelect>
                   )}
                 </div>
               )}
@@ -1350,7 +1351,7 @@ export const NoticePage: React.FC = () => {
                 <label className="block text-xs font-semibold text-foreground mb-1">
                   담당 상담원 지정 {isTeamScope && <span className="text-primary font-bold">({myTeam} 팀원 한정)</span>}
                 </label>
-                <select
+                <LeadSelect
                   value={directiveForm.assigned_to}
                   onChange={e => setDirectiveForm(f => ({ ...f, assigned_to: e.target.value }))}
                   className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-xs font-medium focus:ring-1 focus:ring-primary outline-none"
@@ -1361,7 +1362,7 @@ export const NoticePage: React.FC = () => {
                       {m.displayName} ({m.email}) - {m.teamName || '1팀'}
                     </option>
                   ))}
-                </select>
+                </LeadSelect>
                 {isTeamScope && (
                   <p className="text-xs text-muted-foreground mt-1">
                     중간 관리자(팀장)는 본인 소속 팀원에게만 업무 지시를 내릴 수 있습니다.

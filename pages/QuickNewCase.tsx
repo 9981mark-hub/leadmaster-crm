@@ -8,6 +8,7 @@ import { CASE_TYPES, formatPhone } from '../constants';
 import { checkIsDuplicate } from '../utils';
 import { useToast } from '../contexts/ToastContext';
 import { Case, MemoItem } from '../types';
+import { LeadSelect } from '../components/common/LeadSelect';
 
 const LAST_KEY = 'lm_quicknew_last'; // 마지막에 고른 거래처·유입경로·유형
 
@@ -138,17 +139,17 @@ export default function QuickNewCase() {
         <div className="grid md:grid-cols-2 gap-4">
           <div>
             <label className={label} htmlFor="qn-partner">받는 사무실</label>
-            <select id="qn-partner" value={partnerId} onChange={e => setPartnerId(e.target.value)} className={field}>
+            <LeadSelect id="qn-partner" value={partnerId} onChange={e => setPartnerId(e.target.value)} className={field}>
               <option value="">미정</option>
               {partners.map(p => <option key={p.partnerId} value={p.partnerId}>{p.name}</option>)}
-            </select>
+            </LeadSelect>
           </div>
           <div>
             <label className={label} htmlFor="qn-inbound">유입 경로</label>
-            <select id="qn-inbound" value={inboundPath} onChange={e => setInboundPath(e.target.value)} className={field}>
+            <LeadSelect id="qn-inbound" value={inboundPath} onChange={e => setInboundPath(e.target.value)} className={field}>
               <option value="">선택</option>
               {inboundPaths.map(p => <option key={p} value={p}>{p}</option>)}
-            </select>
+            </LeadSelect>
           </div>
         </div>
 

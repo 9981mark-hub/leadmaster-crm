@@ -13,6 +13,7 @@ import { saveAgentPayrollProfile, AgentPayrollProfile } from '../../services/hr'
 import { AgentPayrollModal } from '../hr/AgentPayrollModal';
 import { useToast } from '../../contexts/ToastContext';
 import { getStandardRoleInfo } from '../../services/org';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface MemberHrModalProps {
   isOpen: boolean;
@@ -282,7 +283,7 @@ export const MemberHrModal: React.FC<MemberHrModalProps> = ({
                       <label className="block text-xs font-mono font-medium text-foreground mb-1.5">
                         성별
                       </label>
-                      <select
+                      <LeadSelect
                         value={formData.gender || ''}
                         disabled={!canEdit}
                         onChange={(e) => setFormData({ ...formData, gender: e.target.value as any })}
@@ -292,7 +293,7 @@ export const MemberHrModal: React.FC<MemberHrModalProps> = ({
                         <option value="M">남성 (Male)</option>
                         <option value="F">여성 (Female)</option>
                         <option value="other">기타</option>
-                      </select>
+                      </LeadSelect>
                     </div>
                   </div>
 
@@ -346,7 +347,7 @@ export const MemberHrModal: React.FC<MemberHrModalProps> = ({
                       <label className="block text-xs font-mono font-medium text-foreground mb-1.5">
                         고용 형태
                       </label>
-                      <select
+                      <LeadSelect
                         value={formData.employmentType || 'regular'}
                         disabled={!canEdit}
                         onChange={(e) => setFormData({ ...formData, employmentType: e.target.value as any })}
@@ -356,7 +357,7 @@ export const MemberHrModal: React.FC<MemberHrModalProps> = ({
                         <option value="freelancer">위임직 / 프리랜서 (3.3% 원천징수)</option>
                         <option value="contract">계약직 (기간제)</option>
                         <option value="intern">수습 / 인턴</option>
-                      </select>
+                      </LeadSelect>
                     </div>
 
                     <div>
@@ -448,7 +449,7 @@ export const MemberHrModal: React.FC<MemberHrModalProps> = ({
                         <label className="block text-2xs font-mono font-medium text-muted-foreground mb-1">
                           은행명
                         </label>
-                        <select
+                        <LeadSelect
                           value={formData.bankName || ''}
                           disabled={!canEdit}
                           onChange={(e) => setFormData({ ...formData, bankName: e.target.value })}
@@ -460,7 +461,7 @@ export const MemberHrModal: React.FC<MemberHrModalProps> = ({
                               {b}
                             </option>
                           ))}
-                        </select>
+                        </LeadSelect>
                       </div>
 
                       <div className="sm:col-span-2">
@@ -689,7 +690,7 @@ export const MemberHrModal: React.FC<MemberHrModalProps> = ({
                         />
                       </div>
                       <div>
-                        <select
+                        <LeadSelect
                           value={formData.emergencyContactRelation || ''}
                           disabled={!canEdit}
                           onChange={(e) => setFormData({ ...formData, emergencyContactRelation: e.target.value })}
@@ -703,7 +704,7 @@ export const MemberHrModal: React.FC<MemberHrModalProps> = ({
                           <option value="친척">친척</option>
                           <option value="지인">지인 / 동료</option>
                           <option value="기타">기타</option>
-                        </select>
+                        </LeadSelect>
                       </div>
                       <div>
                         <input

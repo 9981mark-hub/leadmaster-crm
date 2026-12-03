@@ -372,7 +372,11 @@ export const reportOrgStoreError = (message: string) => {
   lastErrorAt = now;
   console.error('[OrgStore]', message);
   if (typeof window !== 'undefined') {
-    try { window.alert(message); } catch { /* ignore */ }
+    try {
+      window.dispatchEvent(new CustomEvent('lm:system-alert', {
+        detail: { title: '저장 오류 안내', message, type: 'error' }
+      }));
+    } catch { /* ignore */ }
   }
 };
 

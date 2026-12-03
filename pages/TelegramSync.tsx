@@ -41,6 +41,7 @@ import { format, parseISO, startOfDay, endOfDay, startOfMonth, endOfMonth, isTod
 import { ko } from 'date-fns/locale';
 import { supabase } from '../services/supabase';
 import { DEFAULT_STATUS_LIST } from '../constants';
+import { LeadSelect } from '../components/common/LeadSelect';
 
 const TelegramLockedView: React.FC = () => (
     <div className="bg-card rounded-2xl p-10 text-center border border-border shadow-xs max-w-lg mx-auto my-12 animate-scale-in">
@@ -1216,7 +1217,7 @@ export default function TelegramSync() {
                         {!isAgent && (
                             <div className="flex items-center gap-1.5 bg-muted/40 p-1 rounded-lg border border-border text-xs">
                                 <Building2 size={14} strokeWidth={1.75} className="text-muted-foreground ml-1.5" />
-                                <select
+                                <LeadSelect
                                     value={selectedPartnerId}
                                     onChange={(e) => setSelectedPartnerId(e.target.value)}
                                     className="bg-transparent border-none text-xs font-semibold text-foreground outline-none pr-3"
@@ -1225,7 +1226,7 @@ export default function TelegramSync() {
                                     {partners.map(p => (
                                         <option key={p.partnerId} value={p.partnerId}>{p.name}</option>
                                     ))}
-                                </select>
+                                </LeadSelect>
                             </div>
                         )}
 
@@ -1233,7 +1234,7 @@ export default function TelegramSync() {
                         {canViewAll ? (
                             <div className="flex items-center gap-1.5 bg-muted/40 p-1 rounded-lg border border-border text-xs">
                                 <Users size={14} strokeWidth={1.75} className="text-primary ml-1.5" />
-                                <select
+                                <LeadSelect
                                     value={selectedTeamFilter}
                                     onChange={(e) => {
                                         setSelectedTeamFilter(e.target.value);
@@ -1245,7 +1246,7 @@ export default function TelegramSync() {
                                     {allTeams.map(tName => (
                                         <option key={tName} value={tName}>{tName}</option>
                                     ))}
-                                </select>
+                                </LeadSelect>
                             </div>
                         ) : isTeamScope ? (
                             <div className="flex items-center gap-1.5 bg-muted px-3 py-1.5 rounded-lg border border-border text-xs text-foreground font-semibold">
@@ -1263,7 +1264,7 @@ export default function TelegramSync() {
                         {!isAgent && (
                             <div className="flex items-center gap-1.5 bg-muted/40 p-1 rounded-lg border border-border text-xs">
                                 <User size={14} strokeWidth={1.75} className="text-muted-foreground ml-1.5" />
-                                <select
+                                <LeadSelect
                                     value={selectedAgentId}
                                     onChange={(e) => setSelectedAgentId(e.target.value)}
                                     className="bg-transparent border-none text-xs font-semibold text-foreground outline-none pr-3"
@@ -1274,7 +1275,7 @@ export default function TelegramSync() {
                                     {(isTeamScope ? myTeamMembers : (selectedTeamFilter !== 'all' ? teamMembers.filter(m => (m.teamName || '1팀') === selectedTeamFilter) : teamMembers)).map(t => (
                                         <option key={t.userId} value={t.userId}>{t.displayName || t.email}</option>
                                     ))}
-                                </select>
+                                </LeadSelect>
                             </div>
                         )}
 

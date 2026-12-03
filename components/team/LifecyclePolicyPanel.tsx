@@ -12,6 +12,7 @@ import {
   fetchLifecyclePolicy, saveLifecyclePolicy, fetchLifecycleStats,
   archiveCases, restoreArchivedCases, runAutoLifecycleCleanup
 } from '../../services/leadLifecycle';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface LifecyclePolicyPanelProps {
   cases: Case[];
@@ -255,7 +256,7 @@ export default function LifecyclePolicyPanel({ cases, onChanged }: LifecyclePoli
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <select
+              <LeadSelect
                 value={policy.contractGraceDays}
                 onChange={e => setPolicy(p => ({ ...p, contractGraceDays: Number(e.target.value) }))}
                 disabled={!policy.autoArchiveContract}
@@ -266,7 +267,7 @@ export default function LifecyclePolicyPanel({ cases, onChanged }: LifecyclePoli
                 <option value={7}>7일 후 (권장)</option>
                 <option value={14}>14일 후</option>
                 <option value={30}>30일 후</option>
-              </select>
+              </LeadSelect>
               <input
                 type="checkbox"
                 checked={policy.autoArchiveContract}
@@ -290,7 +291,7 @@ export default function LifecyclePolicyPanel({ cases, onChanged }: LifecyclePoli
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <select
+              <LeadSelect
                 value={policy.staleDays}
                 onChange={e => setPolicy(p => ({ ...p, staleDays: Number(e.target.value) }))}
                 disabled={!policy.autoArchiveStale}
@@ -300,7 +301,7 @@ export default function LifecyclePolicyPanel({ cases, onChanged }: LifecyclePoli
                 <option value={45}>45일 경과 (권장)</option>
                 <option value={60}>60일 경과</option>
                 <option value={90}>90일 경과</option>
-              </select>
+              </LeadSelect>
               <input
                 type="checkbox"
                 checked={policy.autoArchiveStale}
@@ -352,7 +353,7 @@ export default function LifecyclePolicyPanel({ cases, onChanged }: LifecyclePoli
         <div className="flex flex-wrap items-center gap-3 text-xs">
           <div className="flex items-center gap-1.5">
             <span className="text-gray-500">방치 기간:</span>
-            <select
+            <LeadSelect
               value={filterStaleDays}
               onChange={e => setFilterStaleDays(Number(e.target.value))}
               className="px-2.5 py-1.5 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-800 dark:text-gray-200 font-medium"
@@ -361,12 +362,12 @@ export default function LifecyclePolicyPanel({ cases, onChanged }: LifecyclePoli
               <option value={60}>최근 60일 이상 미활동</option>
               <option value={90}>최근 90일 이상 미활동</option>
               <option value={180}>최근 6개월 이상 미활동</option>
-            </select>
+            </LeadSelect>
           </div>
 
           <div className="flex items-center gap-1.5">
             <span className="text-gray-500">대상 상태:</span>
-            <select
+            <LeadSelect
               value={filterStatus}
               onChange={e => setFilterStatus(e.target.value)}
               className="px-2.5 py-1.5 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-800 dark:text-gray-200"
@@ -376,7 +377,7 @@ export default function LifecyclePolicyPanel({ cases, onChanged }: LifecyclePoli
               <option value="고객취소">고객취소</option>
               <option value="부재">부재</option>
               <option value="계약 완료">계약 완료</option>
-            </select>
+            </LeadSelect>
           </div>
 
           <div className="ml-auto flex items-center gap-2">

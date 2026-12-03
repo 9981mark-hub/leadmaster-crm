@@ -14,6 +14,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { canViewInboundPath, canViewRealPartnerName, getPartnerDisplayName } from '../../services/org';
 import { useVisibilityPolicy } from '../../services/visibilityPolicy';
 import { TranscriptChatView, parseTranscriptTextToLines } from '../common/TranscriptChatView';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface CaseDetailDrawerProps {
   c: Case | null;
@@ -174,7 +175,7 @@ export const CaseDetailDrawer: React.FC<CaseDetailDrawerProps> = ({
 
                 {/* 상태 변경 셀렉터 */}
                 <div className="shrink-0">
-                  <select
+                  <LeadSelect
                     value={c.status}
                     onChange={(e) => onStatusChange(c.caseId, e.target.value, c.status)}
                     className="text-xs font-bold rounded-[4px] border border-[#d0d4e4] dark:border-gray-600 bg-white dark:bg-gray-800 text-[#323338] dark:text-gray-200 py-1.5 px-2.5 shadow-2xs focus:ring-2 focus:ring-[#0073ea] outline-none cursor-pointer"
@@ -182,7 +183,7 @@ export const CaseDetailDrawer: React.FC<CaseDetailDrawerProps> = ({
                     {statuses.map(st => (
                       <option key={st} value={st}>{st}</option>
                     ))}
-                  </select>
+                  </LeadSelect>
                 </div>
               </div>
 

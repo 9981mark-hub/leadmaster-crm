@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { RefreshCw, Send } from 'lucide-react';
 import { KnownTelegramChat, fetchKnownTelegramChats, sendTelegramTestMessage } from '../services/telegramDelivery';
+import { LeadSelect } from './common/LeadSelect';
 
 interface Props {
     value: string;
@@ -43,7 +44,7 @@ export const TelegramChatPicker: React.FC<Props> = ({ value, onChange }) => {
     return (
         <div className="space-y-2">
             <div className="flex gap-2">
-                <select
+                <LeadSelect
                     className="flex-1 p-2 border rounded focus:ring-2 focus:ring-blue-200 outline-none text-sm"
                     value={current ? value : ''}
                     onChange={e => { if (e.target.value) onChange(e.target.value); }}
@@ -54,7 +55,7 @@ export const TelegramChatPicker: React.FC<Props> = ({ value, onChange }) => {
                             {(ch.title || '(이름 없음)')} · {ch.chatId}{statusLabel(ch.botStatus)}{ch.migratedTo ? ' · 슈퍼그룹으로 바뀜' : ''}
                         </option>
                     ))}
-                </select>
+                </LeadSelect>
                 <button type="button" onClick={load} className="px-2 border rounded text-gray-500 hover:bg-gray-50" title="방 목록 새로고침">
                     <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
                 </button>

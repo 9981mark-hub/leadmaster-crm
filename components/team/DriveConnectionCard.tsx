@@ -17,7 +17,7 @@ const fmt = (iso?: string | null) => {
 /** 팀 관리 → 녹음 설정 안: 회사 구글 드라이브 연결 (녹음 장기 보관) */
 export default function DriveConnectionCard() {
   const { showToast } = useToast();
-  const { confirm } = useConfirmDialog();
+  const { confirm, prompt } = useConfirmDialog();
   const [st, setSt] = useState<DriveStatus | null | undefined>(undefined); // undefined = 불러오는 중, null = 서버 준비 전
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -52,7 +52,13 @@ export default function DriveConnectionCard() {
     showToast(`기존 파일 ${docs.length}개를 리드마스터에서 열 수 있게 허용했습니다. 연결 시험으로 확인하세요.`, 'success');
   });
   const newFolder = () => run('create', async () => {
-    const name = window.prompt('드라이브에 만들 폴더 이름', '리드마스터 통화녹음');
+    const name = await prompt({
+      title: '구글 드라이브 새 폴더 만들기',
+      message: '드라이브에 새로 만들 보관 폴더 이름을 입력하세요.',
+      defaultValue: '리드마스터 통화녹음',
+      placeholder: '폴더 이름 입력',
+      confirmText: '폴더 생성',
+    });
     if (name === null) return;
     const r = await createDriveFolder(name);
     showToast(`드라이브에 "${r.folder.name}" 폴더를 만들어 보관 폴더로 정했습니다.`, 'success');

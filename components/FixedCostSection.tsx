@@ -5,6 +5,7 @@ import { useOrgStore, mutateOrgStore } from '../services/orgStore';
 import { FIXED_COSTS_SPEC, FixedCost } from '../services/orgData';
 import { useToast } from '../contexts/ToastContext';
 import { useConfirmDialog } from '../contexts/ConfirmDialogContext';
+import { LeadSelect } from './common/LeadSelect';
 
 interface FixedCostSectionProps {
     year: number;
@@ -74,8 +75,14 @@ const FixedCostSection: React.FC<FixedCostSectionProps> = ({ year, month, onExpe
     };
 
     // 고정비 삭제
-    const handleDelete = (id: string) => {
-        if (confirm('이 고정비를 삭제하시겠습니까?')) {
+    const handleDelete = async (id: string) => {
+        const ok = await confirmDialog({
+            title: '고정비 삭제',
+            message: '이 고정비를 삭제하시겠습니까?',
+            type: 'warning',
+            confirmText: '삭제',
+        });
+        if (ok) {
             saveFixedCosts(list => list.filter(c => c.id !== id));
         }
     };
@@ -249,7 +256,7 @@ const FixedCostSection: React.FC<FixedCostSectionProps> = ({ year, month, onExpe
                             </div>
                             <div>
                                 <label className="block text-2xs font-semibold text-muted-foreground mb-1">카테고리</label>
-                                <select
+                                <LeadSelect
                                     value={formData.category}
                                     onChange={e => setFormData(prev => ({ ...prev, category: e.target.value as ExpenseCategory }))}
                                     className="w-full bg-muted/40 border border-border rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
@@ -257,11 +264,11 @@ const FixedCostSection: React.FC<FixedCostSectionProps> = ({ year, month, onExpe
                                     {EXPENSE_CATEGORIES.map(cat => (
                                         <option key={cat} value={cat} className="bg-popover text-popover-foreground">{cat}</option>
                                     ))}
-                                </select>
+                                </LeadSelect>
                             </div>
                             <div>
                                 <label className="block text-2xs font-semibold text-muted-foreground mb-1">매월 결제일</label>
-                                <select
+                                <LeadSelect
                                     value={formData.dueDay}
                                     onChange={e => setFormData(prev => ({ ...prev, dueDay: parseInt(e.target.value) }))}
                                     className="w-full bg-muted/40 border border-border rounded-lg px-3 py-1.5 text-xs text-foreground font-mono focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
@@ -269,7 +276,7 @@ const FixedCostSection: React.FC<FixedCostSectionProps> = ({ year, month, onExpe
                                     {Array.from({ length: 31 }, (_, i) => i + 1).map(day => (
                                         <option key={day} value={day} className="bg-popover text-popover-foreground">{day}일</option>
                                     ))}
-                                </select>
+                                </LeadSelect>
                             </div>
                             <div>
                                 <label className="block text-2xs font-semibold text-muted-foreground mb-1">메모</label>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useToast } from '../contexts/ToastContext';
+import { useConfirmDialog } from '../contexts/ConfirmDialogContext';
 import { fetchTaxInvoices, createTaxInvoice, deleteTaxInvoice, getTaxInvoiceStats, bulkCreateTaxInvoices, parseHometaxExcel } from '../services/api';
 import { TaxInvoice, TaxInvoiceType } from '../types';
 import * as XLSX from 'xlsx';
@@ -11,6 +12,7 @@ interface TaxInvoiceSectionProps {
 
 const TaxInvoiceSection: React.FC<TaxInvoiceSectionProps> = ({ year, onDataChanged }) => {
     const { showToast } = useToast();
+    const { confirm } = useConfirmDialog();
     const [invoices, setInvoices] = useState<TaxInvoice[]>([]);
     const [stats, setStats] = useState({
         salesCount: 0,
@@ -92,7 +94,13 @@ const TaxInvoiceSection: React.FC<TaxInvoiceSectionProps> = ({ year, onDataChang
 
     // 세금계산서 삭제
     const handleDelete = async (id: string, companyName: string) => {
-        if (confirm(`"${companyName}" 세금계산서를 삭제하시겠습니까?`)) {
+        const ok = await confirm({
+            title: '세금계산서 삭제',
+            message: `"${companyName}" 세금계산서를 삭제하시겠습니까?`,
+            type: 'warning',
+            confirmText: '삭제',
+        });
+        if (ok) {
             await deleteTaxInvoice(id);
             await loadData();
             onDataChanged?.();

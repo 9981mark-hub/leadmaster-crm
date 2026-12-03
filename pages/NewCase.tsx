@@ -8,6 +8,7 @@ import { JOB_TYPES, HOUSING_TYPES, HOUSING_DETAILS, ASSET_TYPES, ASSET_OWNERS, R
 import { normalizeBirthYear, checkIsDuplicate } from '../utils';
 import { AssetItem, Partner, CreditLoanItem, Case } from '../types';
 import { useToast } from '../contexts/ToastContext';
+import { LeadSelect } from '../components/common/LeadSelect';
 
 const Input = ({ label, value, onChange, onBlur, type = "text", placeholder = "", suffix = "", readOnly = false, isPhone = false, isCurrency = false }: any) => {
   let displayValue = value;
@@ -446,13 +447,13 @@ export default function NewCase() {
       <div className="mb-5">
         <label className="block text-[13px] font-bold text-gray-700 dark:text-gray-300 mb-1.5">거래처 (법률사무소)</label>
         <div className="relative">
-          <select
+          <LeadSelect
             className="w-full px-3.5 py-3 pl-10 bg-indigo-50/50 dark:bg-indigo-900/20 border border-transparent rounded-xl focus:bg-white dark:focus:bg-gray-800 focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-400 focus:outline-none transition-all text-indigo-900 dark:text-indigo-300 font-bold text-sm shadow-sm"
             value={formData.partnerId}
             onChange={e => handleChange('partnerId', e.target.value)}
           >
             {partners.map(p => <option key={p.partnerId} value={p.partnerId}>{p.name}</option>)}
-          </select>
+          </LeadSelect>
           <Building className="absolute left-3.5 top-3 text-indigo-500" size={18} />
         </div>
       </div>
@@ -461,14 +462,14 @@ export default function NewCase() {
 
       <div className="mb-5">
         <label className="block text-[13px] font-bold text-gray-700 dark:text-gray-300 mb-1.5">유입 경로</label>
-        <select
+        <LeadSelect
           className="w-full px-3.5 py-3 bg-gray-50 dark:bg-gray-800/50 border border-transparent rounded-xl focus:bg-white dark:focus:bg-gray-800 focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-400 focus:outline-none transition-all text-sm shadow-sm text-gray-900 dark:text-gray-100"
           value={formData.inboundPath}
           onChange={e => handleChange('inboundPath', e.target.value)}
         >
           <option value="">선택하세요</option>
           {inboundPaths.map(p => <option key={p} value={p}>{p}</option>)}
-        </select>
+        </LeadSelect>
       </div>
 
       <div className="my-6 border-t border-gray-100 dark:border-gray-800" />
@@ -633,12 +634,12 @@ export default function NewCase() {
             ))}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
-            <select className="p-3 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-indigo-500/40 outline-none transition-all dark:bg-gray-800 dark:border-gray-600 dark:text-gray-200" value={newAsset.owner} onChange={e => setNewAsset({ ...newAsset, owner: e.target.value as any })}>
+            <LeadSelect className="p-3 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-indigo-500/40 outline-none transition-all dark:bg-gray-800 dark:border-gray-600 dark:text-gray-200" value={newAsset.owner} onChange={e => setNewAsset({ ...newAsset, owner: e.target.value as any })}>
               {ASSET_OWNERS.map(o => <option key={o} value={o}>{o}</option>)}
-            </select>
-            <select className="p-3 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-indigo-500/40 outline-none transition-all dark:bg-gray-800 dark:border-gray-600 dark:text-gray-200" value={newAsset.type} onChange={e => setNewAsset({ ...newAsset, type: e.target.value })}>
+            </LeadSelect>
+            <LeadSelect className="p-3 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-indigo-500/40 outline-none transition-all dark:bg-gray-800 dark:border-gray-600 dark:text-gray-200" value={newAsset.type} onChange={e => setNewAsset({ ...newAsset, type: e.target.value })}>
               {ASSET_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-            </select>
+            </LeadSelect>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 sm:gap-4">
             <Input label="시세" value={newAsset.amount} onChange={(v: any) => setNewAsset({ ...newAsset, amount: v })} type="number" suffix="만원" isCurrency={true} placeholder="시세" />
@@ -867,27 +868,27 @@ export default function NewCase() {
                   <div>
                     <label className="block text-xs font-bold text-gray-800 dark:text-gray-200 mb-1.5">거래처 (법률사무소)</label>
                     <div className="relative">
-                      <select
+                      <LeadSelect
                         className="w-full pl-8 pr-2.5 py-2 bg-blue-50/50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg text-sm font-bold text-blue-900 dark:text-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
                         value={formData.partnerId}
                         onChange={e => handleChange('partnerId', e.target.value)}
                       >
                         {partners.map(p => <option key={p.partnerId} value={p.partnerId}>{p.name}</option>)}
-                      </select>
+                      </LeadSelect>
                       <Building className="absolute left-2.5 top-2.5 text-blue-500" size={15} />
                     </div>
                   </div>
 
                   <div>
                     <label className="block text-xs font-bold text-gray-800 dark:text-gray-200 mb-1.5">유입 경로</label>
-                    <select
+                    <LeadSelect
                       className="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
                       value={formData.inboundPath}
                       onChange={e => handleChange('inboundPath', e.target.value)}
                     >
                       <option value="">선택하세요</option>
                       {inboundPaths.map(p => <option key={p} value={p}>{p}</option>)}
-                    </select>
+                    </LeadSelect>
                   </div>
                 </div>
 
@@ -1324,20 +1325,20 @@ export default function NewCase() {
                     {/* 자산 빠른 추가 폼 (컴팩트 압축) */}
                     <div className="p-3 bg-gray-50 dark:bg-gray-900/40 rounded-xl border border-gray-200 dark:border-gray-700 space-y-2">
                       <div className="grid grid-cols-2 gap-2">
-                        <select
+                        <LeadSelect
                           className="px-2.5 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-xs font-medium bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 outline-none"
                           value={newAsset.owner}
                           onChange={e => setNewAsset({ ...newAsset, owner: e.target.value as any })}
                         >
                           {ASSET_OWNERS.map(o => <option key={o} value={o}>{o}</option>)}
-                        </select>
-                        <select
+                        </LeadSelect>
+                        <LeadSelect
                           className="px-2.5 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-xs font-medium bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 outline-none"
                           value={newAsset.type}
                           onChange={e => setNewAsset({ ...newAsset, type: e.target.value })}
                         >
                           {ASSET_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                        </select>
+                        </LeadSelect>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">

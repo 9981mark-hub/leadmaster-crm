@@ -18,6 +18,7 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchCases } from '../../services/api';
 import { fetchTeamMembers, TeamMember } from '../../services/team';
 import { AgentCustomIncentiveModal } from './AgentCustomIncentiveModal';
+import { LeadSelect } from '../common/LeadSelect';
 
 const fmtSec = (sec: number) => {
   if (sec <= 0) return '0초';
@@ -792,14 +793,14 @@ export default function AgentPerformancePanel() {
                             <label className="block text-2xs font-mono font-semibold text-muted-foreground mb-1">
                               인센티브 지급 방식
                             </label>
-                            <select
+                            <LeadSelect
                               value={type.calcType}
                               onChange={e => handleUpdateTypeField(type.id, 'calcType', e.target.value as any)}
                               className="w-full text-xs p-2 border border-input rounded-lg bg-background text-foreground outline-none focus:ring-1 focus:ring-primary cursor-pointer shadow-2xs"
                             >
                               <option value="fixed">건당 고정 금액 지급 (원)</option>
                               <option value="percent">수임료 대비 일정 비율 지급 (%)</option>
-                            </select>
+                            </LeadSelect>
                           </div>
 
                           <div>
@@ -1154,7 +1155,7 @@ export default function AgentPerformancePanel() {
                           <label className="block text-xs font-semibold text-gray-500 mb-1">
                             산정 시작일
                           </label>
-                          <select
+                          <LeadSelect
                             value={draftSettings.payoutSchedule.monthlyStartDay}
                             onChange={e => setDraftSettings({
                               ...draftSettings,
@@ -1165,14 +1166,14 @@ export default function AgentPerformancePanel() {
                             {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
                               <option key={d} value={d}>매월 {d}일</option>
                             ))}
-                          </select>
+                          </LeadSelect>
                         </div>
 
                         <div>
                           <label className="block text-xs font-semibold text-gray-500 mb-1">
                             산정 종료일
                           </label>
-                          <select
+                          <LeadSelect
                             value={draftSettings.payoutSchedule.monthlyEndDay}
                             onChange={e => setDraftSettings({
                               ...draftSettings,
@@ -1184,7 +1185,7 @@ export default function AgentPerformancePanel() {
                             {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
                               <option key={d} value={d}>매월 {d}일</option>
                             ))}
-                          </select>
+                          </LeadSelect>
                         </div>
 
                         {/* 지급 시점 및 지급일 */}
@@ -1192,7 +1193,7 @@ export default function AgentPerformancePanel() {
                           <label className="block text-xs font-semibold text-gray-500 mb-1">
                             지급 시점
                           </label>
-                          <select
+                          <LeadSelect
                             value={draftSettings.payoutSchedule.monthlyPayoutOffset}
                             onChange={e => setDraftSettings({
                               ...draftSettings,
@@ -1203,14 +1204,14 @@ export default function AgentPerformancePanel() {
                             <option value={0}>당월 (이번 달)</option>
                             <option value={1}>익월 (다음 달)</option>
                             <option value={2}>익익월 (다다음 달)</option>
-                          </select>
+                          </LeadSelect>
                         </div>
 
                         <div>
                           <label className="block text-xs font-semibold text-gray-500 mb-1">
                             지급 일자
                           </label>
-                          <select
+                          <LeadSelect
                             value={draftSettings.payoutSchedule.monthlyPayoutDay}
                             onChange={e => setDraftSettings({
                               ...draftSettings,
@@ -1227,7 +1228,7 @@ export default function AgentPerformancePanel() {
                             {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
                               <option key={d} value={d}>{d}일</option>
                             ))}
-                          </select>
+                          </LeadSelect>
                         </div>
                       </div>
                     </div>
@@ -1245,7 +1246,7 @@ export default function AgentPerformancePanel() {
                           <label className="block text-xs font-semibold text-gray-500 mb-1">
                             산정 시작 요일
                           </label>
-                          <select
+                          <LeadSelect
                             value={draftSettings.payoutSchedule.weeklyStartDay}
                             onChange={e => setDraftSettings({
                               ...draftSettings,
@@ -1256,14 +1257,14 @@ export default function AgentPerformancePanel() {
                             {WEEKDAYS.map(w => (
                               <option key={w.val} value={w.val}>매주 {w.label}</option>
                             ))}
-                          </select>
+                          </LeadSelect>
                         </div>
 
                         <div>
                           <label className="block text-xs font-semibold text-gray-500 mb-1">
                             산정 종료 요일
                           </label>
-                          <select
+                          <LeadSelect
                             value={draftSettings.payoutSchedule.weeklyEndDay}
                             onChange={e => setDraftSettings({
                               ...draftSettings,
@@ -1274,14 +1275,14 @@ export default function AgentPerformancePanel() {
                             {WEEKDAYS.map(w => (
                               <option key={w.val} value={w.val}>매주 {w.label}</option>
                             ))}
-                          </select>
+                          </LeadSelect>
                         </div>
 
                         <div>
                           <label className="block text-xs font-semibold text-gray-500 mb-1">
                             지급 주차
                           </label>
-                          <select
+                          <LeadSelect
                             value={draftSettings.payoutSchedule.weeklyPayoutOffset}
                             onChange={e => setDraftSettings({
                               ...draftSettings,
@@ -1291,14 +1292,14 @@ export default function AgentPerformancePanel() {
                           >
                             <option value={0}>당주 (이번 주)</option>
                             <option value={1}>차주 (다음 주 - 권장)</option>
-                          </select>
+                          </LeadSelect>
                         </div>
 
                         <div>
                           <label className="block text-xs font-semibold text-gray-500 mb-1">
                             지급 요일
                           </label>
-                          <select
+                          <LeadSelect
                             value={draftSettings.payoutSchedule.weeklyPayoutDay}
                             onChange={e => setDraftSettings({
                               ...draftSettings,
@@ -1309,7 +1310,7 @@ export default function AgentPerformancePanel() {
                             {WEEKDAYS.map(w => (
                               <option key={w.val} value={w.val}>{w.label}</option>
                             ))}
-                          </select>
+                          </LeadSelect>
                         </div>
                       </div>
                     </div>

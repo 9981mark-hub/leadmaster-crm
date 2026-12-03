@@ -69,6 +69,7 @@ import { PartnerSettingsTab } from '../components/settings/tabs/PartnerSettingsT
 import { OperationsSettingsTab } from '../components/settings/tabs/OperationsSettingsTab';
 import { IntegrationsSettingsTab } from '../components/settings/tabs/IntegrationsSettingsTab';
 import { DataSecurityTab } from '../components/settings/tabs/DataSecurityTab';
+import { LeadSelect } from '../components/common/LeadSelect';
 
 type SettingsMainTab = 'partners' | 'operations' | 'integrations' | 'data_security';
 
@@ -1051,7 +1052,7 @@ export default function SettingsPage() {
                             <label className="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1">
                                 기존 사건들을 이관할 대상 경로:
                             </label>
-                            <select
+                            <LeadSelect
                                 className="w-full p-2.5 text-sm bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl outline-none"
                                 value={pathMigrationTarget}
                                 onChange={e => setPathMigrationTarget(e.target.value)}
@@ -1060,7 +1061,7 @@ export default function SettingsPage() {
                                 {inboundPaths.filter(p => p !== pathToDelete).map(p => (
                                     <option key={p} value={p}>{p}</option>
                                 ))}
-                            </select>
+                            </LeadSelect>
                         </div>
                         <div className="flex justify-end gap-2 pt-2">
                             <button
@@ -1095,7 +1096,7 @@ export default function SettingsPage() {
                             <label className="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1">
                                 기존 사건들을 이관할 대상 상태:
                             </label>
-                            <select
+                            <LeadSelect
                                 className="w-full p-2.5 text-sm bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl outline-none"
                                 value={migrationTarget}
                                 onChange={e => setMigrationTarget(e.target.value)}
@@ -1104,7 +1105,7 @@ export default function SettingsPage() {
                                 {statuses.filter(s => s !== statusToDelete).map(s => (
                                     <option key={s} value={s}>{s}</option>
                                 ))}
-                            </select>
+                            </LeadSelect>
                         </div>
                         <div className="flex justify-end gap-2 pt-2">
                             <button

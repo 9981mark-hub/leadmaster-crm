@@ -16,6 +16,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { useActiveCall } from '../../contexts/ActiveCallContext';
 import { useReminder } from '../../contexts/ReminderContext';
 import { Case, ReminderItem } from '../../types';
+import { LeadSelect } from '../common/LeadSelect';
 
 type SortOption = 'time_asc' | 'createdAt_desc' | 'updatedAt_desc';
 
@@ -450,7 +451,7 @@ export const PersonalSalesView: React.FC<PersonalSalesViewProps> = ({
         {/* 정렬 셀렉터 */}
         <div className="flex items-center gap-2 self-start md:self-center">
           <Filter size={14} className="text-gray-500 dark:text-gray-400" />
-          <select
+          <LeadSelect
             value={sortOrder}
             onChange={(e) => {
               setSortOrder(e.target.value as SortOption);
@@ -461,7 +462,7 @@ export const PersonalSalesView: React.FC<PersonalSalesViewProps> = ({
             <option value="time_asc">일정 시간순</option>
             <option value="createdAt_desc">최근 등록순</option>
             <option value="updatedAt_desc">최근 수정순</option>
-          </select>
+          </LeadSelect>
         </div>
       </div>
 
@@ -723,7 +724,7 @@ export const PersonalSalesView: React.FC<PersonalSalesViewProps> = ({
                             {item.caseData.phone}
                           </button>
 
-                          <select
+                          <LeadSelect
                             className="text-xs font-medium bg-gray-50 dark:bg-gray-800 px-2 py-0.5 rounded-md border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 outline-none cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
                             value={item.caseData.status}
                             onChange={(e) => {
@@ -735,7 +736,7 @@ export const PersonalSalesView: React.FC<PersonalSalesViewProps> = ({
                             {statuses.filter(s => s !== '휴지통').map(s => (
                               <option key={s} value={s}>{s}</option>
                             ))}
-                          </select>
+                          </LeadSelect>
 
                           {(() => {
                             const inbound = resolveInboundPath(item.caseData);
@@ -906,7 +907,7 @@ export const PersonalSalesView: React.FC<PersonalSalesViewProps> = ({
             </p>
             <div className="mb-4">
               <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">이탈 사유 (필수)</label>
-              <select
+              <LeadSelect
                 className="w-full border border-gray-300 dark:border-gray-600 p-2.5 rounded-xl text-sm bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-gray-200 outline-none focus:ring-2 focus:ring-red-500"
                 value={dropOffReason}
                 onChange={(e) => setDropOffReason(e.target.value)}
@@ -915,7 +916,7 @@ export const PersonalSalesView: React.FC<PersonalSalesViewProps> = ({
                 {DROP_OFF_REASONS.map(r => (
                   <option key={r} value={r}>{r}</option>
                 ))}
-              </select>
+              </LeadSelect>
             </div>
             <div className="mb-6">
               <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">상세 사유 (선택)</label>

@@ -12,6 +12,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { compressAvatarImage, PRESET_AVATARS, AvatarPresetItem } from '../../services/avatarService';
+import { useConfirmDialog } from '../../contexts/ConfirmDialogContext';
 
 interface AvatarSettingModalProps {
   isOpen: boolean;
@@ -30,6 +31,7 @@ export const AvatarSettingModal: React.FC<AvatarSettingModalProps> = ({
   userName = '사용자',
   onSavePicture,
 }) => {
+  const { confirm } = useConfirmDialog();
   const [activeTab, setActiveTab] = useState<'upload' | 'preset' | 'url'>('upload');
   const [previewUrl, setPreviewUrl] = useState<string | null>(currentPicture || googlePicture || null);
   const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null);
@@ -132,7 +134,13 @@ export const AvatarSettingModal: React.FC<AvatarSettingModalProps> = ({
 
   // 6. 이미지 완전 삭제 (이니셜만 사용)
   const handleRemovePicture = async () => {
-    if (!confirm('대표 이미지를 삭제하고 기본 이니셜 아바타를 사용하시겠습니까?')) return;
+    const ok = await confirm({
+      title: '프로필 이미지 삭제',
+      message: '대표 이미지를 삭제하고 기본 이니셜 아바타를 사용하시겠습니까?',
+      type: 'warning',
+      confirmText: '삭제',
+    });
+    if (!ok) return;
     setIsProcessing(true);
     try {
       await onSavePicture('NONE');

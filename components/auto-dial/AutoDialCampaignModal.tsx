@@ -16,6 +16,7 @@ import {
   AutoDialCampaignFilter,
   AutoDialCampaignPacing
 } from '../../services/autoDialV4Service';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface AutoDialCampaignModalProps {
   isOpen: boolean;
@@ -471,7 +472,7 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
                   <Clock size={13} className="text-primary" />
                   신호 대기 (Ring Limit)
                 </span>
-                <select
+                <LeadSelect
                   value={pacing.ringTimeoutSeconds}
                   onChange={e => setPacing(prev => ({ ...prev, ringTimeoutSeconds: parseInt(e.target.value, 10) }))}
                   className="w-full text-xs font-bold p-2 bg-muted/40 border border-border rounded-lg text-foreground font-mono"
@@ -480,7 +481,7 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
                   <option value={20}>20초 (추천 표준)</option>
                   <option value={25}>25초 (여유 대기)</option>
                   <option value={30}>30초</option>
-                </select>
+                </LeadSelect>
                 <p className="text-xs text-muted-foreground mt-1">20초 경과 시 자동 부재 처리</p>
               </div>
 
@@ -490,7 +491,7 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
                   <Clock size={13} className="text-primary" />
                   콜 간격 휴식 (Gap)
                 </span>
-                <select
+                <LeadSelect
                   value={pacing.gapSeconds}
                   onChange={e => setPacing(prev => ({ ...prev, gapSeconds: parseInt(e.target.value, 10) }))}
                   className="w-full text-xs font-bold p-2 bg-muted/40 border border-border rounded-lg text-foreground font-mono"
@@ -499,7 +500,7 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
                   <option value={4}>4초 (추천 표준)</option>
                   <option value={6}>6초</option>
                   <option value={10}>10초</option>
-                </select>
+                </LeadSelect>
                 <p className="text-xs text-muted-foreground mt-1">결과 저장 후 다음 발신 대기</p>
               </div>
 
@@ -509,7 +510,7 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
                   <Clock size={13} className="text-primary" />
                   후처리 제한 (Wrap-up)
                 </span>
-                <select
+                <LeadSelect
                   value={pacing.wrapUpLimitSeconds}
                   onChange={e => setPacing(prev => ({ ...prev, wrapUpLimitSeconds: parseInt(e.target.value, 10) }))}
                   className="w-full text-xs font-bold p-2 bg-muted/40 border border-border rounded-lg text-foreground font-mono"
@@ -518,7 +519,7 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
                   <option value={10}>10초 (추천 표준)</option>
                   <option value={15}>15초</option>
                   <option value={20}>20초</option>
-                </select>
+                </LeadSelect>
                 <p className="text-xs text-muted-foreground mt-1">통화 종료 후 카운트다운</p>
               </div>
             </div>
@@ -534,7 +535,7 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
                   설정한 시간 이상 통화한 경우, AI 요약 확인·로펌 전달 중 다음 번호로 넘어가지 않도록 자동 일시정지합니다.
                 </p>
               </div>
-              <select
+              <LeadSelect
                 value={pacing.validCallProtectSeconds ?? 40}
                 onChange={e => setPacing(prev => ({ ...prev, validCallProtectSeconds: parseInt(e.target.value, 10) }))}
                 className="w-full sm:w-44 text-xs font-bold p-2 bg-muted/40 border border-border rounded-lg text-foreground font-mono shrink-0"
@@ -545,7 +546,7 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
                   </option>
                 ))}
                 <option value={0}>사용 안 함 (항상 카운트다운)</option>
-              </select>
+              </LeadSelect>
             </div>
 
             {/* 핵심 스위치: 듀얼 SIM & 강제 발신 */}

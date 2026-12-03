@@ -7,6 +7,7 @@ import {
   InquiryCategory,
 } from '../../services/supportInquiryService';
 import { SaveFaqInput } from '../../services/faqService';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface FaqEditorModalProps {
   isOpen: boolean;
@@ -344,7 +345,7 @@ export const FaqEditorModal: React.FC<FaqEditorModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <label className="font-bold text-foreground block">연관 메뉴 바로가기 (선택)</label>
-              <select
+              <LeadSelect
                 value={routeTo}
                 onChange={e => handleRoutePresetChange(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl bg-background border border-border text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
@@ -355,11 +356,11 @@ export const FaqEditorModal: React.FC<FaqEditorModalProps> = ({
                     {p.label} ({p.to})
                   </option>
                 ))}
-              </select>
+              </LeadSelect>
             </div>
             <div className="space-y-1.5">
               <label className="font-bold text-foreground block">연결 1:1 문의 유형</label>
-              <select
+              <LeadSelect
                 value={inquiryCategory}
                 onChange={e => setInquiryCategory(e.target.value as InquiryCategory)}
                 className="w-full px-3 py-2 rounded-xl bg-background border border-border text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
@@ -369,7 +370,7 @@ export const FaqEditorModal: React.FC<FaqEditorModalProps> = ({
                     {INQUIRY_CATEGORY_META[k].label}
                   </option>
                 ))}
-              </select>
+              </LeadSelect>
             </div>
           </div>
 

@@ -7,6 +7,7 @@ import { getDayName } from '../../../utils';
 import { Building, Plus, Trash2, Save, Sparkles, FileText, Check, DollarSign, Calendar, MessageCircle, AlertCircle, Users, ExternalLink } from 'lucide-react';
 import { useToast } from '../../../contexts/ToastContext';
 import TelegramChatPicker from '../../TelegramChatPicker';
+import { LeadSelect } from '../../common/LeadSelect';
 
 interface PartnerSettingsTabProps {
     partners: Partner[];
@@ -304,7 +305,7 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
                                 <label className="block text-2xs font-semibold text-foreground mb-1.5">
                                     1. 정산 마감 요일 (1단계)
                                 </label>
-                                <select
+                                <LeadSelect
                                     className="w-full h-8 px-2.5 text-xs font-semibold bg-background text-foreground border border-input rounded-md outline-none focus:ring-1 focus:ring-ring"
                                     value={editingPartner.settlementConfig.cutoffDay}
                                     onChange={e => setEditingPartner({
@@ -315,7 +316,7 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
                                     {[0, 1, 2, 3, 4, 5, 6].map(d => (
                                         <option key={d} value={d}>매주 {getDayName(d)}요일</option>
                                     ))}
-                                </select>
+                                </LeadSelect>
                                 <p className="text-2xs text-muted-foreground mt-1">한 주간의 정산 대상을 집계 마감하는 요일</p>
                             </div>
 
@@ -323,7 +324,7 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
                                 <label className="block text-2xs font-semibold text-foreground mb-1.5">
                                     2. 수당 지급 주차 (3단계)
                                 </label>
-                                <select
+                                <LeadSelect
                                     className="w-full h-8 px-2.5 text-xs font-semibold bg-background text-foreground border border-input rounded-md outline-none focus:ring-1 focus:ring-ring"
                                     value={editingPartner.settlementConfig.payoutWeekDelay}
                                     onChange={e => setEditingPartner({
@@ -334,7 +335,7 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
                                     <option value={0}>마감 당주</option>
                                     <option value={1}>마감 익주 (+1주)</option>
                                     <option value={2}>마감 다다음주 (+2주)</option>
-                                </select>
+                                </LeadSelect>
                                 <p className="text-2xs text-muted-foreground mt-1">입금 확인 후 수당이 정산되는 시점</p>
                             </div>
 
@@ -342,7 +343,7 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
                                 <label className="block text-2xs font-semibold text-foreground mb-1.5">
                                     3. 수당 지급 요일 (3단계)
                                 </label>
-                                <select
+                                <LeadSelect
                                     className="w-full h-8 px-2.5 text-xs font-semibold bg-background text-foreground border border-input rounded-md outline-none focus:ring-1 focus:ring-ring"
                                     value={editingPartner.settlementConfig.payoutDay}
                                     onChange={e => setEditingPartner({
@@ -353,7 +354,7 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
                                     {[0, 1, 2, 3, 4, 5, 6].map(d => (
                                         <option key={d} value={d}>매주 {getDayName(d)}요일</option>
                                     ))}
-                                </select>
+                                </LeadSelect>
                                 <p className="text-2xs text-muted-foreground mt-1">상담원/팀장에게 수당을 송금하는 요일</p>
                             </div>
                         </div>

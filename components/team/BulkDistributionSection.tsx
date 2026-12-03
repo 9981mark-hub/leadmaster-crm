@@ -4,6 +4,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext';
 import { distributeUnassignedBulk, DistributeMode, ImportBatch } from '../../services/distribution';
 import { TeamMember } from '../../services/team';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface Props {
   unassignedCount: number;
@@ -280,7 +281,7 @@ export default function BulkDistributionSection({
                 <label className="block text-xs font-mono text-muted-foreground mb-1">
                   특정 엑셀 업로드 회차만 배분
                 </label>
-                <select
+                <LeadSelect
                   value={selectedBatchId}
                   onChange={e => setSelectedBatchId(e.target.value)}
                   className="w-full p-2 text-sm font-mono border border-border rounded-md bg-card text-foreground outline-none focus:ring-1 focus:ring-primary"
@@ -291,14 +292,14 @@ export default function BulkDistributionSection({
                       {b.name} ({b.totalRows}건, {new Date(b.createdAt).toLocaleDateString()})
                     </option>
                   ))}
-                </select>
+                </LeadSelect>
               </div>
 
               <div>
                 <label className="block text-xs font-mono text-muted-foreground mb-1">
                   특정 유입경로만 배분
                 </label>
-                <select
+                <LeadSelect
                   value={selectedInbound}
                   onChange={e => setSelectedInbound(e.target.value)}
                   className="w-full p-2 text-sm font-mono border border-border rounded-md bg-card text-foreground outline-none focus:ring-1 focus:ring-primary"
@@ -309,7 +310,7 @@ export default function BulkDistributionSection({
                       {p}
                     </option>
                   ))}
-                </select>
+                </LeadSelect>
               </div>
             </div>
 

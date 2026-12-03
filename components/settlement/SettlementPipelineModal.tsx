@@ -14,6 +14,7 @@ import {
 import { Partner, Case, SettlementBatch, PayoutItem } from '../../types';
 import { useToast } from '../../contexts/ToastContext';
 import { roundWonPrecision, todayKST } from '../../utils/settlement';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface SettlementPipelineModalProps {
   isOpen: boolean;
@@ -311,7 +312,7 @@ export const SettlementPipelineModal: React.FC<SettlementPipelineModalProps> = (
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-muted-foreground">정산 회차:</span>
             {partnerBatches.length > 0 ? (
-              <select
+              <LeadSelect
                 value={selectedBatchId}
                 onChange={e => setSelectedBatchId(e.target.value)}
                 className="px-3 py-1.5 bg-card border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
@@ -321,7 +322,7 @@ export const SettlementPipelineModal: React.FC<SettlementPipelineModalProps> = (
                     {b.weekLabel} ({b.startDate} ~ {b.endDate}) - {b.dealIds.length}건 / ₩ {b.totalCommission?.toLocaleString()} 만원
                   </option>
                 ))}
-              </select>
+              </LeadSelect>
             ) : (
               <span className="text-xs text-amber-500 font-bold">생성된 회차가 없습니다.</span>
             )}

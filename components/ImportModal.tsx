@@ -11,6 +11,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { ASSET_TYPES, JOB_TYPES, CASE_TYPES, formatPhone } from '../constants';
 import { fileToBase64, checkIsDuplicate } from '../utils';
 import { callAi, checkAiFileSize, AiProxyError } from '../services/aiProxy';
+import { LeadSelect } from './common/LeadSelect';
 
 // 유입경로 약어 매핑 (엑셀 업로드 / 시트 입력 공용)
 const INBOUND_PATH_ALIASES: Record<string, string> = {
@@ -680,7 +681,7 @@ export default function ImportModal({ isOpen, onClose, onSuccess, partners, inbo
 
                     {/* 2행: 거래처 선택 드롭다운 + 인기/최근 거래처 칩 */}
                     <div className="flex flex-wrap items-center gap-2">
-                        <select
+                        <LeadSelect
                             value={selectedVendor}
                             onChange={(e) => handleSelectVendor(e.target.value)}
                             className="px-3 py-1.5 text-xs font-medium rounded-lg border border-input bg-background text-foreground focus:ring-1 focus:ring-primary focus:border-primary min-w-[200px]"
@@ -691,7 +692,7 @@ export default function ImportModal({ isOpen, onClose, onSuccess, partners, inbo
                                 </option>
                             ))}
                             <option value="직접 등록/미지정">직접 등록/미지정</option>
-                        </select>
+                        </LeadSelect>
 
                         {/* 빠른 선택 칩 */}
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -1035,13 +1036,13 @@ export default function ImportModal({ isOpen, onClose, onSuccess, partners, inbo
 
                             <div>
                                 <label className="block text-xs font-semibold text-foreground mb-1.5">적용할 거래처 (OCR 설정)</label>
-                                <select
+                                <LeadSelect
                                     className="w-full px-3 py-2 border border-input rounded-lg text-xs bg-background text-foreground"
                                     value={ocrPartnerId}
                                     onChange={e => setOcrPartnerId(e.target.value)}
                                 >
                                     {partners.map(p => <option key={p.partnerId} value={p.partnerId}>{p.name}</option>)}
-                                </select>
+                                </LeadSelect>
                             </div>
 
                             <div className="border-2 border-dashed border-border hover:border-primary/50 hover:bg-muted/20 rounded-xl p-8 text-center transition-colors group cursor-pointer relative">
@@ -1168,23 +1169,23 @@ export default function ImportModal({ isOpen, onClose, onSuccess, partners, inbo
                                                             />
                                                         </td>
                                                         <td className="p-0.5 border-r border-border">
-                                                            <select
+                                                            <LeadSelect
                                                                 className="w-full px-1 py-1 text-xs border-0 outline-none bg-transparent focus:bg-background focus:ring-1 focus:ring-primary rounded cursor-pointer text-foreground"
                                                                 value={row.caseType}
                                                                 onChange={e => handleSheetCellChange(rowIdx, 'caseType', e.target.value)}
                                                             >
                                                                 {CASE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                                                            </select>
+                                                            </LeadSelect>
                                                         </td>
                                                         <td className="p-0.5 border-r border-border">
-                                                            <select
+                                                            <LeadSelect
                                                                 className="w-full px-1 py-1 text-xs border-0 outline-none bg-transparent focus:bg-background focus:ring-1 focus:ring-primary rounded cursor-pointer text-foreground"
                                                                 value={row.inboundPath}
                                                                 onChange={e => handleSheetCellChange(rowIdx, 'inboundPath', e.target.value)}
                                                             >
                                                                 <option value="">선택</option>
                                                                 {inboundPaths.map(p => <option key={p} value={p}>{p}</option>)}
-                                                            </select>
+                                                            </LeadSelect>
                                                         </td>
                                                         <td className="p-0.5 border-r border-border">
                                                             <input
@@ -1245,23 +1246,23 @@ export default function ImportModal({ isOpen, onClose, onSuccess, partners, inbo
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
                                     <label className="block text-2xs font-semibold text-muted-foreground mb-1">거래처</label>
-                                    <select
+                                    <LeadSelect
                                         className="w-full px-3 py-2 border border-input rounded-lg text-xs bg-background text-foreground"
                                         value={manualForm.partnerId}
                                         onChange={e => handleManualChange('partnerId', e.target.value)}
                                     >
                                         {partners.map(p => <option key={p.partnerId} value={p.partnerId}>{p.name}</option>)}
-                                    </select>
+                                    </LeadSelect>
                                 </div>
                                 <div>
                                     <label className="block text-2xs font-semibold text-muted-foreground mb-1">유입경로</label>
-                                    <select
+                                    <LeadSelect
                                         className="w-full px-3 py-2 border border-input rounded-lg text-xs bg-background text-foreground"
                                         value={manualForm.inboundPath}
                                         onChange={e => handleManualChange('inboundPath', e.target.value)}
                                     >
                                         {inboundPaths.map(p => <option key={p} value={p}>{p}</option>)}
-                                    </select>
+                                    </LeadSelect>
                                 </div>
                             </div>
 

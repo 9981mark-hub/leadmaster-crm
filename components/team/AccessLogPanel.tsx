@@ -8,6 +8,7 @@ import {
   ACCESS_ACTIONS, ACCESS_ACTION_LABEL, ACCESS_LOG_PAGE_SIZE, AccessAction, AccessLogRow,
   fetchAccessLogs, isAccessLogNotReady,
 } from '../../services/accessLog';
+import { LeadSelect } from '../common/LeadSelect';
 
 interface Props {
   orgId: string;
@@ -177,14 +178,14 @@ export default function AccessLogPanel({ orgId, members, cases }: Props) {
                 </button>
               ))}
             </div>
-            <select value={who} onChange={e => setWho(e.target.value)} className={select} aria-label="사람">
+            <LeadSelect value={who} onChange={e => setWho(e.target.value)} className={select} aria-label="사람">
               <option value="">모든 사람</option>
               {sortedMembers.map(m => <option key={m.userId} value={m.userId}>{m.displayName}{m.status === 'disabled' ? ' (사용 중지)' : ''}</option>)}
-            </select>
-            <select value={action} onChange={e => setAction(e.target.value as AccessAction | '')} className={select} aria-label="행동">
+            </LeadSelect>
+            <LeadSelect value={action} onChange={e => setAction(e.target.value as AccessAction | '')} className={select} aria-label="행동">
               <option value="">모든 행동</option>
               {ACCESS_ACTIONS.map(a => <option key={a} value={a}>{ACCESS_ACTION_LABEL[a]}</option>)}
-            </select>
+            </LeadSelect>
             <span className="text-xs text-gray-500 tabular-nums">{rows.length.toLocaleString()}건{hasMore ? '+' : ''}</span>
           </div>
 

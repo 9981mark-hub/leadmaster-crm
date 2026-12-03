@@ -3,6 +3,7 @@ import { Ban, Plus, Trash2, Search, RefreshCw, AlertTriangle, ShieldCheck, Phone
 import { useToast } from '../../contexts/ToastContext';
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext';
 import { fetchDncList, registerDnc, removeDnc, DncRecord, DNC_REASON_LABEL, runSmartRotation } from '../../services/dnc';
+import { LeadSelect } from '../common/LeadSelect';
 
 export default function DncManagementPanel() {
   const { showToast } = useToast();
@@ -268,7 +269,7 @@ export default function DncManagementPanel() {
                 <label className="block text-2xs font-mono font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
                   차단 사유
                 </label>
-                <select
+                <LeadSelect
                   value={newReason}
                   onChange={e => setNewReason(e.target.value as any)}
                   className="w-full p-2.5 text-xs font-mono border border-input rounded-lg bg-background text-foreground outline-none focus:ring-1 focus:ring-primary shadow-2xs cursor-pointer"
@@ -277,7 +278,7 @@ export default function DncManagementPanel() {
                   <option value="wrong_number">신청 안 함 (오신청/타인)</option>
                   <option value="abuse">악성 민원 / 욕설</option>
                   <option value="invalid">결번 / 없는 번호</option>
-                </select>
+                </LeadSelect>
               </div>
 
               <div>

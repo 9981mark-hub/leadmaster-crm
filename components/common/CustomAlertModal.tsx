@@ -22,6 +22,10 @@ interface CustomAlertModalProps {
   cancelText?: string;
   onConfirm?: () => void;
   onApplyClick?: () => void;
+  showInput?: boolean;
+  inputValue?: string;
+  onInputChange?: (value: string) => void;
+  inputPlaceholder?: string;
 }
 
 export default function CustomAlertModal({
@@ -35,6 +39,10 @@ export default function CustomAlertModal({
   cancelText,
   onConfirm,
   onApplyClick,
+  showInput = false,
+  inputValue = '',
+  onInputChange,
+  inputPlaceholder = '',
 }: CustomAlertModalProps) {
   if (!isOpen) return null;
 
@@ -110,9 +118,34 @@ export default function CustomAlertModal({
         </div>
 
         {/* 본문 메시지 */}
-        <div className="text-xs sm:text-sm text-foreground/90 leading-relaxed whitespace-pre-line break-keep bg-muted/30 p-4 rounded-xl border border-border">
-          {message}
-        </div>
+        {message && (
+          <div className="text-xs sm:text-sm text-foreground/90 leading-relaxed whitespace-pre-line break-keep bg-muted/30 p-4 rounded-xl border border-border">
+            {message}
+          </div>
+        )}
+
+        {/* 입력창 (Prompt 모드) */}
+        {showInput && (
+          <div>
+            <input
+              type="text"
+              autoFocus
+              value={inputValue}
+              onChange={(e) => onInputChange?.(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleConfirm();
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  onClose();
+                }
+              }}
+              placeholder={inputPlaceholder}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-background border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary"
+            />
+          </div>
+        )}
 
         {/* 버튼 영역 */}
         <div className="flex flex-col sm:flex-row gap-2 pt-1">
