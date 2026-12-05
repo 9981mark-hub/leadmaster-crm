@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Search, MapPin, Phone, AlertTriangle, Check, Copy, ShieldCheck, X } from 'lucide-react';
-import { COURT_JURISDICTION_LIST, CourtJurisdiction, findCompetentCourt } from '../data/courtJurisdictionData';
+import { CourtJurisdiction, findCompetentCourt } from '../data/courtJurisdictionData';
 
 interface CourtFinderTabProps {
   onInsertToMemo?: (text: string) => void;
@@ -9,22 +9,25 @@ interface CourtFinderTabProps {
 
 export const CourtFinderTab: React.FC<CourtFinderTabProps> = ({ onInsertToMemo, showToast }) => {
   const [keyword, setKeyword] = useState('');
-  const [selectedCourt, setSelectedCourt] = useState<CourtJurisdiction | null>(() => COURT_JURISDICTION_LIST[0]);
+  const [selectedCourt, setSelectedCourt] = useState<CourtJurisdiction | null>(null);
   const [copied, setCopied] = useState(false);
 
-  // 검색 결과
-  const searchResults = useMemo(() => {
-    return findCompetentCourt(keyword);
-  }, [keyword]);
+  const hasQuery = keyword.trim().length > 0;
 
-  // 현재 검색 결과에 포함된 선택 법원만 유효하게 유지 (검색 시 무관한 기존 선택 법원 노출 방지)
+  // 검색어가 입력된 경우에만 결과 조회
+  const searchResults = useMemo(() => {
+    if (!hasQuery) return [];
+    return findCompetentCourt(keyword);
+  }, [hasQuery, keyword]);
+
+  // 현재 검색 결과에 포함된 선택 법원만 유효하게 유지 (미검색 시 null)
   const effectiveSelectedCourt = useMemo(() => {
-    if (searchResults.length === 0) return null;
+    if (!hasQuery || searchResults.length === 0) return null;
     if (selectedCourt && searchResults.some((c) => c.regionName === selectedCourt.regionName)) {
       return selectedCourt;
     }
     return searchResults[0];
-  }, [searchResults, selectedCourt]);
+  }, [hasQuery, searchResults, selectedCourt]);
 
   const handleCopyCourtInfo = (court: CourtJurisdiction) => {
     const text = `[관할법원 안내]
@@ -79,73 +82,80 @@ ${court.branchWarning ? `• ⚠️ 주의: ${court.branchWarning}\n` : ''}• �
         </div>
       </div>
 
-      {/* 2. 검색 결과 목록 */}
-      <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
-        <div className="flex items-center justify-between text-2xs text-muted-foreground px-1">
-          <span>검색 결과 {searchResults.length}건</span>
-          <span>클릭하여 상세 정보 확인</span>
+      {/* 2. 검색 전 안내 또는 검색 결과 목록 */}
+      {!hasQuery ? (
+        <div className="bg-card p-6 rounded-xl border border-border text-center text-muted-foreground space-y-1">
+          <p className="font-medium text-foreground/80">거주지 또는 직장 소재지(시·군·구)를 검색하세요</p>
+          <p className="text-2xs">검색 시 접수 관할법원과 해당 법원의 성격·특징이 표시됩니다.</p>
         </div>
-
-        {searchResults.length === 0 ? (
-          <div className="bg-card p-6 rounded-xl border border-border text-center text-muted-foreground">
-            '{keyword}'에 해당하는 관할 법원을 찾지 못했습니다. 시/군 명칭으로 다시 검색해보세요.
+      ) : (
+        <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+          <div className="flex items-center justify-between text-2xs text-muted-foreground px-1">
+            <span>검색 결과 {searchResults.length}건</span>
+            {searchResults.length > 1 && <span>클릭하여 상세 정보 확인</span>}
           </div>
-        ) : (
-          searchResults.map((court, idx) => {
-            const isSelected = effectiveSelectedCourt?.regionName === court.regionName;
-            return (
-              <div
-                key={idx}
-                onClick={() => setSelectedCourt(court)}
-                className={`p-3.5 rounded-xl border transition-all cursor-pointer ${
-                  isSelected
-                    ? 'bg-primary/5 border-primary/40 shadow-xs'
-                    : 'bg-card hover:bg-muted/30 border-border'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="font-bold text-xs text-foreground">
-                        {court.competentCourt}
-                      </span>
-                      {court.isSpecializedCourt && (
-                        <span className="px-1.5 py-0.5 rounded text-3xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 flex items-center gap-0.5">
-                          <ShieldCheck className="w-2.5 h-2.5" /> 회생전담
-                        </span>
-                      )}
-                      <span className="px-1.5 py-0.5 rounded text-3xs bg-muted text-muted-foreground">
-                        {court.province}
-                      </span>
-                    </div>
-                    <p className="text-2xs text-muted-foreground line-clamp-1">
-                      {court.regionName}
-                    </p>
-                  </div>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleCopyCourtInfo(court);
-                    }}
-                    className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-md shrink-0"
-                    title="안내 복사"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                  </button>
-                </div>
 
-                {/* 지원 신청 불가 경고 */}
-                {court.branchWarning && (
-                  <div className="mt-2 p-2 rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-500/30 text-amber-900 dark:text-amber-300 text-2xs font-medium flex items-start gap-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-                    <span>{court.branchWarning}</span>
+          {searchResults.length === 0 ? (
+            <div className="bg-card p-6 rounded-xl border border-border text-center text-muted-foreground">
+              '{keyword}'에 해당하는 관할 법원을 찾지 못했습니다. 시/군 명칭으로 다시 검색해보세요.
+            </div>
+          ) : (
+            searchResults.map((court, idx) => {
+              const isSelected = effectiveSelectedCourt?.regionName === court.regionName;
+              return (
+                <div
+                  key={idx}
+                  onClick={() => setSelectedCourt(court)}
+                  className={`p-3.5 rounded-xl border transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-primary/5 border-primary/40 shadow-xs'
+                      : 'bg-card hover:bg-muted/30 border-border'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-bold text-xs text-foreground">
+                          {court.competentCourt}
+                        </span>
+                        {court.isSpecializedCourt && (
+                          <span className="px-1.5 py-0.5 rounded text-3xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 flex items-center gap-0.5">
+                            <ShieldCheck className="w-2.5 h-2.5" /> 회생전담
+                          </span>
+                        )}
+                        <span className="px-1.5 py-0.5 rounded text-3xs bg-muted text-muted-foreground">
+                          {court.province}
+                        </span>
+                      </div>
+                      <p className="text-2xs text-muted-foreground line-clamp-1">
+                        {court.regionName}
+                      </p>
+                    </div>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleCopyCourtInfo(court);
+                      }}
+                      className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-md shrink-0"
+                      title="안내 복사"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
                   </div>
-                )}
-              </div>
-            );
-          })
-        )}
-      </div>
+
+                  {/* 지원 신청 불가 경고 */}
+                  {court.branchWarning && (
+                    <div className="mt-2 p-2 rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-500/30 text-amber-900 dark:text-amber-300 text-2xs font-medium flex items-start gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                      <span>{court.branchWarning}</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
 
       {/* 3. 선택 법원 상세 액션 바 */}
       {effectiveSelectedCourt && (
@@ -159,9 +169,12 @@ ${court.branchWarning ? `• ⚠️ 주의: ${court.branchWarning}\n` : ''}• �
             </span>
           </div>
 
-          <div className="space-y-1 text-2xs text-foreground/90">
+          <div className="space-y-1.5 text-2xs text-foreground/90">
             <p><span className="text-muted-foreground">소재지:</span> {effectiveSelectedCourt.courtAddress}</p>
-            <p><span className="text-muted-foreground">실무 팁:</span> {effectiveSelectedCourt.tips}</p>
+            <div className="p-2.5 rounded-lg bg-muted/40 border border-border/60">
+              <span className="font-semibold text-foreground">법원 성격·특징: </span>
+              <span>{effectiveSelectedCourt.tips}</span>
+            </div>
           </div>
 
           <div className="flex gap-2 pt-1">
