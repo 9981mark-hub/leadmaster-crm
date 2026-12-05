@@ -8,7 +8,7 @@ import {
   generateApprovalHtmlEmail,
 } from '../../services/mailService';
 import { useToast } from '../../contexts/ToastContext';
-import { approveOrgApplication, markApplicationPaid, OrgApplication } from '../../services/orgApplicationService';
+import { approveOrgApplication, markApplicationTrial, OrgApplication } from '../../services/orgApplicationService';
 
 interface ApprovalEmailModalProps {
   isOpen: boolean;
@@ -92,7 +92,8 @@ export const ApprovalEmailModal: React.FC<ApprovalEmailModalProps> = ({
       // 1. 대기열에 있는 신청건인 경우 테넌트 생성 & 승인 처리
       if (application && application.status === 'pending') {
         await approveOrgApplication(application);
-        await markApplicationPaid(application.id, 0);
+        // 승인 = 7일 무료 체험 시작 (예전엔 '입금 완료 0원'으로 기록돼 실제 입금 확인과 섞였다)
+        await markApplicationTrial(application.id);
       }
 
       // 2. Brevo API를 통한 HTML 전문 이메일 자동 발송

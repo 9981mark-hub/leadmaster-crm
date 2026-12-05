@@ -4,7 +4,7 @@ import {
   ArrowRight, AlertCircle, ShieldCheck, FileText, Copy, Check, 
   CreditCard, Sparkles, Download, ExternalLink, ChevronRight
 } from 'lucide-react';
-import { submitOrgApplication, OrgApplicationInput } from '../services/orgApplicationService';
+import { submitOrgApplication, saveOrgApplicationTaxInfo, OrgApplicationInput } from '../services/orgApplicationService';
 import { B2B_TERMS, TermItem, CURRENT_TERMS_VERSION } from '../services/termsContent';
 import TermsDetailModal from './common/TermsDetailModal';
 
@@ -46,6 +46,9 @@ export default function CompanySignupModal({
   const [businessNumber, setBusinessNumber] = useState('');
   const [taxInvoiceEmail, setTaxInvoiceEmail] = useState('');
   const [taxSaved, setTaxSaved] = useState(false);
+  const [taxSaving, setTaxSaving] = useState(false);
+  const [taxError, setTaxError] = useState('');
+  const [applicationId, setApplicationId] = useState<string | null>(null);
   const [copiedAccount, setCopiedAccount] = useState(false);
 
   // 제출 상태
@@ -80,6 +83,24 @@ export default function CompanySignupModal({
 
   const handleToggleOne = (id: string) => {
     setAgreedTerms(prev => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  // 2단계: 사업자번호·계산서 메일 저장 (2026-12-06 [KIRO]: 예전엔 입력칸만 있고 저장 코드가 없었다)
+  const handleSaveTaxInfo = async () => {
+    setTaxError('');
+    if (!applicationId) {
+      setTaxError('신청 번호를 확인할 수 없습니다. support@lmaster.xyz로 사업자 정보를 보내 주세요.');
+      return;
+    }
+    setTaxSaving(true);
+    try {
+      await saveOrgApplicationTaxInfo(applicationId, ownerEmail, businessNumber, taxInvoiceEmail.trim() || ownerEmail);
+      setTaxSaved(true);
+    } catch (err: any) {
+      setTaxError(err?.message || '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      setTaxSaving(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -119,7 +140,8 @@ export default function CompanySignupModal({
         userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'Unknown',
       };
 
-      await submitOrgApplication(input);
+      const saved = await submitOrgApplication(input);
+      setApplicationId(saved?.id || null);
       setStep(2);
       if (onSuccess) onSuccess();
     } catch (err: any) {
@@ -270,9 +292,20 @@ export default function CompanySignupModal({
                     className="px-3 py-2 rounded-xl bg-card border border-border focus:border-primary text-foreground outline-none font-mono placeholder:text-muted-foreground"
                   />
                 </div>
-                <p className="text-xs text-muted-foreground leading-normal break-keep">
-                  입력해 주신 사업자 정보로 입금 확인 즉시 국세청 전자세금계산서가 발행됩니다.
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs text-muted-foreground leading-normal break-keep">
+                    입력해 주신 사업자 정보로 입금 확인 즉시 국세청 전자세금계산서가 발행됩니다.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleSaveTaxInfo}
+                    disabled={taxSaving || (!businessNumber.trim() && !taxInvoiceEmail.trim())}
+                    className="shrink-0 whitespace-nowrap px-3 py-2 rounded-xl bg-primary text-primary-foreground font-bold text-xs disabled:opacity-50 cursor-pointer"
+                  >
+                    {taxSaving ? '저장 중…' : '계산서 정보 저장'}
+                  </button>
+                </div>
+                {taxError && <p className="text-xs text-destructive font-medium">{taxError}</p>}
               </div>
 
               {/* 하단 안내 및 다운로드 액션 */}

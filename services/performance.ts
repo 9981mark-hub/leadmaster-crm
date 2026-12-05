@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { Case } from '../types';
+import { CONTRACT_COMPLETED_STATUSES } from '../constants';
 
 /** 계약 종류별 인센티브 규칙 (최대 10개) */
 export interface IncentiveContractType {
@@ -550,8 +551,9 @@ export const fetchAgentPerformanceKPI = async (
 
   try {
     const { data, error } = await need().rpc('get_agent_performance_kpi', {
-      p_start_date: startDate || null,
-      p_end_date: endDate || null,
+      // 054부터 인자 이름이 p_start/p_end (예전 p_start_date/p_end_date로 부르면 함수 없음 오류 → 실적이 빈 목록)
+      p_start: startDate || null,
+      p_end: endDate || null,
     });
 
     if (error) {
@@ -564,7 +566,7 @@ export const fetchAgentPerformanceKPI = async (
 
     // 기간 내 계약 완료된 케이스 필터링
     const contractedCases = allCases.filter(c => {
-      if (c.status !== '계약 완료') return false;
+      if (!CONTRACT_COMPLETED_STATUSES.includes(c.status as any)) return false;
       const at = c.contractAt || c.updatedAt || c.createdAt;
       const t = at ? new Date(at).getTime() : 0;
       return t >= startTs && t <= endTs;
@@ -572,14 +574,14 @@ export const fetchAgentPerformanceKPI = async (
 
     // 1차 집계: 상담원 본인 성과 및 기본 인센티브 산출
     const rawKpis = (data || []).map((r: any) => {
-      const assigned = Number(r.assigned_cases || 0);
+      const assigned = Number(r.assigned_leads_count ?? r.assigned_cases ?? 0);
       const totalCalls = Number(r.total_calls || 0);
       const connectedCalls = Number(r.connected_calls || 0);
-      const totalDuration = Number(r.total_duration_seconds || 0);
-      const reminders = Number(r.reminders_count || 0);
+      const totalDuration = Number(r.total_duration_sec ?? r.total_duration_seconds ?? 0);
+      const reminders = Number(r.callback_or_missed_count ?? r.reminders_count ?? 0);
       const transferred = Number(r.transferred_count || 0);
-      const contracts = Number(r.contract_count || 0);
-      const feeRevenue = Number(r.total_fee_revenue || 0);
+      const contracts = Number(r.contracted_count ?? r.contract_count ?? 0);
+      const feeRevenue = Number(r.total_contract_fee ?? r.total_fee_revenue ?? 0);
 
       const connectRate = totalCalls > 0 ? Number(((connectedCalls / totalCalls) * 100).toFixed(1)) : 0;
       const avgDuration = connectedCalls > 0 ? Math.round(totalDuration / connectedCalls) : 0;

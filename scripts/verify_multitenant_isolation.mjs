@@ -1,15 +1,30 @@
 // scripts/verify_multitenant_isolation.mjs
-// 멀티테넌트 데이터 완전 격리 & 무누수 교차 전수 자동 검증기 (v2.0, 2026-11-13 KIRO)
+// 멀티테넌트 데이터 완전 격리 & 무누수 교차 전수 자동 검증기 (v3.0, 2026-12-06 KIRO)
 //
 // - PGlite(메모리 Postgres)에서 실제 DB 접속 없이 돈다. 운영·스테이징에 연결하지 않는다.
+// - Supabase 흉내: anon/authenticated/service_role 역할, auth.users·sessions·refresh_tokens, auth.jwt/uid/role/email,
+//   publication supabase_realtime, storage.buckets·storage.objects(RLS 켬)·storage.foldername, vault 표, cron·net 함수.
 // - 마이그레이션은 운영 적용 순서 그대로 읽는다:
-//     운영에 이미 있는 것: 001~018, 023, 024, 026, 027_agent_ui_mode
-//     다음에 적용할 것(supabase/migrations/apply_order_019_035.txt): 019, 020, 021, 022, 025, 027_platform_notices_multitenant,
-//       028_agent_security_profiles, 028_vendor_lead_quality_roi, 029, 030, 031, 032, 033
-// - 019~033 은 실패하면 FAIL. 테스트 데이터를 넣은 뒤 019~033 을 한 번 더 실행해 재실행 오류가 없는지도 본다.
+//     1) 운영에 이미 있는 것: 001~018, 023, 024, 026, 027_agent_ui_mode (실패해도 WARN 만)
+//     2) supabase/migrations/apply_order_019_035.txt 의 15개 파일 (019~035): 실패하면 FAIL, 테스트 데이터를 넣은 뒤 한 번 더 실행
+//     3) 036~056: 폴더의 0NN_*.sql 을 번호순 전부 (rollback_* 제외, 045_enforce_recording_bitrate 는 운영에 일부러
+//        적용하지 않으므로 제외 → 20개). 019~035 2차 실행 뒤에 적용한다(먼저 하면 옛 정의가 054·055 를 덮어씀). 실패하면 FAIL.
+//        재실행은 참고로만 돌리고(ℹ 표시) 검사 수에 넣지 않는다.
+//   CREATE EXTENSION 줄만 주석 처리한다 (PGlite 에 확장 없음). 036~056 에는 CREATE EXTENSION·cron·vault·net 사용이 없어 지우는 문장 없음.
+// - 검사 범위: 리드·통화기록·녹음·접근기록·설정 회사 간 격리, 019~035 새 표 격리·권한, 정산·오토콜·근태·팀·KPI·DNC·공지,
+//   전체 점검(열린 정책·RLS·search_path·anon 실행권한), 그리고 036~056:
+//     15) training_sessions·training_exam_results·support_inquiries·call_recordings·org_dnc_numbers 회사 간 격리
+//     16) 상담원은 settings 재무·비밀 키(expenses·feature_permissions·brevo_api_key) 못 읽음 (054 lm_settings_member_read)
+//     17) 좌석 상한: maxSeats 꽉 차면 org_invites INSERT 거부(054), 수락된 초대 되살리기 거부(055)
+//     18) 직급 통제: Tier 1 팀장은 대표 삭제·초대 불가, 대표는 초대 가능 (055 lm_admin_has)
+//     19) organizations.feature_permissions·status 는 회사 관리자가 못 바꿈, 이름은 바꿈 (055)
+//     20) 녹음 업로드: 본인 배정 리드 + uploaded 만 허용, done/summary/다른 회사 경로 거부, storage.objects 경로 정책 (055)
+//     21) get_recordings_to_purge anon·authenticated 실행 불가, claim_next_autodial_item DNC 제외, get_org_feature_permissions (055)
+//     22) 054·055 가 바꾼 RPC 를 웹 코드 호출 형식 그대로 실행 (get_agent_performance_kpi, get_monthly_attendance_summary)
+//   마지막에 035 긴급 파기(회사 B 데이터 삭제) 검사. 회사 B 를 지우므로 새 검사는 그 앞에 둔다.
 // - 결과를 파일로도 남기려면: VERIFY_OUT=<파일 경로> node scripts/verify_multitenant_isolation.mjs
 import { PGlite } from '@electric-sql/pglite';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -84,6 +99,9 @@ await db.exec(`
     SELECT string_to_array($1, '/')
   $$;
   GRANT USAGE ON SCHEMA storage TO anon, authenticated, service_role;
+  -- Supabase 와 같게: storage.objects 는 RLS 켬, 표 권한은 열려 있고 정책(044·055 lm_call_rec_*)이 막는다
+  ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+  GRANT ALL ON storage.objects, storage.buckets TO anon, authenticated, service_role;
 
   CREATE SCHEMA IF NOT EXISTS vault;
   CREATE TABLE IF NOT EXISTS vault.decrypted_secrets (id uuid primary key, name text, decrypted_secret text);
@@ -158,6 +176,18 @@ for (const mf of NEW_FILES) {
   const err = await runFile(mf);
   assertOk(!err, `1차 실행: ${mf}${err ? ' → ' + err : ''}`);
 }
+
+// 036~056: 폴더에 있는 0NN_*.sql 을 번호순으로 전부 (rollback_* 제외, 045 는 운영에 일부러 적용하지 않으므로 제외)
+const LATE_SKIP = new Set(['045_enforce_recording_bitrate.sql']);
+const LATE_FILES = readdirSync(MIG_DIR)
+  .filter(f => /^0\d\d_.*\.sql$/.test(f))
+  .filter(f => { const n = Number(f.slice(0, 3)); return n >= 36 && n <= 57; })
+  .filter(f => !LATE_SKIP.has(f))
+  .sort();
+assertOk(LATE_FILES.length === 21 && LATE_FILES[0].startsWith('036_') && LATE_FILES.at(-1).startsWith('057_'),
+  `036~057 파일 21개 (045 제외) (${LATE_FILES.length}개: ${LATE_FILES[0]} … ${LATE_FILES.at(-1)})`);
+// 036~056 실행은 아래 "6." 에서 019~035 2차 실행 뒤에 한다 (운영 순서: 019~035 → 036~056).
+// 먼저 실행하면 019~035 2차 실행이 054·055 가 바꾼 함수를 옛 정의로 덮어써 최신 정책을 검사하지 못한다.
 
 // 3. 테스트 회사 2개 생성 (회사 A: TM_ALPHA / 회사 B: TM_BETA)
 const ORG_A = '10000000-0000-0000-0000-00000000000a';
@@ -367,6 +397,19 @@ for (const mf of NEW_FILES) {
   assertOk(!err, `2차 실행: ${mf}${err ? ' → ' + err : ''}`);
 }
 
+log('\n--- 6-1. 036~056 적용 (데이터가 있는 상태, 운영 순서) ---');
+for (const mf of LATE_FILES) {
+  const err = await runFile(mf);
+  assertOk(!err, `036~056 실행: ${mf}${err ? ' → ' + err : ''}`);
+}
+// 재실행 안전성은 참고로만 본다 (036~056 은 운영에 한 번만 적용, 019~035 처럼 "재실행 가능" 약속이 없는 파일도 있음).
+// 실패한 파일은 ℹ 로 남기고 검사 수에는 넣지 않는다.
+log('\n--- 6-2. 036~056 재실행 (참고, 검사 수 제외) ---');
+for (const mf of LATE_FILES) {
+  const err = await runFile(mf);
+  log(err ? `  ℹ 재실행 불가: ${mf} → ${err}` : `  · 재실행 OK: ${mf}`);
+}
+
 log('\n--- 7. 새 표 회사 간 격리 (B가 A 행을 못 읽고 못 고침, anon 0건) ---');
 const ISO_TABLES = [
   // [표, A 대표가 볼 행 수, 고칠 칸, 새 행 INSERT 칸·값]
@@ -523,7 +566,7 @@ log('\n--- 12. 회차 품질·KPI·DNC·거래처 RPC ---');
   const kpiAdmin = await asUser(A_ADMIN, `SELECT * FROM public.get_agent_performance_kpi(NULL, NULL)`);
   assertOk(!kpiAdmin.error && kpiAdmin.rows.length === 3, `KPI 관리자 = 회사 A 3명 (글자 contract_at·잘못된 날짜도 오류 없음) ${kpiAdmin.error || kpiAdmin.rows.length}`);
   const kAgent = kpiAdmin.rows.find(x => x.user_id === USER_A_AGENT);
-  assertOk(Number(kAgent?.contract_count) === 1 && Number(kAgent?.total_fee_revenue) === 300, `KPI 이번 달(한국) 계약 1건·300만원 (${kAgent?.contract_count}/${kAgent?.total_fee_revenue})`);
+  assertOk(Number(kAgent?.contracted_count) === 1 && Number(kAgent?.total_contract_fee) === 300, `KPI 이번 달(한국) 계약 1건·300만원 (${kAgent?.contracted_count}/${kAgent?.total_contract_fee})`);
   const kpiAgent = await asUser(A_AGENT, `SELECT * FROM public.get_agent_performance_kpi(NULL, NULL)`);
   assertOk(!kpiAgent.error && kpiAgent.rows.length === 1 && kpiAgent.rows[0].user_id === USER_A_AGENT, `KPI 상담원 = 본인 줄만 ${kpiAgent.error || kpiAgent.rows.length}`);
   const dncX = await asUser(B_AGENT, `SELECT public.register_dnc_number('01011110001', 'refusal', 'CASE-A1', NULL)`);
@@ -591,6 +634,235 @@ log('\n--- 14. 전체 점검: 열린 정책·RLS 꺼진 회사 표·anon 실행 
                           'agent_attendance_logs','agent_payroll_profiles','lead_vendors','org_dnc_numbers','org_incentive_settings')
         AND has_table_privilege('anon', c.oid, 'SELECT')`);
   assertOk(anonTables.rows.length === 0, `새 표 anon SELECT 권한 없음 (${anonTables.rows.map(r => r.relname).join(', ')})`);
+}
+
+// ---------------------------------------------------------------
+// 036~056 최신 보안 정책 (054·055 중심)
+// ---------------------------------------------------------------
+const ORG_C = '30000000-0000-0000-0000-00000000000c';           // 좌석 검사 전용 회사
+const USER_C_OWNER = 'c1111111-1111-1111-1111-111111111111';
+const USER_C_AGENT = 'c2222222-2222-2222-2222-222222222222';
+const USER_A_SUBADMIN = 'a4444444-4444-4444-4444-444444444444'; // 회사 A 팀장 (role admin, Tier 1, 팀 권한 없음)
+const C_OWNER = ['authenticated', USER_C_OWNER, 'owner@gamma.com'];
+const A_SUBADMIN = ['authenticated', USER_A_SUBADMIN, 'sub@alpha.com'];
+
+log('\n--- 15. 036~056 새 표 회사 간 격리 (training·문의·녹음·DNC) ---');
+await db.exec(`
+  INSERT INTO training_sessions (id, org_id, user_id, agent_name, record_json) VALUES
+    ('TS-A1', '${ORG_A}', '${USER_A_AGENT}', '알파상담원', '{}'),
+    ('TS-B1', '${ORG_B}', '${USER_B_AGENT}', '베타상담원', '{}');
+  INSERT INTO training_exam_results (org_id, user_id, user_email, level, round, score) VALUES
+    ('${ORG_A}', '${USER_A_AGENT}', 'agent@alpha.com', 'basic', 1, 20),
+    ('${ORG_B}', '${USER_B_AGENT}', 'agent@beta.com', 'basic', 1, 22);
+  INSERT INTO support_inquiries (id, org_id, user_id, user_email, subject, content) VALUES
+    ('51000000-0000-0000-0000-00000000000a', '${ORG_A}', '${USER_A_ADMIN}', 'admin@alpha.com', '알파 문의', '내용'),
+    ('51000000-0000-0000-0000-00000000000b', '${ORG_B}', '${USER_B_ADMIN}', 'admin@beta.com', '베타 문의', '내용');
+`);
+{
+  // [표, 회사 A 대표가 볼 자기 회사 행 수]
+  const NEW_ISO = [['training_sessions', 1], ['training_exam_results', 1], ['support_inquiries', 1], ['call_recordings', 1], ['org_dnc_numbers', 1]];
+  for (const [t, expectA] of NEW_ISO) {
+    const own = await count(A_ADMIN, t, `org_id = '${ORG_A}'`);
+    assertOk(own.cnt === expectA, `[${t}] 회사 A 대표: 자기 회사 행 ${expectA}건 (${own.cnt}${own.error ? ' ' + own.error : ''})`);
+    const cross = await count(A_ADMIN, t, `org_id = '${ORG_B}'`);
+    assertOk(cross.cnt === 0, `[${t}] 회사 A 대표가 회사 B 행 조회 ➔ 0건 (${cross.cnt}${cross.error ? ' ' + cross.error : ''})`);
+    const an = await count(ANON, t);
+    assertOk(an.cnt === 0 || isDenied(an.error), `[${t}] anon 조회 ➔ 0건/권한 없음`);
+  }
+  const tsAgent2 = await count(A_AGENT2, 'training_sessions');
+  assertOk(tsAgent2.cnt === 0, `상담원2는 동료 모의통화 기록 안 보임 (${tsAgent2.cnt})`);
+  const tsAgent = await count(A_AGENT, 'training_sessions');
+  assertOk(tsAgent.cnt === 1, `상담원 본인 모의통화 기록 1건 (${tsAgent.cnt})`);
+  const tsX = await asUser(B_AGENT, `INSERT INTO training_sessions (id, org_id, user_id, record_json) VALUES ('TS-X', '${ORG_A}', '${USER_B_AGENT}', '{}') RETURNING 1`);
+  assertOk(!!tsX.error, `회사 B 상담원이 org_id=회사 A 로 모의통화 기록 INSERT ➔ 거부`);
+  const exX = await asUser(A_AGENT, `INSERT INTO training_exam_results (user_id, level, round) VALUES ('${USER_A_AGENT2}', 'basic', 2) RETURNING 1`);
+  assertOk(!!exX.error, `상담원이 동료 이름으로 시험 결과 INSERT ➔ 거부`);
+  const reply = await asUser(A_ADMIN, `UPDATE support_inquiries SET admin_reply = '셀프 답변' WHERE id = '51000000-0000-0000-0000-00000000000a' RETURNING 1`);
+  assertOk(!!reply.error, `문의 작성자가 답변 칸 수정 ➔ 거부 (055 trg_guard_support_inquiry_update)`);
+  const close = await asUser(A_ADMIN, `UPDATE support_inquiries SET status = 'closed' WHERE id = '51000000-0000-0000-0000-00000000000a' RETURNING 1`);
+  assertOk(!close.error && close.rows.length === 1, `문의 작성자 "닫기"는 가능 ${close.error || ''}`);
+}
+
+log('\n--- 16. 상담원 settings 재무·비밀 키 차단 (054 lm_settings_member_read) ---');
+await db.exec(`
+  INSERT INTO settings (org_id, key, value) VALUES
+    ('${ORG_A}', 'expenses', '[{"amount": 1000}]'),
+    ('${ORG_A}', 'feature_permissions', '{"maxSeats": 20}'),
+    ('${ORG_A}', 'brevo_api_key', '"BREVO_SECRET_ALPHA"'),
+    ('${ORG_A}', 'statusStages', '["신규접수"]')
+  ON CONFLICT (org_id, key) DO UPDATE SET value = EXCLUDED.value;
+`);
+{
+  const SECRET_KEYS = `key IN ('expenses', 'feature_permissions', 'brevo_api_key')`;
+  for (const k of ['expenses', 'feature_permissions', 'brevo_api_key']) {
+    const ag = await count(A_AGENT, 'settings', `key = '${k}'`);
+    assertOk(ag.cnt === 0, `상담원이 자기 회사 settings.${k} 조회 ➔ 0건 (${ag.cnt}${ag.error ? ' ' + ag.error : ''})`);
+  }
+  const ad = await count(A_ADMIN, 'settings', `org_id = '${ORG_A}' AND ${SECRET_KEYS}`);
+  assertOk(ad.cnt === 3, `대표는 세 키 모두 조회 (${ad.cnt})`);
+  const plain = await count(A_AGENT, 'settings', `key = 'statusStages'`);
+  assertOk(plain.cnt === 1, `상담원도 일반 키(statusStages)는 조회 (${plain.cnt})`);
+  const fpWrite = await asUser(A_ADMIN, `UPDATE settings SET value = '{"maxSeats": 999}' WHERE org_id = '${ORG_A}' AND key = 'feature_permissions' RETURNING 1`);
+  assertOk(!!fpWrite.error, `회사 대표가 settings.feature_permissions 수정 ➔ 거부 (054 trg_guard_settings_platform_keys)`);
+}
+
+log('\n--- 17. 좌석 상한 (054 INSERT 트리거 · 055 되살리기 트리거) ---');
+await db.exec(`
+  INSERT INTO organizations (id, name, slug) VALUES ('${ORG_C}', 'TM 감마 좌석검사', 'gamma');
+  INSERT INTO auth.users (id, email) VALUES
+    ('${USER_C_OWNER}', 'owner@gamma.com'), ('${USER_C_AGENT}', 'agent@gamma.com');
+  INSERT INTO org_members (org_id, user_id, role, status) VALUES
+    ('${ORG_C}', '${USER_C_OWNER}', 'owner', 'active'),
+    ('${ORG_C}', '${USER_C_AGENT}', 'agent', 'active');
+  -- 좌석이 남을 때 이미 수락된 초대 1건 (나중에 되살리기 시도)
+  INSERT INTO org_invites (id, org_id, email, role, accepted_at) VALUES
+    ('71000000-0000-0000-0000-00000000000c', '${ORG_C}', 'agent@gamma.com', 'agent', now());
+  -- 서버 권한(auth.uid() 없음)으로 좌석 2개 = 활성 멤버 2명 → 꽉 참
+  UPDATE organizations SET feature_permissions = '{"maxSeats": 2}' WHERE id = '${ORG_C}';
+`);
+{
+  const seatIns = await asUser(C_OWNER, `INSERT INTO org_invites (org_id, email, role) VALUES ('${ORG_C}', 'new@gamma.com', 'agent') RETURNING 1`);
+  assertOk(!!seatIns.error && /좌석/.test(seatIns.error), `좌석 2/2: 대표 초대 INSERT ➔ 거부 (${seatIns.error || '들어감!'})`);
+  const seatSrv = await asUser(['service_role', null, null], `INSERT INTO public.org_invites (org_id, email, role) VALUES ('${ORG_C}', 'srv@gamma.com', 'agent') RETURNING 1`);
+  assertOk(!!seatSrv.error && /좌석/.test(seatSrv.error), `좌석 2/2: 서버 권한 INSERT 도 트리거가 거부 (${seatSrv.error || '들어감!'})`);
+  const revive = await asUser(C_OWNER, `UPDATE org_invites SET accepted_at = NULL WHERE id = '71000000-0000-0000-0000-00000000000c' RETURNING 1`);
+  assertOk(!!revive.error && /좌석/.test(revive.error), `수락된 초대 되살리기(accepted_at → NULL) ➔ 거부 (055 trg_enforce_invite_seat_limit_upd) (${revive.error || '되살아남!'})`);
+  await db.exec(`UPDATE organizations SET feature_permissions = '{"maxSeats": 3}' WHERE id = '${ORG_C}'`);
+  const seatOk = await asUser(C_OWNER, `INSERT INTO org_invites (org_id, email, role) VALUES ('${ORG_C}', 'new@gamma.com', 'agent') RETURNING org_id`);
+  assertOk(!seatOk.error && seatOk.rows[0]?.org_id === ORG_C, `좌석 2/3: 대표 초대 INSERT 성공 (대조군) ${seatOk.error || ''}`);
+  await db.exec(`UPDATE organizations SET feature_permissions = '{"maxSeats": 2}' WHERE id = '${ORG_C}'`);
+}
+
+log('\n--- 18. 직급 통제 (055 lm_admin_has · 초대·삭제 정책) ---');
+await db.exec(`
+  INSERT INTO auth.users (id, email) VALUES ('${USER_A_SUBADMIN}', 'sub@alpha.com');
+  INSERT INTO org_members (org_id, user_id, role, status, admin_permissions) VALUES
+    ('${ORG_A}', '${USER_A_SUBADMIN}', 'admin', 'active', '{"tier": 1}');
+`);
+{
+  const delOwner = await asUser(A_SUBADMIN, `DELETE FROM org_members WHERE user_id = '${USER_A_ADMIN}' RETURNING 1`);
+  assertOk(delOwner.rows.length === 0, `팀장(Tier 1)이 대표 삭제 ➔ 0건 (${delOwner.error || delOwner.rows.length})`);
+  const delAgent = await asUser(A_SUBADMIN, `DELETE FROM org_members WHERE user_id = '${USER_A_AGENT2}' RETURNING 1`);
+  assertOk(delAgent.rows.length === 0, `팀장(정지 권한 없음)이 상담원 삭제 ➔ 0건 (${delAgent.error || delAgent.rows.length})`);
+  const subInv = await asUser(A_SUBADMIN, `INSERT INTO org_invites (org_id, email, role) VALUES ('${ORG_A}', 'x@alpha.com', 'agent') RETURNING 1`);
+  assertOk(!!subInv.error, `팀장(초대 권한 없음) 초대 INSERT ➔ 거부 (${subInv.error ? '거부됨' : '들어감!'})`);
+  const ownInv = await asUser(A_ADMIN, `INSERT INTO org_invites (org_id, email, role) VALUES ('${ORG_A}', 'x@alpha.com', 'agent') RETURNING org_id`);
+  assertOk(!ownInv.error && ownInv.rows[0]?.org_id === ORG_A, `대표 초대 INSERT 성공 ${ownInv.error || ''}`);
+  const ownAdmInv = await asUser(A_ADMIN, `INSERT INTO org_invites (org_id, email, role) VALUES ('${ORG_A}', 'adm@alpha.com', 'admin') RETURNING 1`);
+  assertOk(!ownAdmInv.error && ownAdmInv.rows.length === 1, `대표는 관리자 초대도 가능 ${ownAdmInv.error || ''}`);
+  const ownDel = await asUser(A_ADMIN, `DELETE FROM org_members WHERE user_id = '${USER_A_AGENT2}' RETURNING 1`);
+  assertOk(ownDel.rows.length === 1, `대표는 상담원 삭제 가능 (대조군) ${ownDel.error || ''}`);
+}
+
+log('\n--- 19. organizations 보호 칸 (055 trg_guard_org_protected_cols) ---');
+{
+  const fpOwner = await asUser(A_ADMIN, `UPDATE organizations SET feature_permissions = '{"maxSeats": 999}' WHERE id = '${ORG_A}' RETURNING 1`);
+  assertOk(!!fpOwner.error, `대표가 organizations.feature_permissions 변경 ➔ 거부 (${fpOwner.error ? '거부됨' : '바뀜!'})`);
+  const fpSub = await asUser(A_SUBADMIN, `UPDATE organizations SET feature_permissions = '{"maxSeats": 999}' WHERE id = '${ORG_A}' RETURNING 1`);
+  assertOk(!!fpSub.error || fpSub.rows.length === 0, `관리자가 organizations.feature_permissions 변경 ➔ 거부`);
+  const stOwner = await asUser(A_ADMIN, `UPDATE organizations SET status = 'suspended' WHERE id = '${ORG_A}' RETURNING 1`);
+  assertOk(!!stOwner.error, `대표가 organizations.status 변경 ➔ 거부`);
+  const nameOwner = await asUser(A_ADMIN, `UPDATE organizations SET name = 'TM 알파 새이름' WHERE id = '${ORG_A}' RETURNING name`);
+  assertOk(!nameOwner.error && nameOwner.rows[0]?.name === 'TM 알파 새이름', `대표가 회사 이름 변경 가능 ${nameOwner.error || ''}`);
+  const nameSub = await asUser(A_SUBADMIN, `UPDATE organizations SET name = 'TM 알파 팀장변경' WHERE id = '${ORG_A}' RETURNING name`);
+  assertOk(!nameSub.error && nameSub.rows.length === 1, `관리자도 회사 이름 변경 가능 ${nameSub.error || ''}`);
+  const nameB = await asUser(B_ADMIN, `UPDATE organizations SET name = '해킹' WHERE id = '${ORG_A}' RETURNING 1`);
+  assertOk(nameB.rows.length === 0, `회사 B 대표가 회사 A 이름 변경 ➔ 0건`);
+}
+
+log('\n--- 20. 통화 녹음 업로드 정책 (055 call_recordings_insert · storage lm_call_rec_insert) ---');
+{
+  const recIns = (status, extra = '', pathOrg = ORG_A, caseId = 'CASE-A1') => `INSERT INTO call_recordings
+      (case_id, user_id, phone, call_started_at, storage_path, status${extra ? ', summary' : ''})
+      VALUES ('${caseId}', '${USER_A_AGENT}', '01011110001', now(), '${pathOrg}/${caseId}/20261205_101010_a2222222_1000.m4a', '${status}'${extra ? `, '${extra}'` : ''})
+      RETURNING org_id`;
+  const ok = await asUser(A_AGENT, recIns('uploaded'));
+  assertOk(!ok.error && ok.rows[0]?.org_id === ORG_A, `상담원 본인 배정 리드 녹음 INSERT (status uploaded) 성공 ${ok.error || ''}`);
+  const done = await asUser(A_AGENT, recIns('done'));
+  assertOk(!!done.error, `status 'done' 으로 INSERT ➔ 거부`);
+  const summ = await asUser(A_AGENT, recIns('uploaded', '가짜 AI 요약'));
+  assertOk(!!summ.error, `summary 채워서 INSERT ➔ 거부`);
+  const otherPath = await asUser(A_AGENT, recIns('uploaded', '', ORG_B, 'CASE-A1'));
+  assertOk(!!otherPath.error, `저장 경로가 회사 B 폴더 ➔ 거부`);
+  const otherCase = await asUser(A_AGENT, recIns('uploaded', '', ORG_B, 'CASE-B1'));
+  assertOk(!!otherCase.error, `회사 B 리드·경로로 INSERT ➔ 거부`);
+  const notMine = await asUser(A_AGENT, recIns('uploaded', '', ORG_A, 'CASE-A3'));
+  assertOk(!!notMine.error, `동료 배정 리드 녹음 INSERT ➔ 거부`);
+  const objOk = await asUser(A_AGENT, `INSERT INTO storage.objects (bucket_id, name, owner) VALUES ('call-recordings', '${ORG_A}/CASE-A1/x.m4a', '${USER_A_AGENT}') RETURNING 1`);
+  assertOk(!objOk.error && objOk.rows.length === 1, `storage: 자기 회사/본인 리드 경로 업로드 성공 ${objOk.error || ''}`);
+  const objX = await asUser(A_AGENT, `INSERT INTO storage.objects (bucket_id, name, owner) VALUES ('call-recordings', '${ORG_B}/CASE-B1/x.m4a', '${USER_A_AGENT}') RETURNING 1`);
+  assertOk(!!objX.error, `storage: 회사 B 경로 업로드 ➔ 거부`);
+  const objAnon = await asUser(ANON, `INSERT INTO storage.objects (bucket_id, name) VALUES ('call-recordings', '${ORG_A}/CASE-A1/y.m4a') RETURNING 1`);
+  assertOk(!!objAnon.error, `storage: anon 업로드 ➔ 거부`);
+  const bucket = (await db.query(`SELECT public, file_size_limit FROM storage.buckets WHERE id = 'call-recordings'`)).rows[0];
+  assertOk(bucket && bucket.public === false && Number(bucket.file_size_limit) === 52428800, `call-recordings 버킷 비공개·50MB (${JSON.stringify(bucket)})`);
+}
+
+log('\n--- 21. 함수 실행 권한·오토콜 DNC·기능 권한 조회 (055) ---');
+{
+  const purgeAnon = await db.query(`SELECT has_function_privilege('anon', 'public.get_recordings_to_purge(int)', 'EXECUTE') AS x`);
+  assertOk(purgeAnon.rows[0].x === false, `anon 은 get_recordings_to_purge 실행 불가`);
+  const purgeAuth = await db.query(`SELECT has_function_privilege('authenticated', 'public.get_recordings_to_purge(int)', 'EXECUTE') AS x`);
+  assertOk(purgeAuth.rows[0].x === false, `로그인 사용자도 get_recordings_to_purge 실행 불가 (service_role 전용)`);
+  const purgeCall = await asUser(ANON, `SELECT * FROM public.get_recordings_to_purge(10)`);
+  assertOk(!!purgeCall.error, `anon 이 get_recordings_to_purge 호출 ➔ 거부`);
+
+  // 오토콜 선점: DNC 번호는 우선순위가 가장 높아도, 캠페인 뒤에 등록돼도 절대 선점 안 됨
+  await db.exec(`
+    INSERT INTO auto_dial_campaigns (id, org_id, name, status) VALUES
+      ('c0000000-0000-0000-0000-0000000000a3', '${ORG_A}', '알파 DNC 검사', 'running');
+    INSERT INTO auto_dial_queue (id, campaign_id, org_id, case_id, assigned_agent_id, phone, priority_score) VALUES
+      ('e0000000-0000-0000-0000-0000000000d1', 'c0000000-0000-0000-0000-0000000000a3', '${ORG_A}', 'CASE-A1', 'agent@alpha.com', '010-7777-0001', 999),
+      ('e0000000-0000-0000-0000-0000000000d2', 'c0000000-0000-0000-0000-0000000000a3', '${ORG_A}', 'CASE-A1', 'agent@alpha.com', '010-9999-0001', 500),
+      ('e0000000-0000-0000-0000-0000000000d3', 'c0000000-0000-0000-0000-0000000000a3', '${ORG_A}', 'CASE-A1', 'agent@alpha.com', '010-1111-0001', 100),
+      ('e0000000-0000-0000-0000-0000000000d4', 'c0000000-0000-0000-0000-0000000000a3', '${ORG_A}', 'CASE-A1', 'agent@alpha.com', '010-2222-0009', 50);
+    -- 큐를 만든 뒤 등록된 수신거부 번호 + 회사 B 에만 있는 번호(회사 A 선점에는 영향 없어야)
+    INSERT INTO org_dnc_numbers (org_id, phone_number, reason) VALUES
+      ('${ORG_A}', '01077770001', 'refusal'),
+      ('${ORG_B}', '01022220009', 'refusal');
+  `);
+  const claimed = [];
+  for (let i = 0; i < 4; i++) {
+    const r = await asUser(A_AGENT, `SELECT id, phone FROM public.claim_next_autodial_item('c0000000-0000-0000-0000-0000000000a3', 'agent@alpha.com')`, true);
+    if (r.error) { claimed.push('ERR:' + r.error); break; }
+    if (!r.rows.length) break;
+    claimed.push(r.rows[0].phone);
+  }
+  const DNC_A = ['010-7777-0001', '010-9999-0001'];
+  assertOk(!claimed.some(p => DNC_A.includes(p)) && !claimed.some(p => p.startsWith('ERR')),
+    `claim_next_autodial_item 이 회사 A DNC 번호를 돌려주지 않음 (선점: ${claimed.join(', ') || '없음'})`);
+  assertOk(claimed.length === 2 && claimed[0] === '010-1111-0001' && claimed[1] === '010-2222-0009',
+    `DNC 아닌 2건만 우선순위 순으로 선점 (회사 B DNC 는 무관) (${claimed.join(', ')})`);
+  const dncLeft = (await db.query(`SELECT count(*)::int n FROM auto_dial_queue WHERE id IN ('e0000000-0000-0000-0000-0000000000d1','e0000000-0000-0000-0000-0000000000d2') AND status = 'pending'`)).rows[0].n;
+  assertOk(dncLeft === 2, `DNC 큐 2건은 pending 그대로 (${dncLeft})`);
+  const claimOther = await asUser(A_AGENT2, `SELECT id FROM public.claim_next_autodial_item('c0000000-0000-0000-0000-0000000000a3', 'agent@alpha.com')`);
+  assertOk(!claimOther.error && claimOther.rows.length === 0, `상담원2가 상담원1 큐 선점 시도 ➔ 0건 ${claimOther.error || ''}`);
+  const claimB = await asUser(B_AGENT, `SELECT id FROM public.claim_next_autodial_item('c0000000-0000-0000-0000-0000000000a3', 'agent@alpha.com')`);
+  assertOk(!claimB.error && claimB.rows.length === 0, `회사 B 상담원이 회사 A 캠페인 선점 ➔ 0건 ${claimB.error || ''}`);
+
+  const fpAgent = await asUser(A_AGENT, `SELECT * FROM public.get_org_feature_permissions(ARRAY['${ORG_A}']::uuid[])`);
+  assertOk(!fpAgent.error && fpAgent.rows.length === 0, `get_org_feature_permissions: 상담원 0행 ${fpAgent.error || fpAgent.rows.length}`);
+  const fpAdmin = await asUser(A_ADMIN, `SELECT * FROM public.get_org_feature_permissions(ARRAY['${ORG_A}']::uuid[])`);
+  assertOk(!fpAdmin.error && fpAdmin.rows.length === 1 && fpAdmin.rows[0].org_id === ORG_A, `get_org_feature_permissions: 회사 A 대표 1행 ${fpAdmin.error || fpAdmin.rows.length}`);
+  const fpCross = await asUser(B_ADMIN, `SELECT * FROM public.get_org_feature_permissions(ARRAY['${ORG_A}', '${ORG_B}']::uuid[])`);
+  assertOk(!fpCross.error && fpCross.rows.length === 1 && fpCross.rows[0].org_id === ORG_B, `get_org_feature_permissions: 회사 B 대표가 A·B 요청 ➔ B 1행만 ${fpCross.error || fpCross.rows.length}`);
+  const fpAnon = await asUser(ANON, `SELECT * FROM public.get_org_feature_permissions(ARRAY['${ORG_A}']::uuid[])`);
+  assertOk(!!fpAnon.error || fpAnon.rows.length === 0, `get_org_feature_permissions: anon ➔ 거부/0행`);
+  const setFp = await asUser(A_ADMIN, `SELECT public.set_org_feature_permissions('${ORG_A}', '{"maxSeats": 999}')`);
+  assertOk(!!setFp.error, `회사 대표가 set_org_feature_permissions 호출 ➔ 거부`);
+}
+
+log('\n--- 22. 054·055 가 바꾼 RPC 를 웹이 부르는 형식 그대로 호출 ---');
+{
+  // services/performance.ts, services/hr.ts = rpc('get_agent_performance_kpi', { p_start, p_end }) (2026-12-06 웹을 054 이름에 맞춤),
+  // 읽는 칸 = assigned_leads_count, total_duration_sec, callback_or_missed_count, contracted_count, total_contract_fee
+  const kpiWeb = await asUser(A_ADMIN, `SELECT * FROM public.get_agent_performance_kpi(p_start => NULL, p_end => NULL)`);
+  const webKpiCols = ['user_id', 'assigned_leads_count', 'total_calls', 'connected_calls', 'total_duration_sec', 'callback_or_missed_count', 'transferred_count', 'contracted_count', 'total_contract_fee'];
+  assertOk(!kpiWeb.error && kpiWeb.rows.length > 0 && webKpiCols.every(c => c in kpiWeb.rows[0]),
+    `get_agent_performance_kpi(p_start, p_end) 웹 호출·웹이 읽는 칸 (${kpiWeb.error || Object.keys(kpiWeb.rows[0] || {}).join(',')})`);
+  // services/hr.ts:177 = rpc('get_monthly_attendance_summary', { p_start, p_end })
+  const att = await asUser(A_ADMIN, `SELECT * FROM public.get_monthly_attendance_summary(p_start => (now() AT TIME ZONE 'Asia/Seoul')::date - 31, p_end => (now() AT TIME ZONE 'Asia/Seoul')::date + 1)`); // 057: 기간 끝 미포함 (웹은 다음 달 1일을 넘김)
+  assertOk(!att.error && att.rows.length > 0, `get_monthly_attendance_summary 실행·이번 달 출근 집계 (${att.error || att.rows.length + '행'})`);
 }
 
 {

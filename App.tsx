@@ -176,7 +176,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
   // Version Cache Buster
   useEffect(() => {
-    const CURRENT_VERSION = "4.5.1";
+    const CURRENT_VERSION = "4.5.2";
     const savedVersion = localStorage.getItem("app_version");
     if (savedVersion !== CURRENT_VERSION) {
       console.log(`Version mismatch! Saved: ${savedVersion}, Current: ${CURRENT_VERSION}. Forcing reload.`);

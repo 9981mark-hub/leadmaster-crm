@@ -3,6 +3,7 @@
 // 앱이 리드 통화 녹음을 올리면 call_recordings에 쌓이고, 웹은 듣기·AI 정리 보기·상담 정보 반영만 한다.
 // ============================================
 import { supabase } from './supabase';
+import { loadCachedOrg } from './org';
 
 export const RECORDING_BUCKET = 'call-recordings';
 
@@ -220,6 +221,38 @@ export const uploadRecordingToDrive = async (caseId: string, phone: string, file
   const [sha256, durationSec] = await Promise.all([sha256Hex(file), audioDurationSec(file)]);
   const startedAt = startedAtFromFile(file, durationSec);
   const mime = (file.type && file.type.startsWith('audio/')) ? file.type : (/\.m4a$/i.test(file.name) ? 'audio/mp4' : /\.mp3$/i.test(file.name) ? 'audio/mpeg' : /\.wav$/i.test(file.name) ? 'audio/wav' : 'audio/mp4');
+  // [2026-12-06 KIRO] 기본은 앱과 같은 Supabase Storage(비공개 call-recordings). 회사마다 구글 드라이브를 연결하지 않아도 된다.
+  // (예전엔 드라이브 연결이 없으면 409 not_connected로 새 고객사가 수동 업로드를 못 했다)
+  const orgId = loadCachedOrg()?.orgId;
+  if (orgId) {
+    onStep?.('중복 확인 중');
+    const { data: dup } = await need().from('call_recordings').select('id').eq('org_id', orgId).eq('sha256', sha256).maybeSingle();
+    if (dup?.id) return { recordingId: dup.id, driveFileId: '', exists: true, durationSec, startedAt };
+    const ext = (file.name.match(/\.([a-z0-9]{2,5})$/i)?.[1] || 'm4a').toLowerCase();
+    const storagePath = `${orgId}/${caseId}/${sha256.slice(0, 16)}_${Date.now()}.${ext}`;
+    onStep?.('비공개 저장소에 올리는 중');
+    const { error: upErr } = await need().storage.from(RECORDING_BUCKET).upload(storagePath, file, { contentType: mime, upsert: false });
+    if (upErr) throw new Error(`녹음 업로드 실패: ${upErr.message}`);
+    onStep?.('보관 확인 중');
+    const { data: row, error: insErr } = await need().from('call_recordings').insert({
+      case_id: caseId,
+      phone: String(phone || '').replace(/[^0-9]/g, ''),
+      call_started_at: startedAt,
+      duration_sec: durationSec,
+      storage_path: storagePath,
+      storage_kind: 'supabase',
+      file_name: file.name.slice(0, 200),
+      size_bytes: file.size,
+      mime_type: mime,
+      sha256,
+      source: 'web',
+    }).select('id').single();
+    if (insErr || !row?.id) {
+      await need().storage.from(RECORDING_BUCKET).remove([storagePath]).catch(() => { /* 정리 실패는 무시 */ });
+      throw new Error(`녹음 기록 저장 실패: ${insErr?.message || '알 수 없는 오류'}`);
+    }
+    return { recordingId: row.id, driveFileId: '', exists: false, durationSec, startedAt };
+  }
   onStep?.('드라이브 준비 중');
   const st = await callUpload({
     action: 'start', source: 'web', case_id: caseId, phone: String(phone || '').replace(/[^0-9]/g, ''),

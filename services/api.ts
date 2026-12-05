@@ -1739,7 +1739,8 @@ export const updateCase = async (caseId: string, updates: Partial<Case>): Promis
   if (idx === -1) throw new Error('Case not found');
 
   const prevStatus = localCases[idx].status;
-  const updated = {
+  const before = localCases[idx];
+  let updated: Case = {
     ...localCases[idx],
     ...updates,
     updatedAt: new Date().toISOString()
@@ -1761,7 +1762,15 @@ export const updateCase = async (caseId: string, updates: Partial<Case>): Promis
   // [HYBRID MODE] Write to Supabase first (primary), then Sheets (backup)
   if (isSupabaseEnabled()) {
     try {
-      await updateCaseInSupabase(caseId, updates);
+      const server = await updateCaseInSupabase(caseId, updates);
+      // [2026-12-05 KIRO] 수정 시각은 서버 값으로 맞춘다 (PC 시계가 빠르면 다른 사람의 수정이 무시되던 문제)
+      if (server?.updatedAt) {
+        const i = localCases.findIndex(c => c.caseId === caseId);
+        if (i > -1 && localCases[i] === updated) {
+          updated = { ...updated, updatedAt: server.updatedAt };
+          localCases[i] = updated;
+        }
+      }
       console.log('[Sync] Case updated in Supabase:', caseId);
       // [015] 접근 기록: 휴지통으로 옮김 / 휴지통에서 꺼냄 (목록·상세·여러 건 모두 여기를 지난다)
       if (updates.status !== undefined && updates.status !== prevStatus) {
@@ -1772,7 +1781,15 @@ export const updateCase = async (caseId: string, updates: Partial<Case>): Promis
         }
       }
     } catch (err) {
-      console.error('[Sync] Supabase update failed, will rely on Sheets:', err);
+      console.error('[Sync] Supabase update failed:', err);
+      // [2026-12-05 KIRO] 서버 저장 실패 → 화면 캐시도 저장 전 값으로 되돌린다 (그 사이 다른 수정이 없을 때만).
+      // 예전엔 캐시에 실패한 값이 남고 updatedAt이 더 최신이라 다음 동기화에서도 서버 값으로 안 돌아왔다.
+      const i = localCases.findIndex(c => c.caseId === caseId);
+      if (i > -1 && localCases[i] === updated) {
+        localCases[i] = before;
+        saveToStorage();
+        notifyListeners();
+      }
       throw err; // [Fix] Propagate error
     }
   }

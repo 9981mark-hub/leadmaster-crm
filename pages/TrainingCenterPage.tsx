@@ -100,6 +100,7 @@ import { useConfirmDialog } from '../contexts/ConfirmDialogContext';
 import { OnboardingPipelineTab } from '../components/training/OnboardingPipelineTab';
 import { completeOnboardingStep } from '../services/trainingOnboardingService';
 import { LeadSelect } from '../components/common/LeadSelect';
+import { ExamResultsAdminPanel } from '../components/training/ExamResultsAdminPanel';
 
 type TabMode = 'onboarding' | 'random' | 'clinic' | 'standard' | 'education' | 'admin';
 
@@ -1792,6 +1793,15 @@ export default function TrainingCenterPage() {
                   </tbody>
                 </table>
               </div>
+            )}
+
+            {/* 상담역량 평가시험(300제) 결과 — 관리자 전용 */}
+            {!isAgent && (
+              <ExamResultsAdminPanel
+                canViewAll={canViewAll}
+                myTeam={myTeam}
+                teamFilter={selectedTeamFilter}
+              />
             )}
           </div>
         )

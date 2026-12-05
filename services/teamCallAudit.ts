@@ -47,8 +47,14 @@ export interface TeamCallAuditItem {
 
   summaryText: string;
   summarySnippet: string;
+  /** 목록 조회에서는 빈 배열. 상세를 열 때 fetchCallAuditDetail로 채운다. */
   transcript: Array<{ t: string; speaker: string; text: string }>;
+  /** 목록 조회에서는 0 (건수 미확인). 상세를 불러오면 실제 건수. */
   transcriptCount: number;
+  /** 대화록이 있는지 (목록에서는 첫 발화만 확인) */
+  hasTranscript: boolean;
+  /** transcript·전체 extracted를 불러왔는지 */
+  detailLoaded: boolean;
 
   hasAudio: boolean;
   storageKind: 'supabase' | 'gdrive';
@@ -261,11 +267,15 @@ export async function fetchTeamCallAudits(
 }> {
   const { startDate, endDate } = getKstDateRange(filter.preset, filter.customDate);
 
+  // 2026-12-06 [KIRO]: 목록에는 큰 칸(transcript 전체·extracted 전체)을 받지 않는다 (대역폭 절감).
+  // 목록 화면이 쓰는 extracted 일부(판정·사무실 요약·특이사항)와 대화록 유무(첫 발화)만 JSON 경로로 받는다.
   let query = need()
     .from('call_recordings')
     .select(
       'id, case_id, user_id, phone, direction, call_started_at, duration_sec, storage_path, ' +
-      'file_name, size_bytes, mime_type, source_app, status, error, summary, transcript, extracted, ' +
+      'file_name, size_bytes, mime_type, source_app, status, error, summary, ' +
+      'ex_qualification:extracted->qualification, ex_office_summary:extracted->>office_summary, ' +
+      'ex_special_notes:extracted->>special_notes, transcript_first:transcript->0, ' +
       'storage_kind, drive_file_id, archive_status, source, created_at'
     )
     .gte('call_started_at', startDate)
@@ -304,13 +314,24 @@ export async function fetchTeamCallAudits(
   const rawRows: any[] = data || [];
 
   // 가공
-  const allItems: TeamCallAuditItem[] = rawRows.map(r => {
+  const allItems: TeamCallAuditItem[] = rawRows.map(row => {
+    // 목록용 가벼운 extracted (판정·요약 계산에 필요한 칸만)
+    const lightExtracted =
+      row.ex_qualification || row.ex_office_summary || row.ex_special_notes
+        ? {
+            ...(row.ex_qualification ? { qualification: row.ex_qualification } : {}),
+            ...(row.ex_office_summary ? { office_summary: row.ex_office_summary } : {}),
+            ...(row.ex_special_notes ? { special_notes: row.ex_special_notes } : {}),
+          }
+        : undefined;
+    const r = { ...row, extracted: lightExtracted };
     const c = caseMap.get(r.case_id);
     const m = r.user_id ? memberMap.get(r.user_id) : undefined;
     const qual = evaluateQualification(r);
     const { formattedDate, formattedTime } = formatCallDateTime(r.call_started_at);
 
-    const transcriptArr = Array.isArray(r.transcript) ? r.transcript : [];
+    const transcriptArr: Array<{ t: string; speaker: string; text: string }> = [];
+    const hasTranscript = row.transcript_first != null;
     const summaryText = r.extracted?.office_summary || r.summary || '';
     const snippet = extractSummarySnippet(r);
 
@@ -364,7 +385,9 @@ export async function fetchTeamCallAudits(
       summaryText,
       summarySnippet: snippet,
       transcript: transcriptArr,
-      transcriptCount: transcriptArr.length,
+      transcriptCount: 0,
+      hasTranscript,
+      detailLoaded: false,
 
       hasAudio: Boolean(r.drive_file_id || r.storage_path),
       storageKind: r.storage_kind === 'gdrive' ? 'gdrive' : 'supabase',
@@ -419,4 +442,72 @@ export async function fetchTeamCallAudits(
   }
 
   return { items: filtered, stats };
+}
+
+export interface CallAuditDetail {
+  id: string;
+  transcript: Array<{ t: string; speaker: string; text: string }>;
+  extracted?: any;
+  summary?: string;
+}
+
+// 같은 페이지에서 다시 열면 서버에 다시 묻지 않는다 (최근 50건)
+const detailCache = new Map<string, CallAuditDetail>();
+
+/**
+ * 녹음 1건의 대화록(transcript)·전체 AI 정리(extracted)를 불러온다.
+ * 목록(fetchTeamCallAudits)은 큰 칸을 받지 않으므로 상세를 열 때만 호출한다.
+ */
+export async function fetchCallAuditDetail(id: string): Promise<CallAuditDetail> {
+  const cached = detailCache.get(id);
+  if (cached) return cached;
+  const { data, error } = await need()
+    .from('call_recordings')
+    .select('id, summary, transcript, extracted')
+    .eq('id', id)
+    .maybeSingle();
+  if (error) {
+    console.error('[teamCallAudit] detail fetch failed:', error);
+    throw error;
+  }
+  const row: any = data || {};
+  const detail: CallAuditDetail = {
+    id,
+    transcript: Array.isArray(row.transcript) ? row.transcript : [],
+    extracted: row.extracted || undefined,
+    summary: row.summary || undefined,
+  };
+  if (detailCache.size >= 50) {
+    const firstKey = detailCache.keys().next().value;
+    if (firstKey !== undefined) detailCache.delete(firstKey);
+  }
+  detailCache.set(id, detail);
+  return detail;
+}
+
+/** 목록 항목에 상세(대화록·전체 extracted)를 합친다. 판정·요약은 전체 extracted 기준으로 다시 계산. */
+export function applyCallAuditDetail(item: TeamCallAuditItem, detail: CallAuditDetail): TeamCallAuditItem {
+  const summary = detail.summary ?? item.rawRecording.summary;
+  const full = {
+    status: item.status,
+    duration_sec: item.durationSec,
+    summary,
+    extracted: detail.extracted,
+  };
+  return {
+    ...item,
+    qualification: evaluateQualification(full),
+    summaryText: detail.extracted?.office_summary || summary || '',
+    summarySnippet: extractSummarySnippet(full),
+    transcript: detail.transcript,
+    transcriptCount: detail.transcript.length,
+    hasTranscript: detail.transcript.length > 0,
+    detailLoaded: true,
+    rawRecording: {
+      ...item.rawRecording,
+      summary: summary || undefined,
+      transcript: detail.transcript,
+      extracted: detail.extracted || undefined,
+    },
+  };
 }

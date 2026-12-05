@@ -4,7 +4,7 @@ import {
   Play, Pause, RotateCcw, Volume2, VolumeX, AlertCircle, Check, Loader2,
   Calendar, ArrowRight, ShieldCheck, Tag
 } from 'lucide-react';
-import { TeamCallAuditItem } from '../../services/teamCallAudit';
+import { TeamCallAuditItem, fetchCallAuditDetail, applyCallAuditDetail } from '../../services/teamCallAudit';
 import { getPlayableUrl } from '../../services/recordings';
 import { useToast } from '../../contexts/ToastContext';
 import { useNavigate } from 'react-router-dom';
@@ -12,11 +12,48 @@ import { useNavigate } from 'react-router-dom';
 interface TeamCallDetailModalProps {
   item: TeamCallAuditItem | null;
   onClose: () => void;
+  /** 대화록·전체 AI 정리를 불러온 뒤 목록 갱신용 */
+  onDetailLoaded?: (item: TeamCallAuditItem) => void;
 }
 
-export const TeamCallDetailModal: React.FC<TeamCallDetailModalProps> = ({ item, onClose }) => {
+export const TeamCallDetailModal: React.FC<TeamCallDetailModalProps> = ({ item: baseItem, onClose, onDetailLoaded }) => {
   const { showToast } = useToast();
   const navigate = useNavigate();
+
+  // 2026-12-06 [KIRO]: 목록은 대화록·전체 AI 정리를 받지 않으므로 상세를 열 때 1건만 불러온다.
+  const [loadedItem, setLoadedItem] = useState<TeamCallAuditItem | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const onDetailLoadedRef = useRef(onDetailLoaded);
+  onDetailLoadedRef.current = onDetailLoaded;
+
+  useEffect(() => {
+    setLoadedItem(null);
+    setDetailError(null);
+    if (!baseItem) return;
+    if (baseItem.detailLoaded) {
+      setLoadedItem(baseItem);
+      return;
+    }
+    let alive = true;
+    setDetailLoading(true);
+    fetchCallAuditDetail(baseItem.id)
+      .then(detail => {
+        if (!alive) return;
+        const merged = applyCallAuditDetail(baseItem, detail);
+        setLoadedItem(merged);
+        onDetailLoadedRef.current?.(merged);
+      })
+      .catch(err => {
+        if (alive) setDetailError(err?.message || '대화록을 불러오지 못했습니다.');
+      })
+      .finally(() => {
+        if (alive) setDetailLoading(false);
+      });
+    return () => { alive = false; };
+  }, [baseItem]);
+
+  const item = loadedItem && baseItem && loadedItem.id === baseItem.id ? loadedItem : baseItem;
 
   // 오디오 플레이어 상태
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -38,7 +75,7 @@ export const TeamCallDetailModal: React.FC<TeamCallDetailModalProps> = ({ item, 
 
   // 모달 오픈 시 오디오 URL 발급
   useEffect(() => {
-    if (!item) {
+    if (!baseItem) {
       setAudioUrl(null);
       setIsPlaying(false);
       return;
@@ -46,13 +83,13 @@ export const TeamCallDetailModal: React.FC<TeamCallDetailModalProps> = ({ item, 
 
     let isMounted = true;
     setCurrentTime(0);
-    setDuration(item.durationSec || 0);
+    setDuration(baseItem.durationSec || 0);
     setIsPlaying(false);
     setAudioError(null);
 
-    if (item.hasAudio && item.rawRecording) {
+    if (baseItem.hasAudio && baseItem.rawRecording) {
       setAudioLoading(true);
-      getPlayableUrl(item.rawRecording)
+      getPlayableUrl(baseItem.rawRecording)
         .then(url => {
           if (isMounted) {
             setAudioUrl(url);
@@ -76,7 +113,7 @@ export const TeamCallDetailModal: React.FC<TeamCallDetailModalProps> = ({ item, 
         audioRef.current.pause();
       }
     };
-  }, [item]);
+  }, [baseItem]); // 상세(대화록) 로딩으로 item이 바뀌어도 재생 주소를 다시 받지 않음
 
   // ESC 키로 닫기
   useEffect(() => {
@@ -375,7 +412,7 @@ export const TeamCallDetailModal: React.FC<TeamCallDetailModalProps> = ({ item, 
                 <ListOrdered size={16} className="text-primary" />
                 <span>STT 화자별 대화록</span>
                 <span className="px-2 py-0.5 rounded-full text-xs font-normal bg-muted text-muted-foreground border border-border font-mono">
-                  발화 {item.transcriptCount}건
+                  {detailLoading ? '불러오는 중' : `발화 ${item.transcriptCount}건`}
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -405,7 +442,17 @@ export const TeamCallDetailModal: React.FC<TeamCallDetailModalProps> = ({ item, 
 
             {/* 대화록 버블 리스트 */}
             <div className="flex-1 p-4 overflow-y-auto max-h-[550px] space-y-3 bg-muted/10">
-              {item.transcriptCount === 0 ? (
+              {detailLoading ? (
+                <div className="flex flex-col items-center justify-center py-12 text-muted-foreground gap-2">
+                  <Loader2 size={24} className="animate-spin text-primary" />
+                  <p className="text-xs">대화록을 불러오는 중...</p>
+                </div>
+              ) : detailError ? (
+                <div className="flex flex-col items-center justify-center py-12 text-destructive gap-2">
+                  <AlertCircle size={24} />
+                  <p className="text-xs">{detailError}</p>
+                </div>
+              ) : item.transcriptCount === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 text-muted-foreground gap-2">
                   <ListOrdered size={36} className="opacity-20" />
                   <p className="text-xs">기록된 STT 대화록이 없습니다.</p>

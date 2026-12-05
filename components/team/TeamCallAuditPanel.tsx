@@ -100,6 +100,11 @@ export default function TeamCallAuditPanel({ members: initialMembers }: TeamCall
     loadData();
   }, [loadData]);
 
+  // 상세에서 대화록을 불러오면 목록의 해당 줄도 실제 건수로 바꾼다 (다시 열 때 재요청 없음)
+  const handleDetailLoaded = useCallback((loaded: TeamCallAuditItem) => {
+    setItems(prev => prev.map(i => (i.id === loaded.id ? loaded : i)));
+  }, []);
+
   // 페이징 계산
   const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
   const paginatedItems = useMemo(() => {
@@ -459,9 +464,9 @@ export default function TeamCallAuditPanel({ members: initialMembers }: TeamCall
 
                     {/* 7. 대화록 건수 */}
                     <td className="py-3 px-4 text-center whitespace-nowrap">
-                      {item.transcriptCount > 0 ? (
+                      {item.hasTranscript ? (
                         <span className="px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 font-mono text-xs">
-                          {item.transcriptCount}건
+                          {item.detailLoaded ? `${item.transcriptCount}건` : '있음'}
                         </span>
                       ) : (
                         <span className="text-gray-600 dark:text-gray-300 dark:text-gray-600">-</span>
@@ -529,6 +534,7 @@ export default function TeamCallAuditPanel({ members: initialMembers }: TeamCall
         <TeamCallDetailModal
           item={selectedItem}
           onClose={() => setSelectedItem(null)}
+          onDetailLoaded={handleDetailLoaded}
         />
       )}
 

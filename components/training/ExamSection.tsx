@@ -8,6 +8,7 @@ import {
   loadLevelExamProgress,
   saveExamRoundResult,
   resetLevelExamProgress,
+  syncMyExamResultsFromServer,
 } from '../../services/trainingExamBank';
 import { useToast } from '../../contexts/ToastContext';
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext';
@@ -136,6 +137,17 @@ export const ExamSection: React.FC = () => {
   useEffect(() => {
     setProgress(loadLevelExamProgress(selectedLevel));
   }, [selectedLevel]);
+
+  // 2026-12-06 [KIRO]: 새 PC에서도 내 서버 기록이 보이도록 한 번 합친다 (페이지 로드당 1회 조회)
+  const selectedLevelRef = useRef<ExamLevel>(selectedLevel);
+  selectedLevelRef.current = selectedLevel;
+  useEffect(() => {
+    let alive = true;
+    syncMyExamResultsFromServer().then((changed) => {
+      if (alive && changed) setProgress(loadLevelExamProgress(selectedLevelRef.current));
+    });
+    return () => { alive = false; };
+  }, []);
 
   // 타이머 효과
   useEffect(() => {

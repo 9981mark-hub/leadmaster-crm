@@ -64,6 +64,24 @@ const saveLocalApplications = (list: OrgApplication[]) => {
 };
 
 /** 신규 가입 신청서 및 약관 동의 제출 (전자계약 체결) */
+/** 가입 신청 2단계: 사업자번호·세금계산서 메일 저장 (057 RPC, 신청 후 하루 안·대표 이메일 일치) */
+export const saveOrgApplicationTaxInfo = async (
+  applicationId: string,
+  ownerEmail: string,
+  businessNumber: string,
+  taxInvoiceEmail: string,
+): Promise<void> => {
+  if (!supabase) throw new Error('서버에 연결할 수 없습니다');
+  const { data, error } = await supabase.rpc('update_org_application_tax_info', {
+    p_application_id: applicationId,
+    p_owner_email: ownerEmail,
+    p_business_number: businessNumber,
+    p_tax_invoice_email: taxInvoiceEmail,
+  });
+  if (error) throw new Error(error.message);
+  if (data !== true) throw new Error('신청 정보를 찾지 못했습니다. support@lmaster.xyz로 사업자 정보를 보내 주세요.');
+};
+
 export const submitOrgApplication = async (input: OrgApplicationInput): Promise<OrgApplication> => {
   const companyName = input.companyName.trim();
   const ownerName = (input.ownerName || '').trim() || `${companyName} 대표`;
@@ -125,29 +143,16 @@ export const submitOrgApplication = async (input: OrgApplicationInput): Promise<
       if (!error && data?.ok) {
         newApp.id = data.application_id || newApp.id;
         newApp.createdAt = data.agreed_at || newApp.createdAt;
-      } else if (error) {
-        console.warn('[OrgApp] RPC submit failed, trying fallback insert:', error.message);
-        // Fallback: 일반 insert
-        const { data: fallbackData } = await supabase
-          .from('org_applications')
-          .insert({
-            company_name: companyName,
-            owner_name: ownerName,
-            owner_email: ownerEmail,
-            phone,
-            agent_count_tier: agentCountTier,
-            memo,
-            status: 'pending',
-            selected_plan: selectedPlan,
-            business_number: businessNumber,
-            tax_invoice_email: taxInvoiceEmail,
-          })
-          .select()
-          .single();
-        if (fallbackData) newApp.id = fallbackData.id;
+      } else {
+        throw new Error(
+          error?.message?.includes('횟수') ? error.message
+            : '가입 신청을 서버에 저장하지 못했습니다. 잠시 후 다시 시도하시거나 support@lmaster.xyz로 문의해 주세요.'
+        );
       }
-    } catch (e) {
-      console.warn('[OrgApp] Supabase network error:', e);
+    } catch (e: any) {
+      // 2026-12-06 [KIRO]: 예전엔 서버 저장이 실패해도 화면은 "접수 완료"를 띄웠다(신청자 브라우저에만 남아 플랫폼 관리자가 못 봄).
+      console.warn('[OrgApp] Supabase submit failed:', e);
+      throw e instanceof Error ? e : new Error('가입 신청을 서버에 저장하지 못했습니다.');
     }
   }
 
@@ -211,6 +216,16 @@ export const fetchOrgApplications = async (): Promise<OrgApplication[]> => {
   return Array.from(mergedMap.values()).sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   );
+};
+
+/** 플랫폼 관리자용: 승인 직후 무료 체험 상태로 표시 */
+export const markApplicationTrial = async (applicationId: string): Promise<void> => {
+  if (supabase) {
+    const { error } = await supabase.from('org_applications').update({ payment_status: 'trial' }).eq('id', applicationId);
+    if (error) console.warn('[OrgApp] markApplicationTrial DB error:', error.message);
+  }
+  saveLocalApplications(getLocalApplications().map(item =>
+    item.id === applicationId ? { ...item, paymentStatus: 'trial' as const } : item));
 };
 
 /** 플랫폼 관리자용: 입금 확인 처리 */

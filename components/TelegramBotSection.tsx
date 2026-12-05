@@ -7,6 +7,7 @@ import {
   saveTelegramBotToken, saveTelegramOwnSenders, registerTelegramWebhook,
 } from '../services/telegramBot';
 import TelegramBotGuideModal from './telegram/TelegramBotGuideModal';
+import SecurityAlertChatSetting from './telegram/SecurityAlertChatSetting';
 
 /** 팀 관리 화면의 "텔레그램 봇 연결" 영역 (관리자 전용) */
 export default function TelegramBotSection({ orgId }: { orgId: string }) {
@@ -180,6 +181,8 @@ export default function TelegramBotSection({ orgId }: { orgId: string }) {
             </p>
           </div>
         )}
+
+        {(isHq || db?.hasBot) && <SecurityAlertChatSetting orgId={orgId} />}
       </div>
 
       <TelegramBotGuideModal isOpen={showGuide} onClose={() => setShowGuide(false)} />

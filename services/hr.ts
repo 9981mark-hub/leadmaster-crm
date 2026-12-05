@@ -233,15 +233,15 @@ export const fetchMonthlyCallStats = async (month: string): Promise<Record<strin
   const end = endOfMonth.getTime() > Date.now() ? new Date() : new Date(endOfMonth.getTime() - 1);
   try {
     const { data, error } = await supabase.rpc('get_agent_performance_kpi', {
-      p_start_date: start.toISOString(),
-      p_end_date: end.toISOString(),
+      p_start: start.toISOString(),
+      p_end: end.toISOString(),
     });
     if (error) throw error;
     const out: Record<string, MonthlyCallStats> = {};
     (data || []).forEach((r: any) => {
       out[r.user_id] = {
         totalCalls: Number(r.total_calls || 0),
-        totalDurationSeconds: Number(r.total_duration_seconds || 0),
+        totalDurationSeconds: Number(r.total_duration_sec ?? r.total_duration_seconds ?? 0),
       };
     });
     return out;

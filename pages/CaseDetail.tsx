@@ -457,8 +457,9 @@ export default function CaseDetail() {
                     };
                     const updatedRecs = [newRecording, ...(c.recordings || []).map(x => ({ ...x, aiCurrent: false }))];
                     handleUpdate('recordings', updatedRecs);
-                    window.dispatchEvent(new CustomEvent('crm:call_history_reload'));
                 }
+                // Supabase 저장소에 올린 녹음(2026-12-06~)은 "통화 녹음·AI" 탭 목록으로 바로 보인다
+                window.dispatchEvent(new CustomEvent('crm:call_history_reload'));
                 showToast(r.exists
                     ? '이미 보관된 통화 녹음입니다. 통화 녹음·AI 탭에서 즉시 청취할 수 있습니다.'
                     : '안전 비공개 저장소에 녹음을 보관했습니다. 통화 녹음·AI 탭에도 등록되었습니다.');

@@ -320,15 +320,20 @@ async function geminiDeleteFile(name: string) {
   await fetch(`https://generativelanguage.googleapis.com/v1beta/${name}`, { method: 'DELETE', headers: { 'x-goog-api-key': GEMINI_API_KEY } }).catch(() => {});
 }
 
-async function callGemini(prompt: string, audioPart: Record<string, unknown>) {
+// [2026-12-05 KIRO] 전체 시간 예산: Edge 실행 한도(유료 400초) 안에서 끝내고 실패를 기록하도록.
+// 예전엔 모델 3개 × 95초 + 파일 처리 대기로 한도를 넘겨 강제 종료되면 'processing'으로 굳었다.
+const GEMINI_BUDGET_MS = Number(Deno.env.get('RECORDING_AI_BUDGET_MS') || 240_000);
+async function callGemini(prompt: string, audioPart: Record<string, unknown>, startedAt = Date.now()) {
   let lastErr = '';
   for (const model of MODELS) {
+    const remaining = GEMINI_BUDGET_MS - (Date.now() - startedAt);
+    if (remaining < 20_000) { lastErr = lastErr || '시간 예산 초과'; break; }
     let res: Response;
     try {
       res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',
         headers: { 'x-goog-api-key': GEMINI_API_KEY, 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(95_000),
+        signal: AbortSignal.timeout(Math.min(95_000, remaining)),
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: prompt }, audioPart] }],
           generationConfig: { temperature: 0.2, maxOutputTokens: 16384, responseMimeType: 'application/json', responseSchema: SCHEMA },
