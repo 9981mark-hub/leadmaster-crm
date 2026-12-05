@@ -130,7 +130,7 @@ export const CaseListFilter: React.FC<CaseListFilterProps> = ({
                     <Search className="absolute left-3 top-2.5 text-[#676879] dark:text-muted-foreground" size={15} strokeWidth={1.75} />
                     <input
                         type="text"
-                        placeholder="이름·번호·메모·문자 검색"
+                        placeholder="이름·번호·메모 검색"
                         aria-label="검색"
                         className="pl-8 pr-8 py-1.5 border border-[#d0d4e4] dark:border-border rounded-[4px] text-xs w-full xl:w-60 focus:outline-none focus:ring-1 focus:ring-[#0073ea] bg-[#f6f7fb] dark:bg-card text-[#323338] dark:text-foreground placeholder:text-[#676879] dark:placeholder:text-muted-foreground"
                         value={search}

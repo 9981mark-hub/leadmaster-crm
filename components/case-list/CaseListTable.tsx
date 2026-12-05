@@ -818,11 +818,11 @@ export const CaseListTable: React.FC<CaseListTableProps> = ({
                                                                     desktopAlign="left"
                                                                     trigger={
                                                                         <div className={`p-1 rounded-full cursor-pointer transition-colors ${
-                                                                            shouldShowRedHistory(c.phone, c.status)
-                                                                                ? 'bg-red-50 dark:bg-red-900/30 hover:bg-red-100 dark:hover:bg-red-800'
-                                                                                : 'bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-800'
-                                                                        }`} title={shouldShowRedHistory(c.phone, c.status) ? '발신 문자 없음 - 통화 및 문자 기록' : '통화 및 문자 기록'}>
-                                                                            <History size={13} className={shouldShowRedHistory(c.phone, c.status) ? 'text-red-500 dark:text-red-400' : 'text-blue-500 dark:text-blue-400'} />
+                                                                            phonesWithSmsOut.has((c.phone || '').replace(/[^0-9]/g, ''))
+                                                                                ? 'bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-800'
+                                                                                : 'bg-slate-100 dark:bg-slate-800/60 hover:bg-slate-200 dark:hover:bg-slate-700'
+                                                                        }`} title="통화 및 발송 기록">
+                                                                            <History size={13} className={phonesWithSmsOut.has((c.phone || '').replace(/[^0-9]/g, '')) ? 'text-blue-500 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'} />
                                                                         </div>
                                                                     }
                                                                     content={() => <CommunicationHistoryTooltipContent phone={c.phone} />}

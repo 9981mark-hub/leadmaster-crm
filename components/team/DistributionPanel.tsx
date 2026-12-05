@@ -327,7 +327,7 @@ export default function DistributionPanel({ orgId, statuses, onChanged }: Props)
             <input type="checkbox" checked={s.autoReclaim} onChange={e => setS({ ...s, autoReclaim: e.target.checked })} />
             손대지 않은 리드 자동 회수
           </label>
-          <p className="text-2xs text-muted-foreground -mt-2">배정받고 정한 시간 동안 <b>상태가 그대로이고 그 번호로 통화·문자 기록이 없는</b> 리드를 회수합니다. 10분마다 확인합니다.</p>
+          <p className="text-2xs text-muted-foreground -mt-2">배정받고 정한 시간 동안 <b>상태가 그대로이고 그 번호로 통화·발송 기록이 없는</b> 리드를 회수합니다. 10분마다 확인합니다.</p>
           <div className={`space-y-2 ${s.autoReclaim ? '' : 'opacity-50'}`}>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="w-24 text-muted-foreground font-mono">회수 기준 시간</span>
@@ -397,7 +397,7 @@ export default function DistributionPanel({ orgId, statuses, onChanged }: Props)
                 </span>
               </div>
               <p className="text-2xs text-muted-foreground leading-relaxed">
-                배정 후 <b>{(s.reclaimAfterMinutes / 60).toFixed(1)}시간</b> 동안 통화나 문자 기록이 없는 미컨택 DB를 지금 즉시 회수하여 활성 상담원들에게 균등 재배분하거나 미배정으로 전환합니다.
+                배정 후 <b>{(s.reclaimAfterMinutes / 60).toFixed(1)}시간</b> 동안 통화나 발송 기록이 없는 미컨택 DB를 지금 즉시 회수하여 활성 상담원들에게 균등 재배분하거나 미배정으로 전환합니다.
               </p>
             </div>
             <button

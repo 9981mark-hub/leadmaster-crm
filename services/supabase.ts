@@ -929,6 +929,22 @@ export const enqueueSmsToSupabase = async (phone: string, content: string): Prom
         console.error('[Supabase] enqueueSms error:', error);
         throw error;
     }
+    // READ_SMS 제거 환경에서도 CRM 발송 요청 이력을 communication_logs에 자동 기록
+    const normalizedPhone = phone.replace(/[^0-9]/g, '');
+    if (normalizedPhone) {
+        Promise.resolve(
+            supabase.from('communication_logs').insert([{
+                phone_number: normalizedPhone,
+                type: 'SMS_OUT',
+                duration: 0,
+                content: `[CRM 발송 요청] ${content}`,
+                timestamp: new Date().toISOString(),
+            }])
+        ).catch((logErr) => {
+            console.warn('[Supabase] communication_logs SMS_OUT auto-log skipped:', logErr);
+        });
+    }
+
     return data?.id as string;
 };
 

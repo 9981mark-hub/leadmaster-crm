@@ -83,7 +83,7 @@ export function CaseCallsSmsTab({ c }: CaseCallsSmsTabProps) {
           }`}
         >
           <MessageSquare className="w-3.5 h-3.5 text-primary" />
-          <span>통화·문자 기록 ({logs.length})</span>
+          <span>통화·발송 기록 ({logs.length})</span>
         </button>
         <button
           type="button"
@@ -104,7 +104,7 @@ export function CaseCallsSmsTab({ c }: CaseCallsSmsTabProps) {
       <div className={`${mobilePanel === 'timeline' ? 'flex' : 'hidden lg:flex'} flex-col bg-card rounded-xl p-3.5 sm:p-5 border border-border shadow-2xs`} style={{ maxHeight: '600px' }}>
         <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2 shrink-0">
           <MessageSquare className="w-5 h-5 text-primary" />
-          통화 및 문자 기록
+          통화 및 발송 기록
         </h3>
         
         <div className="flex-1 overflow-y-auto pr-3 space-y-5 custom-scrollbar" style={{ minHeight: 0 }}>
@@ -116,8 +116,8 @@ export function CaseCallsSmsTab({ c }: CaseCallsSmsTabProps) {
           ) : logs.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-40 text-muted-foreground bg-muted/20 rounded-xl border border-dashed border-border">
               <MessageSquare className="w-8 h-8 text-muted-foreground/60 mb-2" />
-              해당 고객과의 통화 및 문자 기록이 없습니다.
-              <span className="text-xs mt-1 text-muted-foreground/80">(스마트폰 앱에서 자동으로 동기화됩니다)</span>
+              해당 고객과의 통화 및 발송 기록이 없습니다.
+              <span className="text-xs mt-1 text-muted-foreground/80">(스마트폰 앱 통화 기록 및 CRM 문자 발송 요청이 자동 기록됩니다)</span>
             </div>
           ) : (
             <>
