@@ -9,7 +9,19 @@
 
 작업이 끝날 때마다 `docs/작업_이어가기.md` **최상단**에 `[KIRO]` 태그로 갱신한다.
 
-- **최신 현황 (2026-11-18 기준, [AGY] 11/14~11/17 대규모 고도화 완료 → Kiro 출시 전 전체 점검 인계)**:
+- **최신 현황 (2026-12-05 기준, [AGY] 3개 회사·70명 오픈 대비 P0 전수 패치 · DB/Edge Functions 실서버 적용 · 앱 v1.8.9 배포 완료)**:
+  - **DB 마이그레이션 실서버(`cenksfblktflfurxjmtv`) 일괄 적용 (`036`~`054`)**:
+    - 깨진 SQL(`042`, `043`, `046`, `048`) 수정 및 미적용 마이그레이션(`036`~`040`, `042`~`043`, `046`~`048`, `051`, `053`, `019`) 실서버 적용 완료.
+    - **`054_prelaunch_security_and_scale_fixes.sql` 신설·적용**: 녹취 RPC 타사 IDOR 차단(`044`/`050`), `org_invites` 좌석 상한 트리거 & `set_org_feature_permissions` RPC(자체 변조 차단), 상담원 `settings` 재무/비밀 키 조회 차단, `training_sessions`·`training_exam_results` 테이블/RLS 신설, `training_daily_cap` 분리, `get_monthly_attendance_summary`·`claim_next_autodial_item`·`complete_autodial_call_atomic` 대용량/동시성 RPC, 복합 인덱스 3종 추가.
+  - **Edge Functions 6종 실서버 재배포 완료**: `ai-proxy`, `google-tts`(하드코딩 키 제거), `recording-analyze`(21일 유예기간 반영·타임아웃/재시도), `telegram-deliver`(`admin_security_alert` 추가), `telegram-webhook`(KST 리마인더 포맷 통일·`telegram_feedback_rules` 서버 반영·`edited_message`/`caption`), `send-invite-email`(`loginUrl` 화이트리스트).
+  - **웹 CRM (`01_03-leadmaster-crm`, 커밋 `0faa9a7`)**:
+    - `teamCallAudit.ts`·`hr.ts` 1,000건 절삭 해결, `ExecutiveFinancialView.tsx` `contractFee` 만원→원 단위 통일, `TeamPage.tsx` `canModifyRules` 복구, `Dashboard.tsx` 1.5초 디바운스, `api.ts` `sessionStorage` 초과 시 `localStorage` PII 폴백 제거, `trainingService.ts`·`trainingExamBank.ts` 서버 저장, `EducationHubTab`·`OnboardingPipelineTab` `isAdmin` 복구, `speechService.ts` 캐시된 blob revoke 제거.
+  - **안드로이드 앱 (`LeadMasterApp v1.8.9`, `versionCode 41`, 커밋 `271afb1`)**:
+    - Play 프로텍트/스토어 정책 대응을 위해 **`READ_SMS`·`RECEIVE_SMS` 및 `CommunicationSyncWorker.kt` 내 SMS/MMS 조회 코드 완전 제거** (통화 기록 `CallLog.Calls` 전용 동기화, 문자 발송 연동 `pending_sms`→`ACTION_SENDTO`는 100% 유지, 웹 `enqueueSmsToSupabase`에서 `communication_logs` `SMS_OUT` 자동 기록).
+    - `RecordingSyncWorker` 네트워크 오류/미등록 번호 분리(녹취 영구 스킵 방지), `+82` 정규화, `PhoneMonitorService` `SupervisorJob` 추가, `AudioTranscoder` 드랍 방지, `QuickMemoActivity` `RECEIVER_NOT_EXPORTED` 적용.
+    - 정식 APK(`D:\LeadMaster_APK\LeadMaster_Release_v1.8.9.apk`) → `public/app/LeadMaster.apk` 배포 완료. (Play Console 조직 계정 D-U-N-S 신청 진행 중, 추후 스토어 제출 시 `REQUEST_INSTALL_PACKAGES`/`UpdateChecker` 제거 `.aab` 빌드 예정)
+
+- **과거 현황 (2026-11-18 기준, [AGY] 11/14~11/17 대규모 고도화 완료 → Kiro 출시 전 전체 점검 인계)**:
   - **공식 도메인·라우팅·메일**:
     - 공식 운영 도메인 **`https://www.lmaster.xyz/`** (가비아 도메인 + Cloudflare DNS/Email Routing `ceo@lmaster.xyz`, `support@lmaster.xyz` + Brevo 발신 인증 + Vercel 프로덕션 연결).
     - 클린 URL(`BrowserRouter`, `#` 제거) 적용 완료 (GitHub Pages 접속 시에만 `HashRouter` 자동 분기).
