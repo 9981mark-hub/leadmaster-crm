@@ -28,4 +28,6 @@ dist-ssr
 .playwright-mcp
 실제통화/
 scratch/
+# 미수정 보안 결함이 적힌 내부 점검 문서 (공개 저장소에 올리지 않음)
+docs/private/
 
