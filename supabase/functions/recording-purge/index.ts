@@ -65,14 +65,19 @@ Deno.serve(async (req) => {
       }
     }
 
+    // 2026-12-05 [KIRO]: mark_expired_recordings_purged RPC는 054부터 관리자 로그인만 허용 →
+    // 정기 실행(서비스 키)에서는 forbidden으로 실패해 파일만 지워지고 표시가 안 됐다. 서비스 키로 직접 표시한다.
     const ids = rows.map((r) => r.id);
-    const { data: markedCount, error: markErr } = await admin.rpc('mark_expired_recordings_purged', {
-      p_recording_ids: ids,
-    });
+    const { data: marked, error: markErr } = await admin
+      .from('call_recordings')
+      .update({ audio_deleted_at: new Date().toISOString() })
+      .in('id', ids)
+      .is('audio_deleted_at', null)
+      .select('id');
     if (markErr) throw markErr;
 
     return json({
-      purgedCount: Number(markedCount ?? rows.length),
+      purgedCount: (marked || []).length,
       deletedPaths: paths.length,
     });
   } catch (err: any) {
