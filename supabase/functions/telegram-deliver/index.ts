@@ -133,15 +133,18 @@ serve(async (req: Request) => {
     if (action === 'admin_security_alert') {
       const alertText = String(body?.message || body?.text || '').trim();
       if (!alertText) return json({ ok: false, error: '알림 내용이 없습니다' }, 400);
-      const { data: chatRows } = await admin
-        .from('org_telegram_chats')
-        .select('chat_id')
+      // 2026-12-05 [KIRO]: 경보는 관리자가 지정한 "보안 경보 방"(settings.securityAlertChatId)으로만 보낸다.
+      // 예전엔 호출자가 준 chatId 또는 가장 최근 방(= 변호사 사무실 방)으로 보내 상담원 이름이 거래처 방에 올라갈 수 있었다.
+      // (호출자는 대량 열람을 한 상담원 본인일 수 있으므로 chatId·관리자 여부를 호출자에게 맡기지 않는다)
+      const { data: alertRow } = await admin
+        .from('settings')
+        .select('value')
         .eq('org_id', orgId)
-        .eq('bot_status', 'member')
-        .order('updated_at', { ascending: false })
-        .limit(1);
-      const targetChatId = String(body?.chatId || chatRows?.[0]?.chat_id || '').trim();
-      if (!targetChatId) return json({ ok: true, skipped: 'no_admin_chat' });
+        .eq('key', 'securityAlertChatId')
+        .maybeSingle();
+      const rawChat = alertRow?.value;
+      const targetChatId = String(typeof rawChat === 'string' || typeof rawChat === 'number' ? rawChat : rawChat?.chatId || '').trim();
+      if (!/^-?\d{5,20}$/.test(targetChatId)) return json({ ok: true, skipped: 'no_admin_chat' });
       const res = await tg(token, 'sendMessage', {
         chat_id: targetChatId,
         text: alertText.slice(0, 3800),

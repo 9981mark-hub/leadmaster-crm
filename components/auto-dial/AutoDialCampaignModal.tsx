@@ -2,7 +2,7 @@
  * components/auto-dial/AutoDialCampaignModal.tsx
  * 관리자 전용 오토콜 캠페인 생성 및 상담원별 목표 콜수 일일 자동 배정 모달
  */
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   X, PhoneCall, Users, Settings2, Filter,
   CheckCircle2, AlertCircle, RefreshCw, Smartphone,
@@ -14,7 +14,9 @@ import { TeamMember } from '../../services/team';
 import {
   createAutoDialCampaign,
   AutoDialCampaignFilter,
-  AutoDialCampaignPacing
+  AutoDialCampaignPacing,
+  fetchOrgDncPhoneSet,
+  isDncStatus
 } from '../../services/autoDialV4Service';
 import { LeadSelect } from '../common/LeadSelect';
 
@@ -51,6 +53,16 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
   ]);
   const [excludeRecentHours, setExcludeRecentHours] = useState<number>(2);
   const [excludeDnc, setExcludeDnc] = useState<boolean>(true);
+  // 회사 수신거부(DNC) 번호 목록 (org_dnc_numbers). 체크 여부와 관계없이 등록 번호는 항상 제외한다.
+  const [dncPhones, setDncPhones] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    if (!isOpen) return;
+    let alive = true;
+    fetchOrgDncPhoneSet()
+      .then(set => { if (alive) setDncPhones(set); })
+      .catch(() => { /* 서비스에서 한 번 더 걸러낸다 */ });
+    return () => { alive = false; };
+  }, [isOpen]);
 
   // 상담원 배정
   const activeMembers = useMemo(() => {
@@ -94,7 +106,8 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
       // 1. 유효 전화번호 확인
       if (!c.phone || c.phone.replace(/[^0-9]/g, '').length < 9) return false;
 
-      // 2. 수신거부 제외
+      // 2. 수신거부 제외: 회사 DNC 등록 번호와 수신정지/수신거부 상태는 항상 제외 (법적 의무)
+      if (dncPhones.has(c.phone.replace(/[^0-9]/g, '')) || isDncStatus(c.status)) return false;
       if (excludeDnc && (c.status?.includes('거절') || c.status?.includes('진행불가') || c.status?.includes('종결'))) {
         return false;
       }
@@ -120,7 +133,7 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
 
       return true;
     });
-  }, [cases, selectedBatches, selectedStatuses, excludeRecentHours, excludeDnc]);
+  }, [cases, selectedBatches, selectedStatuses, excludeRecentHours, excludeDnc, dncPhones]);
 
   // 상담원별 배정 건수 계산
   const agentQuotas = useMemo(() => {

@@ -41,7 +41,7 @@ export const ExecutiveFinancialView: React.FC<ExecutiveFinancialViewProps> = ({
     let totalDepositedWon = 0;
     activeCases.forEach(c => {
       totalContractFeeWon += (c.contractFee || 0) * 10000;
-      const deposited = (c.depositHistory || []).reduce((s, d) => s + (d.amount || 0), 0);
+      const deposited = (c.depositHistory || []).reduce((s, d) => s + (d.amount || 0), 0) * 10000; // 입금액도 만원 단위 → 원
       totalDepositedWon += deposited;
     });
     const outstandingWon = Math.max(0, totalContractFeeWon - totalDepositedWon);
@@ -58,7 +58,7 @@ export const ExecutiveFinancialView: React.FC<ExecutiveFinancialViewProps> = ({
       let pContract = 0;
       pCases.forEach(c => {
         pContract += (c.contractFee || 0) * 10000;
-        pDeposited += (c.depositHistory || []).reduce((s, d) => s + (d.amount || 0), 0);
+        pDeposited += (c.depositHistory || []).reduce((s, d) => s + (d.amount || 0), 0) * 10000;
       });
       const pOutstanding = Math.max(0, pContract - pDeposited);
 

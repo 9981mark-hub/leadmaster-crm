@@ -34,15 +34,43 @@ export const detectCurrentPlatform = (): SessionPlatform => {
   return 'web';
 };
 
-/** 브라우저 세션당 고유 ID 생성/유지 (탭 새로고침 시 유지, 새 창/기기에서는 신규 발급) */
+/**
+ * 브라우저(기기)당 고유 ID 생성/유지.
+ * 같은 브라우저의 여러 탭은 같은 ID를 써서 서로 끊지 않는다 (2026-12-05 [KIRO]: 탭 단위 sessionStorage였을 때
+ * 새 탭을 열면 기존 탭이 킥아웃되고 공용 로그인 정보까지 지워져 두 탭이 모두 로그아웃됐다).
+ * 다른 PC·다른 브라우저·다른 폰은 다른 ID → 같은 플랫폼 중복 로그인으로 킥아웃.
+ */
+const SESSION_ID_KEY = 'leadmaster_device_session_id';
 export const getOrCreateSessionId = (): string => {
   if (typeof window === 'undefined') return 'server-session';
-  let sid = sessionStorage.getItem('leadmaster_session_id');
+  let sid: string | null = null;
+  try { sid = localStorage.getItem(SESSION_ID_KEY); } catch { /* 저장소 차단 */ }
+  if (!sid) {
+    // 이전 버전(탭 단위) ID가 있으면 이어서 쓴다 → 업데이트 직후 불필요한 킥아웃 방지
+    try { sid = sessionStorage.getItem('leadmaster_session_id'); } catch { /* noop */ }
+  }
   if (!sid) {
     sid = 'sess_' + Math.random().toString(36).substring(2, 11) + '_' + Date.now().toString(36);
-    sessionStorage.setItem('leadmaster_session_id', sid);
   }
+  try { localStorage.setItem(SESSION_ID_KEY, sid); } catch { /* noop */ }
   return sid;
+};
+
+/** 킥아웃 신호를 받았을 때 서버 기록으로 정말 교체됐는지 확인 (위조 신호로 로그아웃되지 않도록) */
+const confirmSessionReplaced = async (platform: SessionPlatform, sessionId: string): Promise<boolean> => {
+  if (!supabase) return false;
+  // 새 기기가 등록 RPC를 마친 직후 신호를 보내지만, 순서가 어긋날 수 있어 잠깐 기다렸다 한 번 더 본다
+  for (const waitMs of [0, 1500]) {
+    if (waitMs) await new Promise(r => setTimeout(r, waitMs));
+    try {
+      const { data, error } = await supabase.rpc('check_user_session_valid', {
+        p_platform: platform,
+        p_session_id: sessionId,
+      });
+      if (!error && data === false) return true;
+    } catch { /* 네트워크 오류면 이번에는 끊지 않는다 (하트비트가 다시 확인) */ }
+  }
+  return false;
 };
 
 let activeChannel: RealtimeChannel | null = null;
@@ -97,15 +125,21 @@ export const startSessionGuard = async (
       // 나에게 온 킥아웃 메시지인지 확인:
       // 동일 플랫폼(web이면 web, android면 android)이고 세션 ID가 나와 다르면 중복 로그인 발생!
       if (payload && payload.platform === platform && payload.newSessionId !== sessionId) {
-        console.warn('[SessionGuard] Duplicate login detected! Triggering kickout.');
-        if (kickoutCallback) {
-          kickoutCallback({
-            reason: 'duplicate_login',
-            platform,
-            timestamp: payload.timestamp || Date.now(),
-            message: payload.message || '동일한 계정으로 다른 기기(브라우저)에서 새로 로그인되었습니다.',
-          });
-        }
+        void confirmSessionReplaced(platform, sessionId).then((replaced) => {
+          if (!replaced) {
+            console.warn('[SessionGuard] Kickout signal ignored: server says this session is still valid.');
+            return;
+          }
+          console.warn('[SessionGuard] Duplicate login detected! Triggering kickout.');
+          if (kickoutCallback) {
+            kickoutCallback({
+              reason: 'duplicate_login',
+              platform,
+              timestamp: Date.now(),
+              message: '동일한 계정으로 다른 기기(브라우저)에서 새로 로그인되었습니다.',
+            });
+          }
+        });
       }
     })
     .subscribe((status) => {

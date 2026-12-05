@@ -8,7 +8,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useConfirmDialog } from '../contexts/ConfirmDialogContext';
 import {
-  PlatformOrg, createOrganization, fetchOrganizations, setOrganizationStatus,
+  PlatformOrg, createOrganization, fetchOrganizations, setOrganizationStatus, initializeOrgPresets,
   computeBillingSummary, generateOrgInvoiceMarkdown, PRICE_PER_AGENT_MONTH,
   OrgFeaturePermissions, fetchAllOrgPermissions, calculateOrgMonthlyBill, generateApprovalEmailContent
 } from '../services/platform';
@@ -260,6 +260,26 @@ export default function PlatformPage() {
       await reload();
     } catch (e: any) {
       showToast(e.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** 기본 설정(상태 단계·녹음·AI 상한) 다시 적용: 빠진 것만 채우고 회사가 이미 바꾼 값은 그대로 둔다 */
+  const applyPresets = async (o: PlatformOrg) => {
+    const ok = await confirm({
+      title: '기본 설정 적용',
+      message: `'${o.name}'에 빠진 기본 설정(상태 단계, 2차 상태, 거래처 목록, 트레이닝 설정, 통화 녹음 자동 업로드·AI 정리, AI 하루 상한)을 채웁니다.\n이미 있는 설정은 바꾸지 않습니다.`,
+      confirmLabel: '적용',
+      cancelLabel: '취소',
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await initializeOrgPresets(o.id, o.name, o.permissions?.maxSeats);
+      showToast(`'${o.name}' 기본 설정을 적용했습니다.`, 'success');
+    } catch (e: any) {
+      showToast(e.message || String(e), 'error');
     } finally {
       setBusy(false);
     }
@@ -1059,6 +1079,16 @@ export default function PlatformPage() {
                             title="광고비/정산 등 5대 기능 권한 및 라이선스 설정"
                           >
                             <Settings size={12} className="shrink-0" /> 권한 설정
+                          </button>
+                        )}
+                        {!isHq && (
+                          <button
+                            onClick={() => applyPresets(o)}
+                            disabled={busy}
+                            className="px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-lg inline-flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer whitespace-nowrap shrink-0"
+                            title="빠진 기본 설정(상태 단계·녹음 자동 업로드·AI 상한)만 채웁니다"
+                          >
+                            <RotateCcw size={12} className="shrink-0" /> 기본 설정
                           </button>
                         )}
                         {!isHq && (

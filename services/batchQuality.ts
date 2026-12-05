@@ -71,7 +71,9 @@ export const fetchBatchQualityStats = async (limit = 100): Promise<BatchQualityM
       const contactCount = Number(r.contact_count || 0);
       const transferredCount = Number(r.transferred_count || 0);
       const contractedCount = Number(r.contracted_count || 0);
-      const totalRevenue = Number(r.total_revenue || 0);
+      // total_revenue = 계약 리드 contract_fee 합계(만원 단위) → 원. DB 단가(unit_cost·total_cost)는 원 단위라
+      // 그대로 나누면 ROAS·ROI가 1만분의 1로 나왔다 (2026-12-05 [KIRO])
+      const totalRevenue = Number(r.total_revenue || 0) * 10000;
       const unitCost = Number(r.unit_cost || 0);
       const totalCost = Number(r.total_cost || (unitCost > 0 ? inserted * unitCost : 0));
       const asClaimedCount = Number(r.as_claimed_count || 0);

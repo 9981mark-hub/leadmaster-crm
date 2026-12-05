@@ -329,6 +329,23 @@ export interface ShuffleSummary {
   agentBreakdown: Record<string, number>;
 }
 
+/**
+ * 배정 이후 통화·문자(CRM 발송 요청 포함) 기록이 없는 리드만 남긴다 (자동 회수 cron과 같은 기준, 055 RPC).
+ * 2026-12-05 [KIRO]: 수동 '즉시 회수'·'미처리만 회수'가 이미 연락한 리드까지 회수하던 문제.
+ * 055 적용 전이면 오류를 그대로 알린다(연락한 리드를 회수하는 것보다 멈추는 편이 안전).
+ */
+const keepUntouchedOnly = async <T extends { caseId: string }>(rows: T[]): Promise<T[]> => {
+  if (rows.length === 0) return rows;
+  const keep = new Set<string>();
+  for (let i = 0; i < rows.length; i += 500) {
+    const ids = rows.slice(i, i + 500).map(r => r.caseId);
+    const { data, error } = await need().rpc('lm_filter_untouched_cases', { p_case_ids: ids });
+    if (error) fail(error);
+    (data || []).forEach((r: any) => keep.add(typeof r === 'string' ? r : r.case_id ?? r.lm_filter_untouched_cases));
+  }
+  return rows.filter(r => keep.has(r.caseId));
+};
+
 /** 미처리(장기 미컨택) 리드 목록 조회 */
 export const fetchReclaimableCases = async (): Promise<Array<{ caseId: string; customerName: string; assignedUserId: string; status: string; assignedAt: string }>> => {
   const settings = await fetchDistributionSettings();
@@ -345,13 +362,13 @@ export const fetchReclaimableCases = async (): Promise<Array<{ caseId: string; c
     .limit(1000);
 
   if (error) fail(error);
-  return (data || []).map((r: any) => ({
+  return keepUntouchedOnly((data || []).map((r: any) => ({
     caseId: r.case_id,
     customerName: r.customer_name,
     assignedUserId: r.assigned_user_id,
     status: r.status,
     assignedAt: r.assigned_at,
-  }));
+  })));
 };
 
 /** 특정 상담원의 미처리(untouched) 리드 목록 조회 */
@@ -367,12 +384,12 @@ export const fetchAgentUntouchedCases = async (userId: string): Promise<Array<{ 
     .limit(500);
 
   if (error) fail(error);
-  return (data || []).map((r: any) => ({
+  return keepUntouchedOnly((data || []).map((r: any) => ({
     caseId: r.case_id,
     customerName: r.customer_name,
     status: r.status,
     assignedAt: r.assigned_at,
-  }));
+  })));
 };
 
 /** 특정 상담원의 미처리 DB만 쏙 빼서 회수 (미배정 또는 타 상담원 배분) */

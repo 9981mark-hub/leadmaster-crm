@@ -831,6 +831,33 @@ const performIncrementalFetch = async (): Promise<void> => {
       syncInboundPaths(localCases);
     }
 
+    // [2026-12-05 KIRO] 상담원: 나에게서 회수·재배정된 리드는 RLS 때문에 증분 조회에 안 나온다 → 배정 기록으로 찾아 화면에서 지운다
+    // (예전엔 다음 전체 동기화(최대 6시간)까지 다른 사람 리드가 보이고, 저장하면 실패했다)
+    const me = loadCachedOrg();
+    if (me?.userId && !isAdminRole(me.role)) {
+      try {
+        const { data: moved } = await supabase
+          .from('case_assignment_logs')
+          .select('case_id, to_user')
+          .eq('from_user', me.userId)
+          .gte('created_at', caseSince)
+          .limit(1000);
+        const stillMine = new Set(changedCases.map((r: any) => r.case_id));
+        const removeIds = new Set(
+          (moved || [])
+            .filter((r: any) => r.to_user !== me.userId && !stillMine.has(r.case_id))
+            .map((r: any) => r.case_id as string)
+        );
+        if (removeIds.size > 0) {
+          const before = localCases.length;
+          localCases = localCases.filter(c => !removeIds.has(c.caseId));
+          if (localCases.length !== before) changed = true;
+        }
+      } catch (e) {
+        console.warn('[Sync] reassigned-lead cleanup skipped:', e);
+      }
+    }
+
     markServerSync(startedAtMs, false);
     syncStatus = 'ok';
     lastSyncAt = new Date().toISOString();

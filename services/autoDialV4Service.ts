@@ -231,19 +231,54 @@ export interface CreateCampaignParams {
   candidateCases: Case[]; // 필터링 완료된 후보 리드들
 }
 
+/** 수신거부 성격의 상태인지 (오토콜에서 항상 제외) */
+export const isDncStatus = (status?: string | null): boolean => {
+  const s = status || '';
+  return s.includes('수신정지') || s.includes('수신거부') || s.toUpperCase().includes('DNC');
+};
+
+/** 회사 수신거부(DNC) 등록 번호 전체 (숫자만, 1,000건씩 끊어 받음) */
+export async function fetchOrgDncPhoneSet(): Promise<Set<string>> {
+  const set = new Set<string>();
+  if (!supabase) return set;
+  const PAGE = 1000;
+  for (let from = 0; from < 100000; from += PAGE) {
+    const { data, error } = await supabase
+      .from('org_dnc_numbers')
+      .select('phone_number')
+      .order('id', { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) throw error;
+    (data || []).forEach((r: any) => {
+      const d = String(r.phone_number || '').replace(/[^0-9]/g, '');
+      if (d) set.add(d);
+    });
+    if (!data || data.length < PAGE) break;
+  }
+  return set;
+}
+
 /**
  * 차세대 오토콜 캠페인 및 상담원별 큐 분배 생성
  */
 export async function createAutoDialCampaign(params: CreateCampaignParams): Promise<{ campaignId: string; totalAssigned: number }> {
   if (!supabase) throw new Error('Supabase client not initialized');
 
-  const { orgId, name, createdBy, filter, pacing, allocations, candidateCases } = params;
+  const { orgId, name, createdBy, filter, pacing, allocations } = params;
 
   if (allocations.length === 0) {
     throw new Error('배정할 상담원을 1명 이상 선택해야 합니다.');
   }
+
+  // 수신거부(DNC) 번호·상태는 화면 필터와 관계없이 서버 목록으로 한 번 더 제외한다 (법적 의무)
+  const dncSet = await fetchOrgDncPhoneSet();
+  const candidateCases = params.candidateCases.filter(c => {
+    const digits = (c.phone || '').replace(/[^0-9]/g, '');
+    return digits.length >= 9 && !dncSet.has(digits) && !isDncStatus(c.status);
+  });
+
   if (candidateCases.length === 0) {
-    throw new Error('오토콜을 진행할 대상 리드가 없습니다.');
+    throw new Error('오토콜을 진행할 대상 리드가 없습니다. (수신거부 번호는 자동 제외됩니다)');
   }
 
   // 1. 캠페인 레코드 생성
@@ -341,12 +376,21 @@ export async function createAutoDialCampaign(params: CreateCampaignParams): Prom
 
   // 4. 큐 레코드 대량 삽입 (청크 단위 배치)
   const CHUNK_SIZE = 200;
+  let failedQueueRows = 0;
+  let lastQueueError: any = null;
   for (let i = 0; i < queueInserts.length; i += CHUNK_SIZE) {
     const chunk = queueInserts.slice(i, i + CHUNK_SIZE);
     const { error: qError } = await supabase.from('auto_dial_queue').insert(chunk);
     if (qError) {
       console.error('[AutoDialV4] Queue insert chunk error:', qError);
+      failedQueueRows += chunk.length;
+      lastQueueError = qError;
     }
+  }
+  totalAssigned -= failedQueueRows;
+  if (totalAssigned <= 0 && lastQueueError) {
+    await supabase.from('auto_dial_campaigns').update({ status: 'completed', updated_at: new Date().toISOString() }).eq('id', campaignId);
+    throw new Error(`발신 대기열 저장에 실패했습니다: ${lastQueueError.message || lastQueueError}`);
   }
 
   // 5. 총 할당 리드 수 캠페인에 반영

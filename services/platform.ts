@@ -2,6 +2,8 @@
 // 플랫폼 관리 (HOST 전용) — DB 함수: 004 create_organization, 012 list_organizations / set_organization_status
 // ============================================
 import { supabase } from './supabase';
+import { DEFAULT_STATUS_LIST } from '../constants';
+import { reportOrgStoreError } from './orgStore';
 
 export interface PlatformOrg {
   id: string;
@@ -248,8 +250,13 @@ export const createOrganization = async (
   if (applyTmPreset) {
     try {
       await initializeOrgPresets(newOrgId, n);
-    } catch (presetErr) {
-      console.warn('[Platform] 프리셋 초기화 경고:', presetErr);
+    } catch (presetErr: any) {
+      // 회사·대표 초대는 이미 만들어졌으므로 승인 흐름은 계속 진행하고, 빠진 설정을 알린다 (예전엔 조용히 삼킴)
+      console.error('[Platform] 프리셋 초기화 실패:', presetErr);
+      reportOrgStoreError(
+        `회사는 만들어졌지만 기본 설정(상태 단계·녹음·AI 상한) 저장에 실패했습니다: ${presetErr?.message || presetErr}\n` +
+        '플랫폼 관리 화면에서 그 회사의 "기본 설정 다시 적용"을 눌러 주세요.'
+      );
     }
   }
 
@@ -266,25 +273,29 @@ export const createOrganization = async (
   return newOrgId;
 };
 
-/** 신규 테넌트에 TM 실무 표준 상태, 정책, 녹음 보존 기간 주입 */
-export const initializeOrgPresets = async (orgId: string, orgName: string): Promise<void> => {
+/**
+ * 신규 테넌트에 TM 실무 표준 상태, 정책, 녹음·AI 기본값 주입.
+ * 2026-12-05 [KIRO]: HOST 세션으로 다른 회사 settings를 직접 upsert하면 RLS("내 회사 관리자만")에 막혀
+ * 조용히 실패했다 → 플랫폼 관리자 전용 RPC `platform_init_org_presets`(055)로 저장. 이미 있는 키는 덮어쓰지 않는다.
+ * 상태 이름은 코드 기준 목록(DEFAULT_STATUS_LIST)과 같아야 정산·실적 집계('계약 완료' 등)가 맞는다.
+ */
+export const initializeOrgPresets = async (orgId: string, orgName: string, seats?: number): Promise<void> => {
   const client = need();
 
-  // 1. 표준 상태값 프리셋 세팅
-  const standardStatuses = ['신규접수', '부재중', '상담중', '사무장접수', '계약완료', '진행불가', '보류', '휴지통'];
   const standardSecondary = [
     '1차부재', '2차부재', '3차부재', '단순변심',
     '방문예약', '출장예약', '고민중', '계약서작성', '착수금입금', '서류보완요청'
   ];
+  // 회사 규모 기준 AI 상한 (상담원 1명당 하루 실전 20회·트레이닝 30회·녹음 분석 60건, 최소값 보장)
+  const seatCount = Math.max(1, seats || DEFAULT_ORG_FEATURE_PERMISSIONS.maxSeats || 20);
 
-  await Promise.allSettled([
-    client.from('settings').upsert([
-      { org_id: orgId, key: 'statusStages', value: standardStatuses },
-      { org_id: orgId, key: 'secondaryStatuses', value: standardSecondary },
-      {
-        org_id: orgId,
-        key: 'trainingConfig',
-        value: {
+  const { error } = await client.rpc('platform_init_org_presets', {
+    p_org_id: orgId,
+    p_settings: {
+      statusStages: DEFAULT_STATUS_LIST,
+      secondaryStatuses: standardSecondary,
+      partners: [],
+      trainingConfig: {
           companyName: orgName,
           departmentName: '회생상담팀',
           inboundChannel: '공식 온라인 접수',
@@ -293,19 +304,23 @@ export const initializeOrgPresets = async (orgId: string, orgName: string): Prom
           mandatoryKeywords: ['비밀 보장', '무료 상담', '법원 접수'],
           prohibitedKeywords: ['100% 무조건 승인', '전액 탕감 보장'],
           strictMode: false,
-        }
-      }
-    ]),
-    client.from('org_recording_settings').upsert({
-      org_id: orgId,
+      },
+    },
+    p_recording: {
       auto_upload: true,
       auto_analyze: true,
       min_duration_sec: 20,
-      retention_days: 3650, // 10년 영구 보존
-      daily_analyze_cap: 300,
-      wifi_only: false
-    })
-  ]);
+      // 050 정책(6개월 보관 + 21일 유예 후 파기)과 같게. 예전 3650일(10년)은 정책·약관과 어긋났다
+      retention_days: 180,
+      daily_analyze_cap: Math.max(300, seatCount * 60),
+      wifi_only: false,
+    },
+    p_ai: {
+      daily_cap: Math.max(300, seatCount * 20),
+      training_daily_cap: Math.max(1500, seatCount * 30),
+    },
+  });
+  if (error) fail(error);
 };
 
 export const setOrganizationStatus = async (orgId: string, status: 'active' | 'suspended'): Promise<void> => {
@@ -327,6 +342,20 @@ export const getOrgFeaturePermissions = async (orgId: string): Promise<OrgFeatur
     const raw = localStorage.getItem(localKey);
     if (raw) cached = JSON.parse(raw);
   } catch {}
+
+  // 1순위: 서버 함수(055). HOST는 모든 회사, 회사 멤버(상담원 포함)는 자기 회사 값을 읽는다.
+  // (settings 직접 조회는 RLS 때문에 HOST의 다른 회사 조회·상담원 조회가 막혀 기본값으로 덮어쓰는 문제가 있었다)
+  try {
+    const { data, error } = await need().rpc('get_org_feature_permissions', { p_org_ids: [orgId] });
+    if (!error && Array.isArray(data) && data[0]?.feature_permissions) {
+      const merged: OrgFeaturePermissions = {
+        ...DEFAULT_ORG_FEATURE_PERMISSIONS,
+        ...data[0].feature_permissions,
+      };
+      localStorage.setItem(localKey, JSON.stringify(merged));
+      return merged;
+    }
+  } catch { /* 055 적용 전: 아래 예전 경로 */ }
 
   try {
     const client = need();
@@ -405,7 +434,21 @@ export const fetchAllOrgPermissions = async (orgIds: string[]): Promise<Record<s
     } catch {}
   });
 
-  // 2. DB 일괄 조회
+  // 2. 서버 함수로 일괄 조회 (055, HOST 전용 전체 회사)
+  try {
+    const { data, error } = await need().rpc('get_org_feature_permissions', { p_org_ids: orgIds });
+    if (!error && Array.isArray(data)) {
+      data.forEach((row: any) => {
+        if (row.org_id && row.feature_permissions) {
+          result[row.org_id] = { ...DEFAULT_ORG_FEATURE_PERMISSIONS, ...row.feature_permissions };
+          localStorage.setItem(`${PERM_STORAGE_KEY_PREFIX}${row.org_id}`, JSON.stringify(result[row.org_id]));
+        }
+      });
+      return result;
+    }
+  } catch { /* 055 적용 전: 아래 예전 경로 */ }
+
+  // 3. (예전) settings 직접 조회
   try {
     const client = need();
     const { data } = await client

@@ -11,7 +11,7 @@ import {
 import { supabase } from '../services/supabase';
 import { OrgInfo, resolveOrg, loadCachedOrg, saveCachedOrg, clearOrgCache, ensureCacheOwner, isAdminRole, HQ_ORG_ID } from '../services/org';
 import { syncAppSession, clearAppSession, syncAppSecurityProfile } from '../services/appBridge';
-import { startSessionGuard, stopSessionGuard, KickoutEvent } from '../services/sessionGuard';
+import { startSessionGuard, stopSessionGuard, KickoutEvent, detectCurrentPlatform, getOrCreateSessionId } from '../services/sessionGuard';
 
 /** 플랫폼 총괄 최고관리자(HOST) 이메일 풀 */
 export const PLATFORM_HOST_EMAILS = [
@@ -615,14 +615,29 @@ export const AuthProvider = ({ children }: { children?: ReactNode }) => {
       .on('broadcast', { event: 'session_revoked' }, (payload: any) => {
         const targetUserId = payload.payload?.userId;
         if (targetUserId && targetUserId === org.userId) {
-          console.warn('[Security] Active session was revoked by administrator.');
-          setAuthNotice({
-            isOpen: true,
-            title: '세션 강제 종료',
-            message: '관리자에 의해 계정 세션이 강제 종료되었습니다.\n보안을 위해 다시 로그인해 주세요.',
-            type: 'warning',
-          });
-          logout();
+          // 위조 신호 방지: 서버 기록(session_revoked_at)으로 실제 강제 종료됐는지 확인한 뒤에만 로그아웃
+          void (async () => {
+            try {
+              const { data, error } = await supabase!.rpc('check_user_session_valid', {
+                p_platform: detectCurrentPlatform(),
+                p_session_id: getOrCreateSessionId(),
+              });
+              if (error || data !== false) {
+                console.warn('[Security] Revoke signal ignored: session still valid on server.');
+                return;
+              }
+            } catch {
+              return; // 네트워크 오류: 하트비트(45초)가 다시 확인한다
+            }
+            console.warn('[Security] Active session was revoked by administrator.');
+            setAuthNotice({
+              isOpen: true,
+              title: '세션 강제 종료',
+              message: '관리자에 의해 계정 세션이 강제 종료되었습니다.\n보안을 위해 다시 로그인해 주세요.',
+              type: 'warning',
+            });
+            logout();
+          })();
         }
       })
       .subscribe();

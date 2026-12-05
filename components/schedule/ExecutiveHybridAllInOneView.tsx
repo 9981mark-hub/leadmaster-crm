@@ -46,8 +46,9 @@ export const ExecutiveHybridAllInOneView: React.FC<ExecutiveHybridAllInOneViewPr
     let totalDepositedWon = 0;
     let totalContractFeeWon = 0;
     activeCases.forEach(c => {
-      totalContractFeeWon += (c.contractFee || 0);
-      const deposited = (c.depositHistory || []).reduce((s, d) => s + (d.amount || 0), 0);
+      // contractFee·입금액은 만원 단위로 저장된다 → 원으로 환산 (화면은 '원' 표기)
+      totalContractFeeWon += (c.contractFee || 0) * 10000;
+      const deposited = (c.depositHistory || []).reduce((s, d) => s + (d.amount || 0), 0) * 10000;
       totalDepositedWon += deposited;
     });
     const outstandingWon = Math.max(0, totalContractFeeWon - totalDepositedWon);
@@ -415,7 +416,7 @@ export const ExecutiveHybridAllInOneView: React.FC<ExecutiveHybridAllInOneViewPr
                             {caseData.customerName || '고객명 미상'}
                           </span>
                           <span className="text-2xs text-muted-foreground tabular-nums">
-                            계약금: ₩ {totalContract.toLocaleString()}원
+                            계약금: {totalContract.toLocaleString()}만원
                           </span>
                         </div>
                         <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">

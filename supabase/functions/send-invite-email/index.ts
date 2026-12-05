@@ -388,12 +388,25 @@ serve(async (req: Request) => {
     } catch { /* fallback to official domain */ }
   }
 
+  // 2026-12-05 [KIRO]: 이 회사에 실제로 만들어진 유효한 초대가 있는 주소에만 보낸다
+  // (예전엔 관리자면 아무 주소로나 한 번에 50통 보낼 수 있어 발신 도메인 평판·스팸 악용 위험)
+  const { data: inviteRows } = await admin
+    .from('org_invites')
+    .select('email')
+    .eq('org_id', orgId)
+    .is('accepted_at', null)
+    .gt('expires_at', new Date().toISOString());
+  const invitedEmails = new Set((inviteRows || []).map((r: { email: string }) => String(r.email || '').trim().toLowerCase()));
   let sentCount = 0;
   const failed: { email: string; reason: string }[] = [];
 
   for (const item of rawInvites.slice(0, 50)) {
     const toEmail = String(item?.email || '').trim().toLowerCase();
     if (!toEmail) continue;
+    if (!invitedEmails.has(toEmail)) {
+      failed.push({ email: toEmail, reason: '유효한 초대 기록이 없습니다 (먼저 초대를 만드세요)' });
+      continue;
+    }
     const toName = item?.displayName ? String(item.displayName).trim() : undefined;
     const role = String(item?.role || 'agent');
     const roleLabel = ROLE_LABELS[role] || '상담원';

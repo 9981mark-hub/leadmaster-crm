@@ -90,11 +90,14 @@ export default function Dashboard() {
   // 백그라운드 데이터 변경 구독 (대량 배분 등 연속 이벤트 시 디바운스로 부하 방어)
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
+    // 멤버 목록은 리드 변경과 무관하므로 5분에 한 번만 다시 받는다 (70명 운영 시 관리자 탭마다 시간당 수백 회 호출되던 문제)
+    let lastMembersFetchAt = Date.now();
     const unsubscribe = subscribe(() => {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         loadAllData();
-        if (isAdmin && org?.orgId) {
+        if (isAdmin && org?.orgId && Date.now() - lastMembersFetchAt > 5 * 60_000) {
+          lastMembersFetchAt = Date.now();
           fetchTeamMembers().then(setTeamMembers).catch(() => {});
         }
       }, 1500);

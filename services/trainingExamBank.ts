@@ -10,7 +10,12 @@ export { BEGINNER_QUESTIONS } from './exam/beginnerQuestions';
 export { INTERMEDIATE_QUESTIONS } from './exam/intermediateQuestions';
 export { ADVANCED_QUESTIONS } from './exam/advancedQuestions';
 
-const STORAGE_KEY_PREFIX = 'lm_training_exam_results_v1';
+const STORAGE_KEY_PREFIX_BASE = 'lm_training_exam_results_v1';
+/** 2026-12-05 [KIRO]: 사용자별 키 (공용 PC에서 이전 상담원 기록이 보이던 문제) */
+const examKeyPrefix = (): string => {
+  const uid = loadCachedOrg()?.userId;
+  return uid ? `${STORAGE_KEY_PREFIX_BASE}_u_${uid}` : STORAGE_KEY_PREFIX_BASE;
+};
 
 /**
  * 특정 난이도와 회차(Round 1~4)에 해당하는 25문항을 반환합니다.
@@ -45,7 +50,7 @@ export function getAllQuestionsByLevel(level: ExamLevel): TrainingExamQuestion[]
  */
 export function saveExamRoundResult(result: ExamRoundResult): void {
   try {
-    const key = `${STORAGE_KEY_PREFIX}_${result.level}_round_${result.round}`;
+    const key = `${examKeyPrefix()}_${result.level}_round_${result.round}`;
     localStorage.setItem(key, JSON.stringify(result));
   } catch (e) {
     console.error('Failed to save exam round result:', e);
@@ -84,7 +89,7 @@ export function loadExamRoundResult(
   round: 1 | 2 | 3 | 4
 ): ExamRoundResult | null {
   try {
-    const key = `${STORAGE_KEY_PREFIX}_${level}_round_${round}`;
+    const key = `${examKeyPrefix()}_${level}_round_${round}`;
     const raw = localStorage.getItem(key);
     if (!raw) return null;
     return JSON.parse(raw) as ExamRoundResult;
@@ -134,7 +139,7 @@ export function loadLevelExamProgress(level: ExamLevel): LevelExamProgress {
 export function resetLevelExamProgress(level: ExamLevel): void {
   try {
     for (let r = 1; r <= 4; r++) {
-      const key = `${STORAGE_KEY_PREFIX}_${level}_round_${r}`;
+      const key = `${examKeyPrefix()}_${level}_round_${r}`;
       localStorage.removeItem(key);
     }
   } catch (e) {
