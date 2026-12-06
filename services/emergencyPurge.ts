@@ -23,6 +23,10 @@ export interface PurgeResult {
   purgedCases: number;
   purgedRecordings: number;
   purgedDnc: number;
+  /** 2026-12-07 (DB 062): 수신거부 목록은 지우지 않고 남긴다 (재발신 방지) */
+  keptDnc: number;
+  /** 저장소 녹음 파일 삭제 대기 건수 (서버가 곧 지움) */
+  storageFilesQueued: number;
   executedAt: string;
 }
 
@@ -105,7 +109,6 @@ export const executeEmergencyPurge = async (
   try {
     localStorage.removeItem('lm_cases');
     localStorage.removeItem('lm_active_calls');
-    localStorage.removeItem('lm_dnc');
   } catch {
     // Ignore storage clear error
   }
@@ -117,6 +120,8 @@ export const executeEmergencyPurge = async (
     purgedCases: Number(data.purged_cases || 0),
     purgedRecordings: Number(data.purged_recordings || 0),
     purgedDnc: Number(data.purged_dnc || 0),
+    keptDnc: Number(data.kept_dnc || 0),
+    storageFilesQueued: Number(data.storage_files_queued || 0),
     executedAt: data.executed_at,
   };
 };

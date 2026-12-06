@@ -817,6 +817,22 @@ serve(async (req: Request) => {
       });
     }
 
+    // 2026-12-07 [KIRO] X-3: 이미 저장한 메시지(텔레그램 재전송·수정 메시지)는 AI를 부르기 전에 건너뛴다
+    // (예전엔 AI 분류를 다 한 뒤 저장 단계의 중복 오류(23505)로만 걸러져 재전송마다 AI 비용이 들었다)
+    {
+      const { data: existing } = await supabase
+        .from('telegram_feedbacks')
+        .select('id')
+        .eq('chat_id', parsed.chatId)
+        .eq('message_id', parsed.messageId)
+        .limit(1);
+      if (existing && existing.length > 0) {
+        return new Response(JSON.stringify({ ok: true, skipped: 'duplicate' }), {
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+    }
+
     // 1. Heuristic 선검증 필터 (Gemini API 호출 스킵으로 비용 절감 및 응답 속도 최적화)
     const heuristicType = heuristicClassify(parsed.text, parsed.timestamp);
     let classification: any;
@@ -953,10 +969,12 @@ serve(async (req: Request) => {
       { headers: { 'Content-Type': 'application/json' } }
     );
   } catch (err) {
+    // 2026-12-07 [KIRO] X-3: 500을 돌려주면 텔레그램이 같은 업데이트를 계속 재전송하고(뒤 메시지도 밀림)
+    // 재전송마다 AI가 다시 불렸다. 오류는 기록만 하고 200으로 받는다 (원본 메시지는 텔레그램 방에 남아 있음).
     console.error('[TG-Webhook] Error:', err);
     return new Response(
       JSON.stringify({ ok: false, error: String(err) }),
-      { status: 500, headers: { 'Content-Type': 'application/json' } }
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
     );
   }
 });

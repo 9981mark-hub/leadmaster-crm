@@ -34,6 +34,7 @@ import { MobileBottomBar } from './components/navigation/MobileBottomBar';
 import { CommandPalette } from './components/CommandPalette';
 import { NoticeBanner } from './components/NoticeBanner';
 import ExpiringRecordingsBanner from './components/recordings/ExpiringRecordingsBanner';
+import TrialEndingBanner from './components/billing/TrialEndingBanner';
 import RecordingBackupCenterModal from './components/recordings/RecordingBackupCenterModal';
 import { ConsultationQuickDesk } from './components/quick-tool/ConsultationQuickDesk';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -61,6 +62,8 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { subscribe } from './services/api';
 import { QUERY_KEYS } from './services/queries';
 import { supabase } from './services/supabase';
+import { isOwnerOrTier3 } from './services/org';
+import { APP_VERSION } from './utils/appVersion';
 
 // Google OAuth Client ID
 const GOOGLE_CLIENT_ID = "703402707746-b3dia8784s2k1g5nfm6dpps2r75hukms.apps.googleusercontent.com";
@@ -74,6 +77,12 @@ const PlatformAdminOnly: React.FC<{ children: React.ReactElement }> = ({ childre
 const AdminOnly: React.FC<{ children: React.ReactElement }> = ({ children }) => {
   const { isAdmin } = useAuth();
   return isAdmin ? children : <Navigate to="/" replace />;
+};
+
+// 2026-12-07 [KIRO] X-9: 빌링은 대표·총괄(Tier 3)·플랫폼 관리자만 (팀장 제외)
+const OwnerOrTier3Only: React.FC<{ children: React.ReactElement }> = ({ children }) => {
+  const { org, isPlatformAdmin } = useAuth();
+  return isOwnerOrTier3(org, isPlatformAdmin) ? children : <Navigate to="/" replace />;
 };
 
 const StandardRoute: React.FC<{ children: React.ReactElement }> = ({ children }) => {
@@ -176,7 +185,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
   // Version Cache Buster
   useEffect(() => {
-    const CURRENT_VERSION = "4.5.8";
+    const CURRENT_VERSION = APP_VERSION; // 버전은 utils/appVersion.ts에서 올린다
     const savedVersion = localStorage.getItem("app_version");
     if (savedVersion !== CURRENT_VERSION) {
       console.log(`Version mismatch! Saved: ${savedVersion}, Current: ${CURRENT_VERSION}. Forcing reload.`);
@@ -205,7 +214,10 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
         <NoticeBanner />
 
-        {/* 1년 만료 D-30 사전 경고 배너 */}
+        {/* 무료 체험 종료 3일 전 안내 (대표·총괄) */}
+        <TrialEndingBanner orgId={org?.orgId || ''} canSee={isOwnerOrTier3(org, isPlatformAdmin) && !isPlatformAdmin} />
+
+        {/* 녹음 보관 만료 D-30 사전 경고 배너 */}
         <ExpiringRecordingsBanner
           orgId={org?.orgId || ''}
           isOwnerOrAdmin={isOwnerOrAdmin}
@@ -251,7 +263,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
    Protected Application Routes
    ======================================================== */
 const ProtectedRoutes = () => {
-  const { isAuthenticated, kickoutEvent, confirmKickout } = useAuth();
+  const { isAuthenticated, kickoutEvent, confirmKickout, isAdmin } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
@@ -271,7 +283,9 @@ const ProtectedRoutes = () => {
   useEffect(() => {
     const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) 
       || !!(window as any).AndroidBridge?.makeCall;
-    if (!supabase || !isMobile) return;
+    // 2026-12-07 [KIRO] X-9: /auto-dial은 관리자 전용 → 상담원 폰을 그리로 보내면 대시보드로 튕겼다
+    // (상담원 오토콜은 간편콜 화면 /lite 의 HUD에서 진행)
+    if (!supabase || !isMobile || !isAdmin) return;
 
     const channel = supabase
       .channel('auto_dial_remote_start')
@@ -291,7 +305,7 @@ const ProtectedRoutes = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [navigate, location.pathname]);
+  }, [navigate, location.pathname, isAdmin]);
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
@@ -337,7 +351,7 @@ const ProtectedRoutes = () => {
             <Route path="/case/:caseId" element={<StandardRoute><CaseDetail /></StandardRoute>} />
             <Route path="/telegram" element={<TelegramSync />} />
             <Route path="/auto-dial" element={<AdminOnly><AutoDial /></AdminOnly>} />
-            <Route path="/billing" element={<AdminOnly><BillingPage /></AdminOnly>} />
+            <Route path="/billing" element={<OwnerOrTier3Only><BillingPage /></OwnerOrTier3Only>} />
             <Route path="/settlement" element={<AdminOnly><Settlement /></AdminOnly>} />
             <Route path="/statistics" element={<AdminOnly><Statistics /></AdminOnly>} />
             <Route path="/settings" element={<AdminOnly><SettingsPage /></AdminOnly>} />

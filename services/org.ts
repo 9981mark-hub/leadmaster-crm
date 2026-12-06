@@ -325,6 +325,17 @@ export const canViewInboundPath = (
 };
 
 /**
+ * 2026-12-07 [KIRO] X-9: 대표·총괄(Tier 3)·플랫폼 관리자인지 (빌링·좌석 증설 등 회사 돈 관련 화면)
+ * 서버 쪽 같은 기준: public.lm_is_owner_or_tier3()
+ */
+export const isOwnerOrTier3 = (org?: OrgInfo | null, isPlatformAdmin = false): boolean => {
+  if (isPlatformAdmin || org?.isPlatformAdmin) return true;
+  if (!org) return false;
+  if (org.role === 'owner') return true;
+  return org.role === 'admin' && Number(org.adminPermissions?.tier || 1) >= 3;
+};
+
+/**
  * 실제 법률사무소/법무법인명 열람 가능 여부.
  * false이면 거래처의 텔레그램 방명/별칭(telegramChatTitle)으로 대체 표시한다.
  */

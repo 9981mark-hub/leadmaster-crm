@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../contexts/AuthContext';
-import { ROLE_LABEL, getStandardRoleInfo } from '../../services/org';
+import { ROLE_LABEL, getStandardRoleInfo, isOwnerOrTier3 } from '../../services/org';
 
 interface MobileBottomBarProps {
   pendingTgCount?: number;
@@ -54,7 +54,7 @@ export const MobileBottomBar: React.FC<MobileBottomBarProps> = ({
     ...(isAdmin ? [{
       label: '정산 & 경영',
       items: [
-        { to: '/billing', icon: CreditCard, label: '요금제·결제 & 광고비' },
+        ...(isOwnerOrTier3(org, isPlatformAdmin) ? [{ to: '/billing', icon: CreditCard, label: '요금제·결제 & 광고비' }] : []),
         { to: '/settlement', icon: Calculator, label: '정산·손익 센터' },
         { to: '/team', icon: UserCog, label: '팀 관리' },
       ],

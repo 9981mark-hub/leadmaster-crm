@@ -27,7 +27,7 @@
 3. Git 로그(`git log -n 10 --oneline`)를 확인하여 최신 커밋 상태를 점검합니다.
 
 ### ② 작업 진행 중 (버전 및 네이밍)
-- **웹 버전**: `App.tsx`의 `CURRENT_VERSION`을 작업 내용에 따라 갱신 (현재 `3.80`).
+- **웹 버전**: `utils/appVersion.ts`의 `APP_VERSION`을 작업 내용에 따라 갱신 (2026-12-07부터 여기 한 곳. `App.tsx` 캐시 새로고침과 사이드바 표시가 이 값을 씀, 현재 `4.5.9`).
 - **앱 버전**: `app/build.gradle.kts`의 `versionCode`를 1씩 올리고, `versionName`을 적절히 증가 (현재 `1.8.3` / `versionCode 35`, 11/17 녹음·32kbps 압축 커밋 반영 시 `36+` 증분).
 - **커밋 메시지**: 작업 주체를 알 수 있게 태그를 붙입니다:
   - 예: `feat(team): [AGY] ...` (안티그래피티 작업)

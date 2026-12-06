@@ -9,7 +9,8 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useToast } from '../../contexts/ToastContext';
-import { ROLE_LABEL, getStandardRoleInfo } from '../../services/org';
+import { ROLE_LABEL, getStandardRoleInfo, isOwnerOrTier3 } from '../../services/org';
+import { APP_VERSION } from '../../utils/appVersion';
 import { CompanyProfileModal } from './CompanyProfileModal';
 import { fetchMyInquiries, subscribeToSupportAlerts } from '../../services/supportInquiryService';
 
@@ -301,6 +302,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           const visibleItems = group.items.filter(item => {
             if (item.platformAdminOnly && !isPlatformAdmin) return false;
             if (item.adminOnly && !isAdmin) return false;
+            if (item.to === '/billing' && !isOwnerOrTier3(org, isPlatformAdmin)) return false;
             if (item.to === '/settings') {
               const isOwner = org?.role === 'owner' || user?.email === (org as any)?.ownerEmail;
               if (!isOwner && !isPlatformAdmin && !org?.adminPermissions?.settings?.allowAccess) {
@@ -389,10 +391,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {!collapsed ? (
           <div className="flex items-center justify-between w-full text-[11px] text-[#676879] dark:text-muted-foreground font-medium">
             <span>LeadMaster SaaS</span>
-            <span className="font-mono">v3.80</span>
+            <span className="font-mono">v{APP_VERSION}</span>
           </div>
         ) : (
-          <span className="text-[10px] font-mono text-[#676879] dark:text-muted-foreground">v3.8</span>
+          <span className="text-[10px] font-mono text-[#676879] dark:text-muted-foreground">v{APP_VERSION.split('.').slice(0, 2).join('.')}</span>
         )}
       </div>
 

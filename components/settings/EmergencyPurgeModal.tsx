@@ -193,6 +193,10 @@ export const EmergencyPurgeModal: React.FC<EmergencyPurgeModalProps> = ({
                   실행 즉시 본 회사의 <strong>모든 고객 인적사항, 채무 내역, 통화 녹음 파일, AI 요약문, 대화록, 메모</strong>가
                   데이터베이스 및 저장소에서 물리적으로 영구 삭제됩니다.
                 </p>
+                <p className="text-xs text-rose-200/90 leading-relaxed">
+                  단, <strong>수신거부(DNC) 번호 목록은 남깁니다.</strong> 파기 후 같은 DB를 다시 올려도 거부한 고객에게 다시 전화하지 않도록 하기 위해서입니다
+                  (수신정지 상태였던 리드 번호도 목록에 옮겨 남깁니다). 번호만 남고 이름·상담 내용은 지워집니다.
+                </p>
                 <p className="text-xs text-rose-600 dark:text-rose-400 font-bold">
                   ⚠️ 삭제된 데이터는 본사 관리자나 개발팀을 통해서도 어떠한 방법으로도 절대 복구할 수 없습니다.
                 </p>
@@ -218,7 +222,7 @@ export const EmergencyPurgeModal: React.FC<EmergencyPurgeModalProps> = ({
                     </strong> <span className="text-gray-500 dark:text-gray-400">건</span>
                   </div>
                   <div className="p-3 bg-gray-800/80 rounded-xl border border-gray-700">
-                    <span className="text-gray-500 dark:text-gray-400 block mb-1">수신거부(DNC) 번호</span>
+                    <span className="text-gray-500 dark:text-gray-400 block mb-1">수신거부(DNC) 번호 · 보존됨</span>
                     <strong className="text-lg text-gray-200 font-bold">
                       {summary?.dncCount.toLocaleString() || 0}
                     </strong> <span className="text-gray-500 dark:text-gray-400">건</span>
@@ -478,8 +482,12 @@ export const EmergencyPurgeModal: React.FC<EmergencyPurgeModalProps> = ({
                   <span className="text-rose-600 dark:text-rose-400 font-bold">{purgeResult.purgedRecordings.toLocaleString()} 건</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-500 dark:text-gray-400">영구 소멸된 수신거부(DNC)</span>
-                  <span className="text-gray-600 dark:text-gray-300">{purgeResult.purgedDnc.toLocaleString()} 건</span>
+                  <span className="text-gray-500 dark:text-gray-400">저장소 녹음 파일 삭제 (서버 처리)</span>
+                  <span className="text-gray-600 dark:text-gray-300">{purgeResult.storageFilesQueued.toLocaleString()} 개</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500 dark:text-gray-400">보존된 수신거부(DNC) 번호</span>
+                  <span className="text-gray-600 dark:text-gray-300">{purgeResult.keptDnc.toLocaleString()} 건</span>
                 </div>
               </div>
 

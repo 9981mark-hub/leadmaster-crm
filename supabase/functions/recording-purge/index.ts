@@ -44,6 +44,33 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // 2026-12-07 [KIRO] X-8: 긴급 데이터 파기가 남긴 저장소 파일 삭제 대기열(storage_purge_queue, DB 062) 먼저 처리
+    // (DB 행은 이미 지워졌고 SQL로는 storage.objects를 못 지우므로 Storage API로 지운다)
+    let queuePurged = 0;
+    const { data: queued, error: qErr } = await admin
+      .from('storage_purge_queue')
+      .select('id, bucket, path')
+      .is('done_at', null)
+      .order('created_at', { ascending: true })
+      .limit(1000);
+    if (qErr) console.error('[recording-purge] queue read error:', qErr);
+    const qRows = (queued || []) as Array<{ id: number; bucket: string; path: string }>;
+    for (let i = 0; i < qRows.length; i += 100) {
+      const chunk = qRows.slice(i, i + 100);
+      const byBucket = new Map<string, typeof chunk>();
+      for (const r of chunk) byBucket.set(r.bucket, [...(byBucket.get(r.bucket) || []), r]);
+      for (const [bucket, items] of byBucket) {
+        const { error: rmErr } = await admin.storage.from(bucket).remove(items.map((r) => r.path));
+        const ids = items.map((r) => r.id);
+        if (rmErr) {
+          await admin.from('storage_purge_queue').update({ error: String(rmErr.message || rmErr).slice(0, 500) }).in('id', ids);
+        } else {
+          await admin.from('storage_purge_queue').update({ done_at: new Date().toISOString(), error: null }).in('id', ids);
+          queuePurged += ids.length;
+        }
+      }
+    }
+
     const { data: targets, error: fetchErr } = await admin.rpc('get_recordings_to_purge', {
       p_limit: 200,
     });
@@ -51,7 +78,7 @@ Deno.serve(async (req) => {
 
     const rows = (targets || []) as Array<{ id: string; org_id: string; storage_path: string }>;
     if (rows.length === 0) {
-      return json({ purgedCount: 0, message: '삭제 대상(만료+3주 유예 경과) 녹음이 없습니다.' });
+      return json({ purgedCount: 0, queuePurged, message: '삭제 대상(만료+3주 유예 경과) 녹음이 없습니다.' });
     }
 
     const paths = rows.map((r) => r.storage_path).filter(Boolean);
@@ -79,6 +106,7 @@ Deno.serve(async (req) => {
     return json({
       purgedCount: (marked || []).length,
       deletedPaths: paths.length,
+      queuePurged,
     });
   } catch (err: any) {
     console.error('[recording-purge] Failed:', err);

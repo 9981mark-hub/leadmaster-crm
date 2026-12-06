@@ -299,8 +299,9 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
               쾌속 영업 런처
             </h3>
             <div className="grid grid-cols-1 gap-2.5">
+              {/* 2026-12-07 [KIRO] X-9: 상담원 오토콜 HUD는 간편콜(/lite)에 있다 (/auto-dial은 관리자 전용이라 튕겼음) */}
               <Link
-                to="/auto-dial"
+                to="/lite"
                 className="flex items-center justify-between p-3 rounded-lg bg-muted/40 hover:bg-muted border border-border transition-colors group"
               >
                 <div className="flex items-center gap-2.5">
@@ -320,7 +321,7 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
               </Link>
 
               <Link
-                to="/lite-call"
+                to="/lite"
                 className="flex items-center justify-between p-3 rounded-lg bg-muted/40 hover:bg-muted border border-border transition-colors group"
               >
                 <div className="flex items-center gap-2.5">
