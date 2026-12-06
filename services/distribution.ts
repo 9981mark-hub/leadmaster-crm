@@ -78,6 +78,7 @@ export const REASON_LABEL: Record<string, string> = {
   distribute: '나눠주기',
   reclaim: '회수',
   auto_reclaim: '자동 회수',
+  autodial: '오토콜 배정',
   transfer: '담당 변경',
   disable: '사용 중지로 회수',
 };

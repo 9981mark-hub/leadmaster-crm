@@ -264,7 +264,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
     if (!campaign || !allocation || !currentQueueItem) return;
 
     try {
-      await completeAutoDialCall({
+      const saveRes = await completeAutoDialCall({
         queueItemId: currentQueueItem.id,
         campaignId: campaign.id,
         allocationId: allocation.id,
@@ -275,6 +275,10 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
         resultMemo: memo.trim(),
         durationSeconds: actualDurationRef.current || talkSeconds || 0,
       });
+      if (!saveRes.caseSaved) {
+        // 통화 횟수는 집계됐지만 리드(상태·메모)에는 저장되지 않음 → 관리자에게 알리도록 분명히 표시
+        showToast(`통화 결과를 리드에 저장하지 못했습니다: ${saveRes.caseError || '알 수 없는 오류'}. 메모는 관리자에게 전달해 주세요.`, 'error');
+      }
 
       // 로컬 통계 실시간 반영
       setAllocation(prev => prev ? {

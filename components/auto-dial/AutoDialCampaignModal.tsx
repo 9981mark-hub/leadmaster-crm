@@ -16,7 +16,8 @@ import {
   AutoDialCampaignFilter,
   AutoDialCampaignPacing,
   fetchOrgDncPhoneSet,
-  isDncStatus
+  isDncStatus,
+  planAutoDialAllocation
 } from '../../services/autoDialV4Service';
 import { LeadSelect } from '../common/LeadSelect';
 
@@ -53,6 +54,8 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
   ]);
   const [excludeRecentHours, setExcludeRecentHours] = useState<number>(2);
   const [excludeDnc, setExcludeDnc] = useState<boolean>(true);
+  // 다른 상담원 담당 리드: 기본 = 담당을 발신 상담원으로 변경, 체크 시 = 캠페인에서 제외 (2026-12-07 대표님 결정 D4)
+  const [excludeOthersLeads, setExcludeOthersLeads] = useState<boolean>(false);
   // 회사 수신거부(DNC) 번호 목록 (org_dnc_numbers). 체크 여부와 관계없이 등록 번호는 항상 제외한다.
   const [dncPhones, setDncPhones] = useState<Set<string>>(() => new Set());
   useEffect(() => {
@@ -156,6 +159,16 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
     return result;
   }, [candidateCases.length, selectedAgentIds, isRoundRobin, customQuotas]);
 
+  // 실제 생성과 같은 계산으로 담당 변경·제외 건수 미리보기
+  const allocationPreview = useMemo(() => {
+    if (selectedAgentIds.length === 0 || candidateCases.length === 0) return null;
+    const allocs = selectedAgentIds.map(email => {
+      const m = activeMembers.find(x => x.email === email);
+      return { agentId: email, agentName: m?.displayName || email, targetCount: agentQuotas[email] || 0, agentUserId: m?.userId };
+    });
+    return planAutoDialAllocation(candidateCases, allocs, (i) => allocs[i].targetCount, excludeOthersLeads ? 'exclude_others' : 'reassign');
+  }, [candidateCases, selectedAgentIds, activeMembers, agentQuotas, excludeOthersLeads]);
+
   if (!isOpen) return null;
 
   const handleToggleAgent = (email: string) => {
@@ -198,6 +211,7 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
           agentId: email,
           agentName: member?.displayName || email.split('@')[0],
           targetCount: agentQuotas[email] || 0,
+          agentUserId: member?.userId,
         };
       });
 
@@ -214,9 +228,15 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
         pacing,
         allocations,
         candidateCases,
+        assignMode: excludeOthersLeads ? 'exclude_others' : 'reassign',
       });
 
-      showToast(`캠페인이 생성되었습니다! (총 ${res.totalAssigned}건 상담원 자동 배정 완료)`, 'success');
+      showToast(
+        `캠페인이 생성되었습니다! (총 ${res.totalAssigned}건 배정` +
+        (res.reassignedCount > 0 ? ` · ${res.reassignedCount}건 담당을 발신 상담원으로 변경` : '') +
+        (res.excludedCount > 0 ? ` · 다른 상담원 담당 ${res.excludedCount}건 제외` : '') + ')',
+        'success'
+      );
       onSuccess();
       onClose();
     } catch (err: any) {
@@ -377,6 +397,16 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
                   className="rounded text-primary accent-primary cursor-pointer"
                 />
                 <span>수신거부(DNC) 및 종결 리드 제외</span>
+              </label>
+
+              <label className="flex items-center gap-2 cursor-pointer select-none hover:text-foreground transition-colors py-0.5">
+                <input
+                  type="checkbox"
+                  checked={excludeOthersLeads}
+                  onChange={e => setExcludeOthersLeads(e.target.checked)}
+                  className="rounded text-primary accent-primary cursor-pointer"
+                />
+                <span>다른 상담원 담당 리드 제외 (본인 담당 + 미배정 리드만)</span>
               </label>
             </div>
           </div>
@@ -609,6 +639,18 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
             총 <span className="font-bold text-primary">{candidateCases.length}건</span>의 리드를{' '}
             <span className="font-bold text-foreground">{selectedAgentIds.length}명</span>의 상담원에게
             배정합니다.
+            {allocationPreview && (allocationPreview.reassignCount > 0 || allocationPreview.excludedCount > 0 || allocationPreview.overflowCount > 0) && (
+              <div className="mt-1 font-sans text-2xs leading-relaxed">
+                {allocationPreview.reassignCount > 0 && (
+                  <span className="text-amber-600 dark:text-amber-400 font-semibold">
+                    {allocationPreview.reassignCount}건은 담당이 발신 상담원으로 바뀝니다
+                    {allocationPreview.fromOthersCount > 0 ? ` (다른 상담원 담당 ${allocationPreview.fromOthersCount}건 포함)` : ' (미배정 리드)'}.{' '}
+                  </span>
+                )}
+                {allocationPreview.excludedCount > 0 && <span>다른 상담원 담당 {allocationPreview.excludedCount}건은 제외됩니다. </span>}
+                {allocationPreview.overflowCount > 0 && <span>목표 콜수를 넘는 {allocationPreview.overflowCount}건은 이번 캠페인에서 빠집니다.</span>}
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-2">

@@ -224,11 +224,85 @@ export interface CreateCampaignParams {
   filter: AutoDialCampaignFilter;
   pacing: AutoDialCampaignPacing;
   allocations: {
-    agentId: string;
+    agentId: string;      // 대기열 assigned_agent_id (이메일)
     agentName: string;
     targetCount: number;
+    agentUserId?: string; // 리드 담당 변경·본인 담당 판별용 (auth user id)
   }[];
   candidateCases: Case[]; // 필터링 완료된 후보 리드들
+  /**
+   * 다른 상담원 담당 리드 처리 (2026-12-07 대표님 결정 D4)
+   * - 'reassign'(기본): 각 상담원에게 본인 담당 리드를 먼저 주고, 나머지(미배정·다른 사람 담당)는 나눠 주면서
+   *   담당을 그 리드를 거는 상담원으로 바꾼다 (배정 기록 '오토콜 배정').
+   * - 'exclude_others': 다른 상담원 담당 리드는 캠페인에서 뺀다. 본인 담당 + 미배정 리드만 (미배정은 거는 상담원 담당으로).
+   * 상담원은 자기 담당 리드만 보고 저장할 수 있어서(RLS) 담당이 안 맞으면 통화 결과·녹음·통화 기록이 남지 않는다.
+   */
+  assignMode?: 'reassign' | 'exclude_others';
+}
+
+export interface AutoDialAllocationPlan {
+  perAgent: Case[][];      // allocations 순서와 같음
+  reassignCount: number;   // 담당이 바뀔 리드 수 (미배정 포함)
+  fromOthersCount: number; // 그중 다른 상담원 담당이던 리드 수
+  excludedCount: number;   // 'exclude_others'로 빠진 리드 수
+  overflowCount: number;   // 목표 건수를 넘어 배정하지 못한 리드 수
+}
+
+/**
+ * 담당자를 고려한 캠페인 배정 계획 (화면 미리보기와 실제 생성이 같은 계산을 쓴다)
+ * 1) 각 상담원 본인 담당 리드를 목표 건수까지 먼저  2) 남은 리드를 목표 건수가 남은 상담원에게 차례로
+ */
+export function planAutoDialAllocation(
+  candidateCases: Case[],
+  allocations: CreateCampaignParams['allocations'],
+  quotaOf: (idx: number) => number,
+  assignMode: 'reassign' | 'exclude_others' = 'reassign',
+): AutoDialAllocationPlan {
+  const perAgent: Case[][] = allocations.map(() => []);
+  const quotas = allocations.map((_, i) => Math.max(0, quotaOf(i)));
+  const byUser = new Map<string, number>();
+  allocations.forEach((a, i) => { if (a.agentUserId) byUser.set(a.agentUserId, i); });
+  const rest: Case[] = [];
+  let excludedCount = 0;
+
+  for (const c of candidateCases) {
+    const owner = c.assignedUserId || null;
+    const ownerIdx = owner ? byUser.get(owner) : undefined;
+    if (ownerIdx !== undefined && perAgent[ownerIdx].length < quotas[ownerIdx]) {
+      perAgent[ownerIdx].push(c);
+    } else if (owner && assignMode === 'exclude_others') {
+      excludedCount++; // 다른 상담원 담당(또는 본인 목표 건수 초과분 중 남의 리드) → 제외
+    } else {
+      rest.push(c);
+    }
+  }
+  let cursor = 0;
+  let overflowCount = 0;
+  for (const c of rest) {
+    let placed = false;
+    for (let k = 0; k < allocations.length; k++) {
+      const i = (cursor + k) % allocations.length;
+      if (perAgent[i].length < quotas[i]) {
+        perAgent[i].push(c);
+        cursor = (i + 1) % allocations.length;
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) overflowCount++;
+  }
+  let reassignCount = 0;
+  let fromOthersCount = 0;
+  perAgent.forEach((list, i) => {
+    const uid = allocations[i].agentUserId;
+    list.forEach(c => {
+      if ((c.assignedUserId || null) !== (uid || null)) {
+        reassignCount++;
+        if (c.assignedUserId) fromOthersCount++;
+      }
+    });
+  });
+  return { perAgent, reassignCount, fromOthersCount, excludedCount, overflowCount };
 }
 
 /** 수신거부 성격의 상태인지 (오토콜에서 항상 제외) */
@@ -261,7 +335,7 @@ export async function fetchOrgDncPhoneSet(): Promise<Set<string>> {
 /**
  * 차세대 오토콜 캠페인 및 상담원별 큐 분배 생성
  */
-export async function createAutoDialCampaign(params: CreateCampaignParams): Promise<{ campaignId: string; totalAssigned: number }> {
+export async function createAutoDialCampaign(params: CreateCampaignParams): Promise<{ campaignId: string; totalAssigned: number; reassignedCount: number; excludedCount: number }> {
   if (!supabase) throw new Error('Supabase client not initialized');
 
   const { orgId, name, createdBy, filter, pacing, allocations } = params;
@@ -303,23 +377,43 @@ export async function createAutoDialCampaign(params: CreateCampaignParams): Prom
 
   const campaignId = campaignData.id;
 
-  // 2. 상담원별 할당 슬라이스 계산 및 큐 아이템 생성
-  // 라운드 로빈 및 타깃 쿼터 지원
-  const totalTargetSum = allocations.reduce((sum, a) => sum + (a.targetCount || 0), 0);
+  // 2. 담당자를 고려한 배정 계획 (본인 담당 먼저 → 나머지 차례로)
+  const assignMode = params.assignMode || 'reassign';
+  const plan = planAutoDialAllocation(
+    candidateCases,
+    allocations,
+    (i) => allocations[i].targetCount > 0 ? allocations[i].targetCount : Math.ceil(candidateCases.length / allocations.length),
+    assignMode,
+  );
+
+  // 3. 담당 변경: 거는 상담원이 그 리드를 보고 결과·녹음·통화 기록을 남길 수 있게 (DB 060 autodial_assign_cases)
+  let reassignedCount = 0;
+  try {
+    for (let i = 0; i < allocations.length; i++) {
+      const uid = allocations[i].agentUserId;
+      if (!uid) continue;
+      const ids = plan.perAgent[i].filter(c => c.assignedUserId !== uid).map(c => c.caseId);
+      for (let k = 0; k < ids.length; k += 500) {
+        const { data: n, error: aErr } = await supabase.rpc('autodial_assign_cases', {
+          p_case_ids: ids.slice(k, k + 500), p_user_id: uid, p_note: `오토콜 캠페인: ${name}`.slice(0, 200),
+        });
+        if (aErr) throw aErr;
+        reassignedCount += Number(n || 0);
+      }
+    }
+  } catch (assignErr: any) {
+    await supabase.from('auto_dial_campaigns').update({ status: 'completed', updated_at: new Date().toISOString() }).eq('id', campaignId);
+    throw new Error(`리드 담당을 발신 상담원으로 바꾸지 못해 캠페인을 만들지 않았습니다: ${assignErr?.message || assignErr}`);
+  }
+
+  // 4. 상담원별 할당·큐 아이템 생성
   const queueInserts: any[] = [];
   const allocationInserts: any[] = [];
-
-  let caseIndex = 0;
   let totalAssigned = 0;
 
-  for (const alloc of allocations) {
-    const quota = alloc.targetCount > 0 ? alloc.targetCount : Math.floor(candidateCases.length / allocations.length);
-    const assignedLeads: Case[] = [];
-
-    while (assignedLeads.length < quota && caseIndex < candidateCases.length) {
-      assignedLeads.push(candidateCases[caseIndex]);
-      caseIndex++;
-    }
+  for (let ai = 0; ai < allocations.length; ai++) {
+    const alloc = allocations[ai];
+    const assignedLeads: Case[] = plan.perAgent[ai];
 
     allocationInserts.push({
       campaign_id: campaignId,
@@ -399,7 +493,7 @@ export async function createAutoDialCampaign(params: CreateCampaignParams): Prom
     .update({ total_leads: totalAssigned, updated_at: new Date().toISOString() })
     .eq('id', campaignId);
 
-  return { campaignId, totalAssigned };
+  return { campaignId, totalAssigned, reassignedCount, excludedCount: plan.excludedCount };
 }
 
 /** 캠페인 상태 변경 (시작, 일시정지, 종료) */
@@ -546,8 +640,11 @@ export interface CompleteCallParams {
 /**
  * 통화 결과 최종 기록 & CRM 케이스/통화 이력 동기화
  */
-export async function completeAutoDialCall(params: CompleteCallParams): Promise<void> {
-  if (!supabase) return;
+export async function completeAutoDialCall(params: CompleteCallParams): Promise<{ caseSaved: boolean; caseError?: string }> {
+  if (!supabase) return { caseSaved: false, caseError: '서버에 연결되지 않았습니다' };
+  // [2026-12-07 KIRO] 리드 저장 결과를 돌려준다 (예전엔 실패해도 콘솔에만 남아 결과가 소리 없이 사라졌다)
+  let caseSaved = true;
+  let caseError: string | undefined;
 
   const {
     queueItemId,
@@ -604,10 +701,14 @@ export async function completeAutoDialCall(params: CompleteCallParams): Promise<
         fromStatus: currentCase.status, toStatus: caseStatusToSet, memo: '오토콜 결과',
       }];
     }
-    const { error: updErr } = await supabase.from('cases').update(patch).eq('case_id', caseId);
+    // 권한(RLS)에 막히면 오류 없이 0행이 되므로 저장된 행을 돌려받아 확인한다
+    const { data: saved, error: updErr } = await supabase.from('cases').update(patch).eq('case_id', caseId).select('case_id');
     if (updErr) throw updErr;
-  } catch (caseErr) {
+    if (!saved || saved.length === 0) throw new Error('이 리드를 수정할 권한이 없습니다 (담당 상담원 확인)');
+  } catch (caseErr: any) {
     console.error('[AutoDialV4] Error updating case after call:', caseErr);
+    caseSaved = false;
+    caseError = caseErr?.message || String(caseErr);
   }
   // 4 & 5. 상담원 할당 및 캠페인 카운트 원자적 증가 (70인 동시 종료 경합 방지)
   try {
@@ -619,7 +720,7 @@ export async function completeAutoDialCall(params: CompleteCallParams): Promise<
       p_is_busy: result === 'busy',
       p_is_rejected: result === 'rejected',
     });
-    if (!atomicErr) return;
+    if (!atomicErr) return { caseSaved, caseError };
   } catch { /* fallback below */ }
 
   // 폴백: RPC 미배포 환경
@@ -666,6 +767,7 @@ export async function completeAutoDialCall(params: CompleteCallParams): Promise<
   } catch (campErr) {
     console.error('[AutoDialV4] Error updating campaign stats:', campErr);
   }
+  return { caseSaved, caseError };
 }
 
 /**
