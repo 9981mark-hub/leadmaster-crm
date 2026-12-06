@@ -712,7 +712,8 @@ async function autoApplyFeedback(
     const sched = extractScheduleFromText(originalText, new Date());
     if (sched && sched.datetimeIso) {
       const currentReminders = getArray(caseData.reminders);
-      const reminderType = (sched.type === '내방' || sched.type === '방문' ? '방문' : sched.type === '통화예약' ? '재통화' : sched.type === '미팅' ? '미팅' : '출장');
+      // 2026-12-07 [KIRO]: 웹 ReminderType 표준 이름으로 저장 ('방문'·'미팅'·'출장'은 일정 캘린더 필터에 안 걸렸다)
+      const reminderType = (sched.type === '내방' || sched.type === '방문' || sched.type === '미팅' ? '방문미팅' : sched.type === '통화예약' ? '재통화' : '출장미팅');
       const remContent = `[TG-${senderName}] ${originalText.substring(0, 100)}`;
       const newReminder = {
         id: `rem-tg-${Date.now()}`,

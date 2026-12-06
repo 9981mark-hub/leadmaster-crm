@@ -12,6 +12,7 @@ import {
   X, ArrowRight
 } from 'lucide-react';
 import { Case, SettlementBatch, CalendarMemo, CalendarEventType, Partner, CommissionRule, SettlementConfig } from '../types';
+import { canonicalReminderType } from '../utils/reminderType';
 import { Link, useNavigate } from 'react-router-dom';
 import { fetchCalendarMemos, createCalendarMemo, updateCalendarMemo, deleteCalendarMemo } from '../services/calendarMemoService';
 import { fetchKoreanHolidays, HolidayEvent, downloadICS } from '../services/icsService';
@@ -167,9 +168,9 @@ export default function CalendarWidget({
             time: timeStr,
             title: c.customerName,
             subtitle: r.type || '통화',
-            color: r.type === '방문미팅' ? 'purple' : r.type === '출장미팅' ? 'green' : 'blue',
-            icon: r.type === '방문미팅' ? <MapPin size={12} /> :
-              r.type === '출장미팅' ? <Briefcase size={12} /> : <Phone size={12} />,
+            color: canonicalReminderType(r.type) === '방문미팅' ? 'purple' : canonicalReminderType(r.type) === '출장미팅' ? 'green' : 'blue',
+            icon: canonicalReminderType(r.type) === '방문미팅' ? <MapPin size={12} /> :
+              canonicalReminderType(r.type) === '출장미팅' ? <Briefcase size={12} /> : <Phone size={12} />,
             link: `/case/${c.caseId}`
           });
         });

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { Case, ReminderItem } from '../../types';
 import { useToast } from '../../contexts/ToastContext';
+import { reminderCategory } from '../../utils/reminderType';
 
 interface TeamSupervisionViewProps {
   cases: Case[];
@@ -298,7 +299,7 @@ export const TeamSupervisionView: React.FC<TeamSupervisionViewProps> = ({
                         const time = reminder.datetime?.split(' ')[1] || '시간미정';
                         const isCompleted = !!reminder.resultStatus;
                         const isDeposit = reminder.type === '입금';
-                        const isField = reminder.type === '출장미팅' || reminder.type === '방문미팅';
+                        const isField = reminderCategory(reminder.type) === '미팅';
 
                         return (
                           <div

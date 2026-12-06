@@ -17,12 +17,14 @@ import { useActiveCall } from '../../contexts/ActiveCallContext';
 import { useReminder } from '../../contexts/ReminderContext';
 import { Case, ReminderItem } from '../../types';
 import { LeadSelect } from '../common/LeadSelect';
+import { REMINDER_CATEGORIES, reminderCategory, canonicalReminderType } from '../../utils/reminderType';
 
 type SortOption = 'time_asc' | 'createdAt_desc' | 'updatedAt_desc';
 
 const DROP_OFF_STATUSES = ['고객취소', '진행불가'];
 const DROP_OFF_REASONS = ['비용 부담', '타 사무소 선택', '연락 두절', '자격 미달', '본인 의사 취소', '시기 미정', '기타'];
-const ALL_TYPES = ['통화', '재통화', '입금', '문자', '기타'];
+// 화면 필터는 종류 묶음으로 (텔레그램 자동 일정 '방문'·'출장' 등이 빠지지 않게, utils/reminderType.ts)
+const ALL_TYPES: string[] = REMINDER_CATEGORIES;
 
 // 유입경로 추출 헬퍼
 export const resolveInboundPath = (caseData: Case): string => {
@@ -372,8 +374,7 @@ export const PersonalSalesView: React.FC<PersonalSalesViewProps> = ({
 
         if (r.resultStatus && !showCompleted) return;
 
-        const type = r.type || '통화';
-        if (!selectedTypes.includes(type)) return;
+        if (!selectedTypes.includes(reminderCategory(r.type))) return;
 
         const q = searchQuery.toLowerCase().trim();
         if (q) {
@@ -639,7 +640,7 @@ export const PersonalSalesView: React.FC<PersonalSalesViewProps> = ({
           ) : (
             currentItems.map((item, idx) => {
               const timeStr = item.reminder.datetime?.split(' ')[1] || '시간 미지정';
-              const type = item.reminder.type || '통화';
+              const type = canonicalReminderType(item.reminder.type);
               const isCompleted = !!item.reminder.resultStatus;
               const isNext = item.reminder.id === nextReminderId;
 

@@ -226,7 +226,8 @@ export async function confirmFeedback(
     // 출장 / 내방 / 방문 캘린더 리마인더 자동 생성
     if (options.addCalendar && options.scheduleDateTime) {
       const currentReminders = getArray(caseData.reminders);
-      const reminderType = (options.scheduleType === '내방' || options.scheduleType === '방문' ? '방문' : options.scheduleType === '통화예약' ? '재통화' : options.scheduleType === '미팅' ? '미팅' : '출장');
+      // 2026-12-07 [KIRO]: 웹 ReminderType 표준 이름으로 저장 (일정 캘린더 필터에 걸리게)
+      const reminderType = (options.scheduleType === '내방' || options.scheduleType === '방문' || options.scheduleType === '미팅' ? '방문미팅' : options.scheduleType === '통화예약' ? '재통화' : '출장미팅');
       const newReminder = {
         id: `rem-tg-${Date.now()}`,
         type: reminderType,
