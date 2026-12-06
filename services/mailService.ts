@@ -3,89 +3,11 @@
 // 발신자: support@lmaster.xyz (인증 완료된 도메인)
 // ============================================
 import { supabase } from './supabase';
-import { HQ_ORG_ID } from './org';
 
-const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
-const STORAGE_KEY = 'lm_platform_brevo_api_key';
-const SETTING_KEY = 'brevo_api_key';
-
-let memoryApiKey: string = '';
-
-/** 저장된 Brevo API 키 가져오기 (메모리 -> 로컬스토리지 -> Supabase DB -> 환경변수) */
-export const getBrevoApiKey = async (): Promise<string> => {
-  if (memoryApiKey) return memoryApiKey;
-
-  // 1. LocalStorage
-  try {
-    const local = localStorage.getItem(STORAGE_KEY);
-    if (local && local.trim()) {
-      memoryApiKey = local.trim();
-      return memoryApiKey;
-    }
-  } catch {}
-
-  // 2. Supabase Settings DB (본사 HQ)
-  if (supabase) {
-    try {
-      const { data } = await supabase
-        .from('settings')
-        .select('value')
-        .eq('org_id', HQ_ORG_ID)
-        .eq('key', SETTING_KEY)
-        .maybeSingle();
-
-      if (data?.value?.apiKey) {
-        memoryApiKey = String(data.value.apiKey).trim();
-        localStorage.setItem(STORAGE_KEY, memoryApiKey);
-        return memoryApiKey;
-      }
-    } catch (e) {
-      console.warn('[MailService] DB API key lookup failed:', e);
-    }
-  }
-
-  // 3. Vite 환경변수
-  const envKey = (import.meta as any).env?.VITE_BREVO_API_KEY;
-  if (envKey && String(envKey).trim()) {
-    memoryApiKey = String(envKey).trim();
-    return memoryApiKey;
-  }
-
-  return '';
-};
-
-/** Brevo API 키 영구 저장 */
-export const saveBrevoApiKey = async (apiKey: string): Promise<void> => {
-  const trimmed = apiKey.trim();
-  memoryApiKey = trimmed;
-
-  try {
-    localStorage.setItem(STORAGE_KEY, trimmed);
-  } catch {}
-
-  if (supabase) {
-    try {
-      await supabase.from('settings').upsert({
-        org_id: HQ_ORG_ID,
-        key: SETTING_KEY,
-        value: { apiKey: trimmed, updatedAt: new Date().toISOString() },
-      });
-    } catch (e) {
-      console.warn('[MailService] DB API key save failed:', e);
-    }
-  }
-};
-
-/** Brevo API 키 설정 여부 확인 동기 함수 (빠른 UI 체크용) */
-export const checkLocalBrevoApiKey = (): boolean => {
-  if (memoryApiKey) return true;
-  try {
-    const local = localStorage.getItem(STORAGE_KEY);
-    return !!(local && local.trim());
-  } catch {
-    return false;
-  }
-};
+// 2026-12-07 [KIRO] D9: Brevo 키는 서버(Supabase Edge Function Secrets `BREVO_API_KEY`)에만 둔다.
+// 예전엔 승인 메일을 브라우저가 키로 직접 보냈고, 키를 localStorage·settings 표에 저장했다.
+const LEGACY_STORAGE_KEY = 'lm_platform_brevo_api_key';
+try { if (typeof localStorage !== 'undefined') localStorage.removeItem(LEGACY_STORAGE_KEY); } catch {}
 
 export interface SendEmailParams {
   toEmail: string;
@@ -101,57 +23,34 @@ export interface SendEmailResult {
   error?: string;
 }
 
-/** Brevo 트랜잭션 메일 발송 API 호출 */
-export const sendBrevoEmail = async (params: SendEmailParams): Promise<SendEmailResult> => {
-  const apiKey = await getBrevoApiKey();
-  if (!apiKey) {
-    throw new Error('Brevo API Key가 설정되지 않았습니다. API 키를 먼저 등록해주세요.');
-  }
+/** Edge Function 오류 응답에서 서버가 보낸 메시지를 꺼낸다 */
+const readFunctionError = async (error: any): Promise<string> => {
+  const ctx = error?.context;
+  const status = typeof ctx?.status === 'number' ? ctx.status : undefined;
+  try {
+    const errJson = await ctx?.json?.();
+    if (errJson?.error) return String(errJson.error);
+  } catch {}
+  return status ? `메일 서버 오류 (HTTP ${status})` : (error?.message || '메일 서버 호출 실패');
+};
 
-  const payload = {
-    sender: {
-      name: '리드마스터 CRM',
-      email: 'support@lmaster.xyz',
+/** 가입 승인 안내 메일 발송 (HOST 전용, 서버 함수 send-invite-email · kind=platform_approval) */
+export const sendPlatformApprovalEmail = async (params: SendEmailParams): Promise<SendEmailResult> => {
+  if (!supabase) throw new Error('서버에 연결되어 있지 않습니다.');
+  const { data, error } = await supabase.functions.invoke('send-invite-email', {
+    body: {
+      kind: 'platform_approval',
+      toEmail: params.toEmail,
+      toName: params.toName,
+      subject: params.subject,
+      textContent: params.textContent,
+      htmlContent: params.htmlContent,
     },
-    to: [
-      {
-        email: params.toEmail,
-        name: params.toName || params.toEmail,
-      },
-    ],
-    replyTo: {
-      name: '리드마스터 고객지원팀',
-      email: 'support@lmaster.xyz',
-    },
-    subject: params.subject,
-    textContent: params.textContent,
-    htmlContent: params.htmlContent,
-  };
-
-  const response = await fetch(BREVO_API_URL, {
-    method: 'POST',
-    headers: {
-      'accept': 'application/json',
-      'api-key': apiKey,
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify(payload),
   });
-
-  if (!response.ok) {
-    let errMsg = `메일 발송 실패 (${response.status})`;
-    try {
-      const errJson = await response.json();
-      errMsg = errJson.message || errMsg;
-    } catch {}
-    throw new Error(errMsg);
-  }
-
-  const resJson = await response.json();
-  return {
-    success: true,
-    messageId: resJson.messageId,
-  };
+  if (error) throw new Error(await readFunctionError(error));
+  if (data?.code === 'BREVO_NOT_CONFIGURED') throw new Error('메일 서버에 Brevo 키가 등록되지 않았습니다 (Supabase Secrets BREVO_API_KEY).');
+  if (!data?.ok) throw new Error(String(data?.error || '메일 발송 실패'));
+  return { success: true, messageId: data.messageId };
 };
 
 /** 승인 안내 하이엔드 미니멀 HTML 이메일 템플릿 (Resend / Linear / Notion 벤치마킹) */
@@ -644,49 +543,13 @@ export const sendTeamInviteEmails = async (params: {
     }
   }
 
-  // 2차 폴백: 클라이언트 키가 있는 경우 직접 Brevo API 호출
-  const localKey = await getBrevoApiKey();
-  if (!localKey) {
-    return {
-      sentCount: 0,
-      failedCount: params.invites.length,
-      notConfigured: true,
-      failed: params.invites.map(i => ({
-        email: i.email,
-        reason: edgeErrorReason || '메일 발송 서버(Edge Function) 미연결',
-      })),
-    };
-  }
-
-  let sentCount = 0;
-  const failed: { email: string; reason: string }[] = [];
-  for (const inv of params.invites) {
-    try {
-      const roleLabel = INVITE_ROLE_LABELS[inv.role] || '상담원';
-      await sendBrevoEmail({
-        toEmail: inv.email,
-        toName: inv.displayName || inv.email,
-        subject: `[LeadMaster] ${params.orgName} 팀에 초대되었습니다`,
-        textContent: `[LeadMaster CRM] ${params.inviterName}님이 ${params.orgName} 워크스페이스에 ${roleLabel} 역할로 초대했습니다.\n로그인 주소: ${loginUrl}\n반드시 ${inv.email} 구글 계정으로 로그인해 주세요.`,
-        htmlContent: generateTeamInviteHtmlEmail({
-          orgName: params.orgName,
-          inviterName: params.inviterName,
-          inviteeEmail: inv.email,
-          inviteeName: inv.displayName,
-          role: inv.role,
-          expiresAt: inv.expiresAt,
-          loginUrl,
-        }),
-      });
-      sentCount++;
-    } catch (err: any) {
-      failed.push({ email: inv.email, reason: err?.message || '발송 실패' });
-    }
-  }
-
+  // 2026-12-07 [KIRO] D9: 브라우저가 키로 직접 보내던 2차 폴백 제거 (초대 확인 없이 발송되던 길)
   return {
-    sentCount,
-    failedCount: failed.length,
-    failed,
+    sentCount: 0,
+    failedCount: params.invites.length,
+    failed: params.invites.map(i => ({
+      email: i.email,
+      reason: edgeErrorReason || '메일 발송 서버(Edge Function) 응답 없음',
+    })),
   };
 };

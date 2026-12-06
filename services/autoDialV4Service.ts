@@ -5,6 +5,7 @@
 
 import { supabase } from './supabase';
 import { Case } from '../types';
+import { isNightCallBlockedError, NightCallBlockedError } from '../utils/nightCall';
 
 export interface AutoDialCampaignPacing {
   ringTimeoutSeconds: number;       // 기본 20초
@@ -558,6 +559,8 @@ export async function getNextQueueItem(campaignId: string, agentId: string): Pro
     if (!rpcErr && Array.isArray(rpcItems)) {
       return rpcItems.length > 0 ? rowToQueueItem(rpcItems[0]) : null;
     }
+    // 야간 오토콜 차단(DB 061): 폴백으로 넘어가지 않고 멈춘다
+    if (rpcErr && isNightCallBlockedError(rpcErr)) throw new NightCallBlockedError();
 
     // 2. 폴백: 조건부 낙관적 락
     const { data, error } = await supabase
@@ -573,16 +576,18 @@ export async function getNextQueueItem(campaignId: string, agentId: string): Pro
 
     if (error || !data) return null;
 
-    const { data: lockedRow } = await supabase
+    const { data: lockedRow, error: lockErr } = await supabase
       .from('auto_dial_queue')
       .update({ status: 'locked', last_attempt_at: new Date().toISOString() })
       .eq('id', data.id)
       .eq('status', 'pending')
       .select('*')
       .maybeSingle();
+    if (lockErr && isNightCallBlockedError(lockErr)) throw new NightCallBlockedError();
 
     return lockedRow ? rowToQueueItem(lockedRow) : null;
   } catch (err) {
+    if (err instanceof NightCallBlockedError) throw err;
     console.error('[AutoDialV4] getNextQueueItem error:', err);
     return null;
   }

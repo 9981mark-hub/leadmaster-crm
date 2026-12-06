@@ -1,3 +1,4 @@
+import { confirmNightManualCall } from '../utils/nightCall';
 import React, { useEffect, useState, useMemo, useLayoutEffect, useRef, useCallback, useDeferredValue } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { fetchTeamMembers, assignCases, TeamMember } from '../services/team';
@@ -463,6 +464,7 @@ export default function CaseList() {
             showToast('전화번호가 없습니다.', 'error');
             return;
         }
+        if (!confirmNightManualCall()) return;
         startCall(clean, target.customerName, target.caseId);
         try {
             if (typeof (window as any).AndroidBridge?.makeCall === 'function') {

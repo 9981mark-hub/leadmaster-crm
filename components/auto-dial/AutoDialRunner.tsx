@@ -21,6 +21,7 @@ import {
   subscribeToAutoDialItems
 } from '../../services/autoDialService';
 import { LeadSelect } from '../common/LeadSelect';
+import { fetchNightCallStatus, NIGHT_AUTODIAL_MESSAGE } from '../../utils/nightCall';
 
 interface AutoDialRunnerProps {
   batchId: string;
@@ -220,6 +221,15 @@ const AutoDialRunner: React.FC<AutoDialRunnerProps> = ({ batchId, onClose, onCom
   };
 
   const dialNext = async () => {
+    // 야간(21~08시, 서버 시계) 오토콜 차단 — 회사 설정이 켜져 있으면 일시정지
+    const night = await fetchNightCallStatus();
+    if (night.blocked) {
+      await updateBatchStatus(batchId, 'paused');
+      setBatch(prev => prev ? { ...prev, status: 'paused' } : null);
+      setRunnerState('paused');
+      showToast(NIGHT_AUTODIAL_MESSAGE, 'warning');
+      return;
+    }
     const nextItem = await getNextPendingItem(batchId);
     if (!nextItem) {
       // All done

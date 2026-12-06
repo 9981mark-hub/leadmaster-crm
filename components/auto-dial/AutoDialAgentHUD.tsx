@@ -24,6 +24,7 @@ import {
   updateAgentLiveStatus,
   completeAutoDialCall
 } from '../../services/autoDialV4Service';
+import { NightCallBlockedError, NIGHT_AUTODIAL_MESSAGE } from '../../utils/nightCall';
 
 interface AutoDialAgentHUDProps {
   currentUserEmail: string;
@@ -118,8 +119,20 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
     setTalkSeconds(0);
     setWrapUpSeconds(campaign.pacingSettings.wrapUpLimitSeconds || 10);
 
-    // 다음 큐 아이템 취득
-    const nextItem = await getNextQueueItem(campaign.id, allocation.agentId);
+    // 다음 큐 아이템 취득 (야간 21~08시는 서버가 선점을 막는다 → 일시정지로 전환)
+    let nextItem: AutoDialQueueItem | null = null;
+    try {
+      nextItem = await getNextQueueItem(campaign.id, allocation.agentId);
+    } catch (err) {
+      if (err instanceof NightCallBlockedError) {
+        setPauseReason('야간 발신 제한 · 오전 8시 이후 재개');
+        setHudState('paused');
+        await updateAgentLiveStatus(allocation.id, 'paused');
+        showToast(NIGHT_AUTODIAL_MESSAGE, 'warning');
+        return;
+      }
+      throw err;
+    }
     if (!nextItem) {
       // 큐 소진 완료!
       setHudState('completed');

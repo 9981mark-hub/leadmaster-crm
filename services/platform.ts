@@ -44,6 +44,8 @@ export interface OrgFeaturePermissions {
   customUnitPrice?: number;
   /** 10. 월 고정 정액 금액 (원/월) */
   flatMonthlyFee?: number;
+  /** 11. 야간(21~08시) 오토콜 차단 — 없으면 켜짐. 서버(DB 061 트리거)가 실제로 막는다. HOST만 변경 */
+  nightAutodialBlock?: boolean;
 }
 
 export const DEFAULT_ORG_FEATURE_PERMISSIONS: OrgFeaturePermissions = {

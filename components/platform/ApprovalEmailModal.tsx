@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { X, Send, Mail, CheckCircle2, AlertCircle, Key, ExternalLink, RefreshCw } from 'lucide-react';
+import { X, Send, Mail, Key, ExternalLink, RefreshCw } from 'lucide-react';
 import { generateApprovalEmailContent } from '../../services/platform';
 import {
-  getBrevoApiKey,
-  saveBrevoApiKey,
-  sendBrevoEmail,
+  sendPlatformApprovalEmail,
   generateApprovalHtmlEmail,
 } from '../../services/mailService';
 import { useToast } from '../../contexts/ToastContext';
@@ -32,9 +30,6 @@ export const ApprovalEmailModal: React.FC<ApprovalEmailModalProps> = ({
 
   const [subject, setSubject] = useState('');
   const [bodyText, setBodyText] = useState('');
-  const [apiKey, setApiKey] = useState('');
-  const [inputKey, setInputKey] = useState('');
-  const [showKeyInput, setShowKeyInput] = useState(false);
   const [busy, setBusy] = useState(false);
   const [activeTab, setActiveTab] = useState<'html' | 'text' | 'edit'>('html');
 
@@ -45,27 +40,9 @@ export const ApprovalEmailModal: React.FC<ApprovalEmailModalProps> = ({
     const initial = generateApprovalEmailContent(companyName, ownerEmail);
     setSubject(initial.subject);
     setBodyText(initial.body);
-
-    // API 키 확인
-    getBrevoApiKey().then((k) => {
-      setApiKey(k);
-      setInputKey(k);
-      setShowKeyInput(!k);
-    });
   }, [isOpen, companyName, ownerEmail]);
 
   if (!isOpen || !companyName || !ownerEmail) return null;
-
-  const handleSaveKey = async () => {
-    if (!inputKey.trim()) {
-      showToast('API 키를 입력해주세요.', 'warning');
-      return;
-    }
-    await saveBrevoApiKey(inputKey.trim());
-    setApiKey(inputKey.trim());
-    setShowKeyInput(false);
-    showToast('Brevo API 키가 안전하게 저장되었습니다.', 'success');
-  };
 
   /** Gmail 웹 작성창으로 열기 (보조 수단) */
   const handleOpenGmail = () => {
@@ -81,29 +58,25 @@ export const ApprovalEmailModal: React.FC<ApprovalEmailModalProps> = ({
   const handleApproveAndSend = async () => {
     if (busy) return;
 
-    if (!apiKey.trim()) {
-      setShowKeyInput(true);
-      showToast('자동 발송을 위해 먼저 Brevo API 키를 입력해주세요.', 'warning');
-      return;
-    }
-
     setBusy(true);
+    let approvedNow = false;
     try {
       // 1. 대기열에 있는 신청건인 경우 테넌트 생성 & 승인 처리
       if (application && application.status === 'pending') {
         await approveOrgApplication(application);
         // 승인 = 14일 무료 체험 시작 (예전엔 '입금 완료 0원'으로 기록돼 실제 입금 확인과 섞였다)
         await markApplicationTrial(application.id);
+        approvedNow = true;
       }
 
-      // 2. Brevo API를 통한 HTML 전문 이메일 자동 발송
+      // 2. 서버 함수(send-invite-email · platform_approval)가 Brevo로 발송 — 키는 서버에만 있음
       const htmlContent = generateApprovalHtmlEmail({
         companyName,
         ownerEmail,
-        loginUrl: 'https://lmaster.xyz/login',
+        loginUrl: 'https://www.lmaster.xyz/login',
       });
 
-      const sendResult = await sendBrevoEmail({
+      await sendPlatformApprovalEmail({
         toEmail: ownerEmail,
         toName: `${companyName} 대표`,
         subject: subject,
@@ -120,7 +93,13 @@ export const ApprovalEmailModal: React.FC<ApprovalEmailModalProps> = ({
       onClose();
     } catch (e: any) {
       console.error('[ApprovalEmailModal] Error:', e);
-      showToast(`처리 실패: ${e.message}`, 'error');
+      if (approvedNow) {
+        // 승인은 끝났고 메일만 실패 → 목록을 새로 고쳐 두고, 회사 목록에서 메일만 다시 보내면 된다
+        showToast(`승인은 완료됐지만 메일 발송 실패: ${e.message} (Gmail 웹으로 열기로 보내거나 다시 시도)`, 'error');
+        onSuccess();
+      } else {
+        showToast(`처리 실패: ${e.message}`, 'error');
+      }
     } finally {
       setBusy(false);
     }
@@ -184,52 +163,18 @@ export const ApprovalEmailModal: React.FC<ApprovalEmailModalProps> = ({
           <div className="p-4 rounded-xl bg-muted/30 border border-border">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Key size={15} className={apiKey ? 'text-primary' : 'text-amber-500'} />
+                <Key size={15} className="text-primary" />
                 <span className="text-xs font-semibold text-foreground">
                   발신 서버 (Brevo API)
                 </span>
-                {apiKey ? (
-                  <span className="px-2 py-0.5 rounded-md text-2xs font-bold font-mono bg-primary/15 text-primary border border-primary/30">
-                    자동 발송 연동됨 (support@lmaster.xyz)
-                  </span>
-                ) : (
-                  <span className="px-2 py-0.5 rounded-md text-2xs font-bold font-mono bg-amber-500/15 text-amber-500 border border-amber-500/30">
-                    API 키 등록 필요
-                  </span>
-                )}
+                <span className="px-2 py-0.5 rounded-md text-2xs font-bold font-mono bg-primary/15 text-primary border border-primary/30">
+                  서버에서 발송 (support@lmaster.xyz)
+                </span>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowKeyInput(!showKeyInput)}
-                className="text-xs font-mono text-primary hover:underline cursor-pointer"
-              >
-                {showKeyInput ? '접기' : apiKey ? '키 변경' : '키 입력하기'}
-              </button>
             </div>
-
-            {showKeyInput && (
-              <div className="mt-3 pt-3 border-t border-border space-y-2">
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Brevo 대시보드(Settings → API Keys)에서 생성한 키(xkeysib-...)를 입력하시면 어드민에서 [승인] 클릭 시 100% 자동 발송됩니다.
-                </p>
-                <div className="flex gap-2">
-                  <input
-                    type="password"
-                    placeholder="xkeysib-..."
-                    value={inputKey}
-                    onChange={(e) => setInputKey(e.target.value)}
-                    className="flex-1 px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-gray-900 border border-slate-650 text-slate-900 dark:text-white focus:outline-hidden focus:border-blue-500 font-mono"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleSaveKey}
-                    className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    키 저장
-                  </button>
-                </div>
-              </div>
-            )}
+            <p className="mt-2 text-2xs text-muted-foreground">
+              메일 키는 서버(Supabase Secrets <code className="font-mono">BREVO_API_KEY</code>)에만 보관됩니다. 브라우저에는 저장하지 않습니다.
+            </p>
           </div>
 
           {/* 메일 내용 탭 (디자인 HTML vs 텍스트 vs 내용 편집) */}

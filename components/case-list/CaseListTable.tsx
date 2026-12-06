@@ -1,3 +1,4 @@
+import { confirmNightManualCall } from '../../utils/nightCall';
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
@@ -259,6 +260,7 @@ export const CaseListTable: React.FC<CaseListTableProps> = ({
         // 모바일에서는 팝업 없이 바로 전화 연결 (Android 앱 WebView에서 tel: 처리)
         const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
         if (isMobile) {
+            if (!confirmNightManualCall()) return;
             window.location.href = `tel:${phone.replace(/[^0-9+]/g, '')}`;
             return;
         }

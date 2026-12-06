@@ -1,3 +1,4 @@
+import { confirmNightManualCall } from '../../utils/nightCall';
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
@@ -443,6 +444,7 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
                       <>
                         <a
                           href={`tel:${item.caseData.phone}`}
+                          onClick={(e) => { if (!confirmNightManualCall()) e.preventDefault(); }}
                           className="px-3 py-1 bg-primary hover:bg-primary/90 text-primary-foreground rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs"
                         >
                           <Phone size={12} strokeWidth={1.75} /> 전화걸기

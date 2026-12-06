@@ -1008,6 +1008,9 @@ export default function PlatformPage() {
                           }`}>
                             AI교육 {permissionsMap[o.id].aiTrainingEnabled ? 'ON' : 'OFF'}
                           </span>
+                          <span className="text-2xs text-muted-foreground" title="기능 스위치는 현재 저장·표시만 됩니다. 실제로 막으려면 사용 중지를 쓰세요.">
+                            (표시만)
+                          </span>
                         </div>
                       )}
                     </td>

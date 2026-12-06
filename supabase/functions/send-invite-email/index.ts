@@ -322,6 +322,63 @@ serve(async (req: Request) => {
   const user = userData?.user;
   if (userError || !user?.email) return json({ ok: false, error: '로그인 정보를 확인할 수 없습니다' }, 401);
 
+  const body = await req.json().catch(() => ({}));
+  // 2026-12-07 [KIRO] D9: 키는 서버 Secrets에만 (예전 settings `brevo_api_key` 사본은 삭제됨)
+  const brevoApiKey = (Deno.env.get('BREVO_API_KEY') || '').trim();
+  if (!brevoApiKey) {
+    return json({ ok: false, code: 'BREVO_NOT_CONFIGURED', error: 'Brevo API 키가 설정되지 않았습니다' }, 200);
+  }
+
+  // ── 가입 승인 안내 메일 (플랫폼 HOST 전용) ─────────────────────────────
+  // 예전엔 HOST 브라우저가 Brevo 키로 직접 보냈다. 이제 서버가 보낸다.
+  // 받는 사람은 가입 신청서의 대표 메일이거나 대표(owner) 초대가 있는 주소만 허용.
+  if (body?.kind === 'platform_approval') {
+    const adminSvc = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+    const { data: profile } = await adminSvc
+      .from('user_profiles')
+      .select('is_platform_admin')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (!profile?.is_platform_admin) return json({ ok: false, error: '플랫폼 관리자만 보낼 수 있습니다' }, 403);
+
+    const toEmail = String(body?.toEmail || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(toEmail)) return json({ ok: false, error: '받는 사람 주소가 올바르지 않습니다' }, 400);
+    const likeExact = toEmail.replace(/[\\%_]/g, (m) => '\\' + m); // 대소문자만 무시하고 정확히 일치
+    const [{ data: appRows }, { data: ownerInvites }] = await Promise.all([
+      adminSvc.from('org_applications').select('id').ilike('owner_email', likeExact).limit(1),
+      adminSvc.from('org_invites').select('id').ilike('email', likeExact).eq('role', 'owner').limit(1),
+    ]);
+    if (!(appRows || []).length && !(ownerInvites || []).length) {
+      return json({ ok: false, error: '가입 신청서나 대표 초대가 있는 주소에만 보낼 수 있습니다' }, 400);
+    }
+
+    const subject = String(body?.subject || '').trim().slice(0, 200);
+    const textContent = String(body?.textContent || '').slice(0, 20000);
+    const htmlContent = String(body?.htmlContent || '').slice(0, 200000);
+    if (!subject || !htmlContent) return json({ ok: false, error: '제목과 본문이 필요합니다' }, 400);
+    const toName = body?.toName ? String(body.toName).trim().slice(0, 100) : toEmail;
+
+    const res = await fetch(BREVO_API_URL, {
+      method: 'POST',
+      headers: { 'accept': 'application/json', 'api-key': brevoApiKey, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        sender: { name: '리드마스터 CRM', email: 'support@lmaster.xyz' },
+        to: [{ email: toEmail, name: toName }],
+        replyTo: { name: '리드마스터 고객지원팀', email: 'support@lmaster.xyz' },
+        subject,
+        textContent: textContent || subject,
+        htmlContent,
+      }),
+    });
+    if (!res.ok) {
+      let reason = `HTTP ${res.status}`;
+      try { const err = await res.json(); reason = err?.message || reason; } catch {}
+      return json({ ok: false, error: `메일 발송 실패: ${reason}` }, 200);
+    }
+    const sent = await res.json().catch(() => ({}));
+    return json({ ok: true, messageId: sent?.messageId });
+  }
+
   const [{ data: orgId }, { data: isAdmin }] = await Promise.all([
     userClient.rpc('current_org_id'),
     userClient.rpc('is_org_admin'),
@@ -353,26 +410,8 @@ serve(async (req: Request) => {
     (member?.role === 'admin' && Number(perms.tier || 1) >= 2);
   if (!canInvite) return json({ ok: false, error: '팀원 초대 권한이 없습니다' }, 403);
 
-  const body = await req.json().catch(() => ({}));
   const rawInvites = Array.isArray(body?.invites) ? body.invites : [];
   if (rawInvites.length === 0) return json({ ok: false, error: '발송할 초대 대상이 없습니다' }, 400);
-
-  let brevoApiKey = (Deno.env.get('BREVO_API_KEY') || '').trim();
-  if (!brevoApiKey) {
-    const { data: setting } = await admin
-      .from('settings')
-      .select('value')
-      .eq('org_id', HQ_ORG_ID)
-      .eq('key', 'brevo_api_key')
-      .maybeSingle();
-    if (setting?.value?.apiKey) {
-      brevoApiKey = String(setting.value.apiKey).trim();
-    }
-  }
-
-  if (!brevoApiKey) {
-    return json({ ok: false, code: 'BREVO_NOT_CONFIGURED', error: 'Brevo API 키가 설정되지 않았습니다' }, 200);
-  }
 
   const { data: orgRow } = await admin.from('organizations').select('name').eq('id', orgId).maybeSingle();
   const orgName = String(body?.orgName || orgRow?.name || 'LeadMaster CRM');

@@ -124,6 +124,12 @@ export const TenantPermissionModal: React.FC<TenantPermissionModalProps> = ({
             <span>회사별 핵심 기능 권한 (Feature Flags)</span>
           </h4>
 
+          {/* 2026-12-07 [KIRO] D6: 스위치가 실제로 막는 것처럼 보이지 않게 안내 */}
+          <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-700 dark:text-amber-300 leading-relaxed">
+            <strong>현재는 표시만 됩니다.</strong> 아래 기능 스위치를 꺼도 그 회사의 메뉴와 기능은 그대로 동작합니다(모든 플랜 전 기능 포함 정책).
+            급히 막아야 하면 회사 목록에서 <strong>사용 중지</strong>를 쓰세요. 좌석 수와 체험 기간은 실제로 적용됩니다.
+          </div>
+
           {/* 1. 광고비 & 정산 센터 권한 */}
           <div className="p-4 rounded-xl bg-muted/30 border border-border flex items-center justify-between gap-4 hover:border-border/80 transition-colors">
             <div className="flex items-start gap-3 min-w-0">
@@ -266,6 +272,37 @@ export const TenantPermissionModal: React.FC<TenantPermissionModalProps> = ({
                 className="sr-only peer"
               />
               <div className="w-11 h-6 bg-muted peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-rose-600 border border-border"></div>
+            </label>
+          </div>
+        </div>
+
+        {/* 2026-12-07 [KIRO]: 야간 오토콜 차단 — 위 스위치들과 달리 서버(DB 061)가 실제로 막는다 */}
+        <div className="pt-2 border-t border-border space-y-3">
+          <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider font-mono flex items-center gap-1.5">
+            <Shield size={13} className="text-primary" />
+            <span>법규 보호 (실제 적용)</span>
+          </h4>
+          <div className="p-4 rounded-xl bg-muted/30 border border-border flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-sm font-bold text-foreground">야간(오후 9시~오전 8시) 오토콜 차단</span>
+                <span className={`text-2xs px-2 py-0.5 rounded-md font-mono font-bold ${perms.nightAutodialBlock !== false ? 'bg-primary/15 text-primary border border-primary/30' : 'bg-amber-500/15 text-amber-500 border border-amber-500/30'}`}>
+                  {perms.nightAutodialBlock !== false ? '차단 중 (기본)' : '해제됨'}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                정보통신망법 제50조 대응. 켜져 있으면 이 시간에 오토콜이 시작되지 않고, 돌던 오토콜도 다음 번호부터 멈춥니다(한국 시간·서버 시계 기준).
+                상담원이 직접 거는 전화는 막지 않고 경고만 띄웁니다. 회사 대표는 이 설정을 바꿀 수 없습니다.
+              </p>
+            </div>
+            <label className="relative inline-flex items-center cursor-pointer shrink-0">
+              <input
+                type="checkbox"
+                checked={perms.nightAutodialBlock !== false}
+                onChange={() => setPerms(prev => ({ ...prev, nightAutodialBlock: prev.nightAutodialBlock === false }))}
+                className="sr-only peer"
+              />
+              <div className="w-11 h-6 bg-muted peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary border border-border"></div>
             </label>
           </div>
         </div>

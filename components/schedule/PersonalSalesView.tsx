@@ -1,3 +1,4 @@
+import { confirmNightManualCall } from '../../utils/nightCall';
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { format, startOfWeek, addDays, subDays, isSameDay, isToday } from 'date-fns';
@@ -245,6 +246,7 @@ export const PersonalSalesView: React.FC<PersonalSalesViewProps> = ({
     e.stopPropagation();
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     if (isMobile) {
+      if (!confirmNightManualCall()) return;
       window.location.href = `tel:${phone.replace(/[^0-9+]/g, '')}`;
       return;
     }

@@ -1,3 +1,4 @@
+import { confirmNightManualCall } from '../../utils/nightCall';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, Plus, Phone, MessageSquare, Send, ArrowLeft, Clock, Check, Loader2, CloudOff, PhoneMissed, Command, X } from 'lucide-react';
@@ -124,6 +125,7 @@ export const CaseDetailHeader: React.FC<CaseDetailHeaderProps> = ({
     }, [menu]);
 
     const call = () => {
+        if (isMobileUA() && !confirmNightManualCall()) return; // PC는 전화 확인 창에서 묻는다
         onEngage?.();
         if (isMobileUA()) { window.location.href = `tel:${phoneDigits}`; return; }
         setShowCallPopup(true);

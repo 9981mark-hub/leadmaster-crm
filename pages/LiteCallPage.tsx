@@ -1,3 +1,4 @@
+import { confirmNightManualCall } from '../utils/nightCall';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { 
@@ -293,6 +294,7 @@ export default function LiteCallPage() {
   // 전화 걸기 핸들러 (모바일/PC 환경 자동 감지 분기)
   const handleDial = async (target: Case) => {
     const cleanPhone = String(target.phone || '').replace(/[^0-9]/g, '');
+    if (!confirmNightManualCall()) return;
     setActiveCase(target);
     setIsCalling(true);
     setCallElapsed(0);
