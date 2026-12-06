@@ -146,6 +146,9 @@
 - 잠금 SQL: `supabase/migrations/003_lock_anon_tables.sql` (화이트리스트 로그인 사용자 + 앱 서비스 계정만 허용). **2026-11-01 운영 DB 실행 완료**, 재점검 결과 anon으로 모든 테이블 0건.
 - 앱 `AutoDialWorker`는 서비스 계정 토큰을 쓰도록 바꿈(기존 anon 키 직접 사용). `PendingCallWorker`의 anon 전용 미사용 코드 삭제.
 
+## 무료 체험 규칙 (2026-12-07 대표님 결정, DB 059)
+- 체험 14일(`services/platform.ts` `TRIAL_DAYS`), `feature_permissions.trialExpiresAt` 있으면 체험·없으면 정기 구독. 만료 시 cron `lm-trial-expiry`(매시)가 회사 `suspended` + `suspendedReason='trial_expired'`(본사 제외). HOST만 `platform_extend_trial(회사, 주)`로 1주씩 연장(체험 만료 중지는 즉시 재개). 라이선스 저장은 `lm_write_org_permissions`(직접 UPDATE 금지).
+
 ## 일정(리마인더) 종류 규칙 (2026-12-07)
 - 화면 묶음 `통화 · 미팅 · 입금 · 문자 · 기타`의 기준은 `utils/reminderType.ts` 하나. 일정을 보여주거나 거르는 코드는 `reminderCategory()`/`canonicalReminderType()`를 쓰고, 이름을 직접 비교하지 않는다.
 - 저장은 `types.ts` `ReminderType` 표준 이름으로. 종류를 추가·변경하면 `utils/reminderType.ts`, `types.ts`, `supabase/functions/telegram-webhook`, `services/telegramFeedback.ts`를 함께 고친다 (서버 함수는 웹 파일을 import 못 함). 상세: `AI_COOPERATION_RULES.md` 3-4.
