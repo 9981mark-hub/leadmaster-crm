@@ -715,7 +715,11 @@ export const fetchAgentPerformanceKPI = async (
       });
     }
 
-    return { kpis: rawKpis, settings };
+    // 사용 중지된 계정은 실적이 없으면 목록에서 뺀다 (예: 옛 공용 앱 계정). 기간 안 실적이 있으면 정산을 위해 맨 아래에 남긴다
+    const visible = rawKpis
+      .filter(k => k.status !== 'disabled' || k.totalCalls > 0 || k.contractCount > 0)
+      .sort((a, b) => Number(a.status === 'disabled') - Number(b.status === 'disabled'));
+    return { kpis: visible, settings };
   } catch (e: any) {
     console.error('[Performance] fetchAgentPerformanceKPI exception:', e);
     return { kpis: [], settings };

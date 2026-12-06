@@ -313,7 +313,7 @@ export default function RecordingBackupCenterModal({
                 만료 임박 대상 녹음이 없습니다.
               </span>
               <span className="text-xs text-muted-foreground">
-                모든 통화 녹음이 1년 보관 정책 내에서 안전하게 유지되고 있습니다.
+                모든 통화 녹음이 회사 보관 기간 안에서 안전하게 유지되고 있습니다. (예전 구글 드라이브 녹음은 자동 삭제 대상이 아닙니다)
               </span>
             </div>
           ) : (

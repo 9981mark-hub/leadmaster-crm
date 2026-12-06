@@ -37,9 +37,9 @@ export default function ExpiringRecordingsBanner({
           <ShieldAlert size={17} className="text-white" />
         </div>
         <div className="truncate">
-          <span className="font-bold mr-1.5">[통화 녹음 1년 만료 예고]</span>
+          <span className="font-bold mr-1.5">[통화 녹음 보관 기간 만료 예고]</span>
           <span>
-            30일 이내에 영구 삭제될 녹음 <span className="font-extrabold underline">{urgentCount}건</span> ({fmtBytes(urgentBytes)})이 있습니다. PC나 외장하드로 백업하세요.
+            30일 안에 보관 기간이 끝나는 녹음 <span className="font-extrabold underline">{urgentCount}건</span> ({fmtBytes(urgentBytes)})이 있습니다. 만료 후 21일이 지나면 녹음 파일이 자동 삭제되니(AI 요약은 남음) 필요한 녹음은 PC나 외장하드로 백업하세요.
           </span>
         </div>
       </div>
