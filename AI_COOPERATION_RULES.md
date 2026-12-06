@@ -53,6 +53,12 @@
    - 정식 서명 키 파일(`leadmaster-release.jks`) 및 비밀번호는 코드에 직접 하드코딩하지 않고 환경 설정 파일에만 보관합니다.
 3. **Egress(네트워크 대역폭) 절약**:
    - 화면 포커스나 탭 복귀 시 전체 리드(`cases`)를 통째로 다시 긁어오는 불필요한 Polling이나 Egress 유발 로직을 작성하지 않습니다.
+4. **일정(리마인더) 종류는 한 곳에서 관리 (2026-12-07 [KIRO])**:
+   - 화면 필터 묶음은 `통화 · 미팅 · 입금 · 문자 · 기타` 5가지, 기준 파일은 **`utils/reminderType.ts`** 하나입니다 (`REMINDER_CATEGORIES`, `reminderCategory()`, `canonicalReminderType()`).
+   - 일정을 **보여주거나 거르는** 코드(일정 캘린더, 대시보드 캘린더, 팀 감독·운영 관제 뷰, 알림 등)는 `r.type === '방문미팅'`처럼 이름을 직접 비교하지 말고 이 함수를 씁니다.
+   - 일정을 **만드는** 코드는 표준 이름(`types.ts` `ReminderType`: 통화·재통화·출장미팅·방문미팅·입금·기타·문자)으로 저장합니다.
+   - 서버 함수(`supabase/functions/telegram-webhook`)는 웹 파일을 import할 수 없으므로 같은 표준 이름을 직접 씁니다. **종류를 추가·변경하면 `utils/reminderType.ts`, `types.ts` `ReminderType`, `telegram-webhook`, `services/telegramFeedback.ts`를 함께 고칩니다.**
+   - 이유: 2026-12-07 텔레그램 자동 일정이 '방문'으로 저장됐는데 일정 캘린더 필터가 그 이름을 몰라 목록에서 사라진 사고.
 
 ---
 
