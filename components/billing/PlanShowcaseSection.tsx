@@ -33,7 +33,7 @@ export const PLAN_TIERS_DATA: PlanTier[] = [
     description: '1초 1콜 고속 다이얼러와 AI 진단으로 소수정예 TM을 시작하세요.',
     features: [
       '안드로이드 1초 1콜 자동 다이얼러',
-      '통화 녹음 1년 무제한 보관 & D-30 백업',
+      '통화 녹음 180일 보관 & D-30 백업',
       '단말 H/W 32kbps 고음질 초고속 압축',
       '스마트 오디오 플레이어 & 대화록 점프',
       'Gemini AI 실시간 채무진단 요약',

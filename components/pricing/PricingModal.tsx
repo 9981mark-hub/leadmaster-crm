@@ -48,7 +48,7 @@ export default function PricingModal({ isOpen, onClose, onSelectPlan }: PricingM
       highlight: false,
       features: [
         '안드로이드 1초 1콜 자동 다이얼러',
-        '통화 녹음 1년 보관 & D-30 백업센터',
+        '통화 녹음 180일 보관 & D-30 백업센터',
         '단말 H/W 32kbps AAC 모노 초고속 압축',
         '스마트 오디오 플레이어 & 대화록 점프',
         'Gemini AI 실시간 채무진단 요약',
@@ -115,8 +115,8 @@ export default function PricingModal({ isOpen, onClose, onSelectPlan }: PricingM
       a: '네, 완벽히 지원합니다! 리드마스터는 1계정당 [PC 웹 브라우저 1대 + 안드로이드 폰 1대]의 1인 1세트 페어링 환경을 100% 정규 보장합니다. 단, 동일 플랫폼(PC-PC 또는 폰-폰)의 동시 중복 접속만 차단됩니다.',
     },
     {
-      q: '통화 녹음 파일은 1년 후 어떻게 되나요?',
-      a: '업로드 후 365일(1년) 동안 안전하게 암호화 보관되며, 만료 30일 전부터 관리자 화면에 배너 알림을 드립니다. 관리자 화면의 [통화녹음 만료 & 백업 센터]에서 언제든 일괄 ZIP 다운로드하여 영구 보관하실 수 있습니다.',
+      q: '통화 녹음 파일은 언제까지 보관되나요?',
+      a: '통화일로부터 180일(6개월) 동안 안전하게 암호화 보관되며, 만료 30일 전부터 관리자 화면에 배너 알림을 드립니다. 만료 후에도 21일의 유예 기간 동안은 파일이 남아 있고, 그 뒤 오디오 파일만 자동 삭제됩니다(AI 요약·대화록은 유지). 관리자 화면의 [통화녹음 만료 & 백업 센터]에서 언제든 일괄 ZIP 다운로드하여 직접 보관하실 수 있습니다.',
     },
   ];
 
@@ -141,7 +141,7 @@ export default function PricingModal({ isOpen, onClose, onSelectPlan }: PricingM
                 상담원 규모에 맞춘 가장 합리적인 사용료
               </h2>
               <p className="text-xs text-muted-foreground mt-1">
-                추가 모듈 비용 0원 • 다이얼러, 1년 녹음 스토리지, AI 채무분석, 정산센터까지 전 플랜 기본 포함
+                추가 모듈 비용 0원 • 다이얼러, 180일 녹음 스토리지, AI 채무분석, 정산센터까지 전 플랜 기본 포함
               </p>
             </div>
             <button 
@@ -326,7 +326,7 @@ export default function PricingModal({ isOpen, onClose, onSelectPlan }: PricingM
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5">⚡ 1초 1콜 자동 다이얼러</span>
-              <span className="flex items-center gap-1.5">💾 통화녹음 1년 암호화 보관</span>
+              <span className="flex items-center gap-1.5">💾 통화녹음 180일 암호화 보관</span>
               <span className="flex items-center gap-1.5">🗜️ 32kbps H/W 가속 압축</span>
               <span className="flex items-center gap-1.5">🎧 차세대 스마트 플레이어</span>
               <span className="flex items-center gap-1.5">🤖 Gemini AI 채무진단 요약</span>

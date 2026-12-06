@@ -196,7 +196,7 @@ export const SubscriptionStatusCard: React.FC<SubscriptionStatusCardProps> = ({
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 size={14} className="text-emerald-500 shrink-0" />
-                <span>m4a 고음질 통화녹음 1년 무제한 보관</span>
+                <span>m4a 고음질 통화녹음 180일 보관</span>
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 size={14} className="text-emerald-500 shrink-0" />

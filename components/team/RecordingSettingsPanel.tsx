@@ -132,7 +132,7 @@ export default function RecordingSettingsPanel({ orgId }: { orgId: string }) {
           </div>
         </div>
       </div>
-      {/* 레거시 구글 드라이브 카드는 Supabase Storage 1년 보관 체계로 전면 전환되어 은닉 처리 */}
+      {/* 레거시 구글 드라이브 카드는 Supabase Storage 180일 보관 체계로 전면 전환되어 은닉 처리 */}
 
       <RecordingBackupCenterModal
         orgId={orgId}

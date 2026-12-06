@@ -236,7 +236,7 @@ export const OrgInvoiceModal: React.FC<OrgInvoiceModalProps> = ({
                     <td className="py-2.5 px-3 text-right font-mono font-semibold text-primary">포함 (무료)</td>
                   </tr>
                   <tr className="text-muted-foreground bg-muted/20 font-sans">
-                    <td className="py-2.5 px-3">m4a 통화녹음 1년 무제한 보관 & AI 트레이닝</td>
+                    <td className="py-2.5 px-3">m4a 통화녹음 180일 보관 & AI 트레이닝</td>
                     <td className="py-2.5 px-3">기본 인프라</td>
                     <td className="py-2.5 px-3 text-center">표준 제공</td>
                     <td className="py-2.5 px-3 text-right font-mono">₩ 0</td>

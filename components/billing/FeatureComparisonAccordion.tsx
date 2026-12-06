@@ -47,12 +47,12 @@ const COMPARISON_DATA: FeatureCategory[] = [
         enterprise: true,
       },
       {
-        name: '통화 녹음 파일 무제한 보관 기간',
-        description: '모든 통화 녹음 파일의 클라우드 안전 보관 기간',
-        starter: '1년 보관',
-        business: '1년 보관',
-        pro: '2년 보관',
-        enterprise: '영구 보관',
+        name: '통화 녹음 파일 보관 기간',
+        description: '모든 통화 녹음 파일의 클라우드 안전 보관 기간 (만료 후 21일 유예 뒤 파일 삭제, AI 요약 유지)',
+        starter: '180일 보관',
+        business: '180일 보관',
+        pro: '180일 보관',
+        enterprise: '180일 보관',
       },
       {
         name: '녹음 파일 D-30 일괄 백업 센터',

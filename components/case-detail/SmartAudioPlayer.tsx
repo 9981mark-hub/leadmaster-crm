@@ -4,7 +4,8 @@ import {
   Loader2, Mic, Clock, AlertTriangle, ShieldCheck, Repeat, Volume1, ExternalLink
 } from 'lucide-react';
 import {
-  CallRecording, getPlayableUrl, getRecordingDownloadUrl, getLegacyDrivePlayUrl, fmtBytes
+  CallRecording, getPlayableUrl, getRecordingDownloadUrl, getLegacyDrivePlayUrl, fmtBytes,
+  RECORDING_GRACE_DAYS
 } from '../../services/recordings';
 import { logRecordingPlay, logAccess } from '../../services/accessLog';
 import { useToast } from '../../contexts/ToastContext';
@@ -288,10 +289,14 @@ export const SmartAudioPlayer = forwardRef<SmartAudioPlayerRef, SmartAudioPlayer
   const getExpirationInfo = () => {
     if (!rec || rec.audioDeletedAt || !rec.expiresAt) return null;
     const exp = new Date(rec.expiresAt);
+    // 실제 파일 삭제는 만료일 + 21일 유예 뒤 (recording-purge)
+    const del = new Date(exp.getTime() + RECORDING_GRACE_DAYS * 24 * 60 * 60 * 1000);
     const now = new Date();
     const diffDays = Math.ceil((exp.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    const fmt = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     return {
-      expDateStr: `${exp.getFullYear()}-${String(exp.getMonth() + 1).padStart(2, '0')}-${String(exp.getDate()).padStart(2, '0')}`,
+      expDateStr: fmt(exp),
+      delDateStr: fmt(del),
       daysLeft: diffDays,
       isUrgent: diffDays <= 30
     };
@@ -305,7 +310,7 @@ export const SmartAudioPlayer = forwardRef<SmartAudioPlayerRef, SmartAudioPlayer
       <div className="text-xs text-muted-foreground bg-muted/30 p-3 rounded-xl border border-border flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Clock size={15} className="text-muted-foreground shrink-0" />
-          <span>보관 기간(1년)이 만료되어 오디오 파일이 자동 정리되었습니다. (대화록/요약은 영구 보존)</span>
+          <span>보관 기간(180일 + 유예 21일)이 지나 오디오 파일이 자동 정리되었습니다. (대화록/요약은 계속 보관)</span>
         </div>
         <span className="text-xs text-muted-foreground font-mono">삭제됨</span>
       </div>
@@ -522,12 +527,12 @@ export const SmartAudioPlayer = forwardRef<SmartAudioPlayerRef, SmartAudioPlayer
               {expInfo.isUrgent ? (
                 <span className="inline-flex items-center gap-1 text-2xs font-semibold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">
                   <AlertTriangle size={11} className="shrink-0" />
-                  <span>만료 D-{expInfo.daysLeft} ({expInfo.expDateStr} 삭제 예정)</span>
+                  <span>{expInfo.daysLeft > 0 ? `만료 D-${expInfo.daysLeft}` : '보관 만료'} ({expInfo.delDateStr} 파일 삭제 예정)</span>
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 text-2xs text-muted-foreground">
                   <ShieldCheck size={11} className="text-primary" />
-                  <span>1년 보관 (~{expInfo.expDateStr})</span>
+                  <span>180일 보관 (~{expInfo.expDateStr})</span>
                 </span>
               )}
             </div>

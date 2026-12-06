@@ -176,7 +176,7 @@ export default function CompanySignupModal({
 - 동의 일시: ${new Date().toISOString()}
 - 접속 IP: ${clientIp}
 - 약관 버전: ${CURRENT_TERMS_VERSION}
-- 동의 항목: 서비스 이용약관, 개인정보 처리위탁(DPA), 요금 청구/환불 규정, 통화녹음 1년 보관 정책 (전체 동의)
+- 동의 항목: 서비스 이용약관, 개인정보 처리위탁(DPA), 요금 청구/환불 규정, 통화녹음 180일 보관 정책 (전체 동의)
 
 ※ 입금 확인 후 10분 내로 전용 워크스페이스가 활성화됩니다.
 문의: support@lmaster.xyz / 010-4683-4901

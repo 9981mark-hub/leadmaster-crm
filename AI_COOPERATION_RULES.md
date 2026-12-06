@@ -65,6 +65,6 @@
 ## 4. 🚀 현재 시스템 최신 버전 현황 (2026-11-18 기준)
 
 - **웹 CRM**: `v3.80` (공식 도메인 `https://www.lmaster.xyz/`, Vercel + GitHub Pages 듀얼 라우터)
-  - 4대 직급(대표·총괄실장·팀장·상담원) + Admin Tier 1~3 전사 권한 체계, TM 대표 빌링 & 광고비 관제 센터(`/billing`), 요금제(`/pricing`) & Clickwrap 4대 전자계약, PC+폰 단일 세션 가드 & 좌석 하드 리밋, Supabase Storage 1년 보관 & D-30 ZIP 백업 센터, 아웃바운드⇄인바운드 AI 트레이닝·9단계 신입 온보딩·300제 평가시험
+  - 4대 직급(대표·총괄실장·팀장·상담원) + Admin Tier 1~3 전사 권한 체계, TM 대표 빌링 & 광고비 관제 센터(`/billing`), 요금제(`/pricing`) & Clickwrap 4대 전자계약, PC+폰 단일 세션 가드 & 좌석 하드 리밋, Supabase Storage 180일 보관 + 21일 유예 & D-30 ZIP 백업 센터, 아웃바운드⇄인바운드 AI 트레이닝·9단계 신입 온보딩·300제 평가시험
 - **안드로이드 앱**: `1.8.3` (`versionCode 35`, 정식 키 `bf6eb8fe…`)
   - 11/17 커밋(`85d60ee` Supabase 직접 업로드, `d78a253` 32kbps AAC `AudioTranscoder.kt`) 반영을 위해 `versionCode 36+` 정식 릴리즈 재빌드·배포 예정
