@@ -349,7 +349,7 @@ export default function CompanySignupModal({
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      TM 대표 전용 워크스페이스 개설 및 7일 무료 체험 (Clickwrap 전자 계약)
+                      TM 대표 전용 워크스페이스 개설 및 14일 무료 체험 (Clickwrap 전자 계약)
                     </p>
                   </div>
                 </div>

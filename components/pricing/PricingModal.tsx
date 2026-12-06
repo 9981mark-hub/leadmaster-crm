@@ -390,7 +390,7 @@ export default function PricingModal({ isOpen, onClose, onSelectPlan }: PricingM
               onClick={() => handleStartPlan('business')}
               className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
             >
-              <span>7일 무료 체험 신청하기</span>
+              <span>14일 무료 체험 신청하기</span>
               <ArrowRight size={13} />
             </button>
           </div>

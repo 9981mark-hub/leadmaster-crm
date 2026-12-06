@@ -92,7 +92,7 @@ export const ApprovalEmailModal: React.FC<ApprovalEmailModalProps> = ({
       // 1. 대기열에 있는 신청건인 경우 테넌트 생성 & 승인 처리
       if (application && application.status === 'pending') {
         await approveOrgApplication(application);
-        // 승인 = 7일 무료 체험 시작 (예전엔 '입금 완료 0원'으로 기록돼 실제 입금 확인과 섞였다)
+        // 승인 = 14일 무료 체험 시작 (예전엔 '입금 완료 0원'으로 기록돼 실제 입금 확인과 섞였다)
         await markApplicationTrial(application.id);
       }
 
@@ -140,7 +140,7 @@ export const ApprovalEmailModal: React.FC<ApprovalEmailModalProps> = ({
               <h2 className="text-base font-bold text-foreground flex items-center gap-2">
                 신규 가입 승인 및 안내 메일 발송
                 <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-primary/15 text-primary border border-primary/30 font-mono">
-                  7일 무료 체험
+                  14일 무료 체험
                 </span>
               </h2>
               <p className="text-xs text-muted-foreground mt-0.5 font-mono">
@@ -176,7 +176,7 @@ export const ApprovalEmailModal: React.FC<ApprovalEmailModalProps> = ({
             </div>
             <div>
               <span className="text-2xs text-muted-foreground block font-mono">체험 기간</span>
-              <span className="text-sm font-bold text-primary block mt-0.5 font-mono">7일 무제한 이용</span>
+              <span className="text-sm font-bold text-primary block mt-0.5 font-mono">14일 무제한 이용</span>
             </div>
           </div>
 

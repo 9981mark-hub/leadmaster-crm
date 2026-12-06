@@ -9,7 +9,7 @@ import {
   resetInitState
 } from '../services/api';
 import { supabase } from '../services/supabase';
-import { OrgInfo, resolveOrg, loadCachedOrg, saveCachedOrg, clearOrgCache, ensureCacheOwner, isAdminRole, HQ_ORG_ID } from '../services/org';
+import { OrgInfo, resolveOrg, loadCachedOrg, saveCachedOrg, clearOrgCache, ensureCacheOwner, isAdminRole, HQ_ORG_ID, fetchMyBlockReason, blockReasonNotice } from '../services/org';
 import { syncAppSession, clearAppSession, syncAppSecurityProfile } from '../services/appBridge';
 import { startSessionGuard, stopSessionGuard, KickoutEvent, detectCurrentPlatform, getOrCreateSessionId } from '../services/sessionGuard';
 
@@ -129,6 +129,7 @@ export const AuthProvider = ({ children }: { children?: ReactNode }) => {
 
   // allowedEmails는 콜백 안에서 최신값을 읽기 위해 ref로도 보관
   const allowedEmailsRef = useRef<string[]>([]);
+  const logoutRef = useRef<(() => Promise<void>) | null>(null);
   allowedEmailsRef.current = allowedEmails;
 
   // 톤앤매너 통일 커스텀 알림/경고 팝업 상태 (미초대 계정, 로그인 실패 등)
@@ -260,8 +261,15 @@ export const AuthProvider = ({ children }: { children?: ReactNode }) => {
         // 회사 확인이 안 되면(네트워크 오류 등) 기존 허용 이메일 목록으로 판단 (본사 사용자 잠김 방지)
         const allowedByList = !orgChecked && allowedEmailsRef.current.includes(email);
         if (!allowedByList) {
+          // [2026-12-07 KIRO] 회사 소속인데 막힌 경우(체험 만료·회사 중지·계정 중지)는 그 이유를 보여준다
+          const block = orgChecked ? await fetchMyBlockReason() : null;
           // scope local: 이 브라우저만 로그아웃 (기본값 global은 폰 앱 세션까지 끊는다)
           if (supabase) await supabase.auth.signOut({ scope: 'local' });
+          if (block) {
+            const n = blockReasonNotice(block);
+            setAuthNotice({ isOpen: true, title: n.title, message: n.message, type: 'warning', email });
+            return;
+          }
           setAuthNotice({
             isOpen: true,
             title: orgChecked ? '초대받지 않은 계정입니다' : '접근 권한 확인 실패',
@@ -461,6 +469,17 @@ export const AuthProvider = ({ children }: { children?: ReactNode }) => {
           syncAppSecurityProfile(info.securityProfile);
         } else {
           setOrg(null);
+          // [2026-12-07 KIRO] 로그인해 있는 동안 회사가 막혔으면(체험 만료·회사 중지·계정 중지) 이유를 보여주고 로그아웃.
+          // 예전엔 회사 정보만 비워져 이전 목록이 화면에 남았다 (체크리스트 S-10). 플랫폼 HOST는 제외.
+          if (!isHostEmail(user?.email)) {
+            const block = await fetchMyBlockReason();
+            if (cancelled) return;
+            if (block) {
+              const n = blockReasonNotice(block);
+              setAuthNotice({ isOpen: true, title: n.title, message: n.message, type: 'warning' });
+              await logoutRef.current?.();
+            }
+          }
         }
       } catch (e) {
         console.warn('[Auth] Background org check failed (using cached org):', e);
@@ -518,6 +537,9 @@ export const AuthProvider = ({ children }: { children?: ReactNode }) => {
     setUser(null);
     navigate('/login');
   }, [navigate, setOrg]);
+
+  // 위쪽 effect(세션 복구 후 회사 재확인)에서 쓰기 위해 최신 logout을 ref로 보관
+  logoutRef.current = logout;
 
   const confirmKickout = useCallback(() => {
     setKickoutEvent(null);

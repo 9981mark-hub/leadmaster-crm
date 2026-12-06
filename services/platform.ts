@@ -87,24 +87,24 @@ export const calculateOrgMonthlyBill = (
   return { unitPrice: 58000, totalPrice: activeSeats * 58000, tierName: '스타터 (1~5인)' };
 };
 
-/** 승인 완료 안내 이메일 내용 생성기 (7일 무료 체험) */
+/** 승인 완료 안내 이메일 내용 생성기 (14일 무료 체험) */
 export const generateApprovalEmailContent = (
   companyName: string,
   ownerEmail: string,
   loginUrl: string = 'https://lmaster.xyz/login'
 ): { subject: string; body: string } => {
-  const subject = `[리드마스터 CRM] '${companyName}' 워크스페이스 승인 완료 및 7일 무료 체험 안내`;
+  const subject = `[리드마스터 CRM] '${companyName}' 워크스페이스 승인 완료 및 14일 무료 체험 안내`;
   const body = `안녕하세요, ${companyName} 대표님!
 
 리드마스터 CRM 가입 신청이 성공적으로 승인되었습니다.
 
-대표님 전용 엔터프라이즈 워크스페이스 개설이 완료되었으며, 오늘부터 7일간 전체 기능을 자유롭게 이용하실 수 있는 무료 체험이 시작되었습니다.
+대표님 전용 엔터프라이즈 워크스페이스 개설이 완료되었으며, 오늘부터 14일간 전체 기능을 자유롭게 이용하실 수 있는 무료 체험이 시작되었습니다.
 
 신청하신 구글 계정(${ownerEmail})으로 아래 주소에서 로그인하시면 즉시 시작하실 수 있습니다.
 
 ■ 로그인 주소: ${loginUrl}
 ■ 로그인 방법: [Google로 계속하기] 원클릭 로그인
-■ 무료 체험 기간: 승인일로부터 7일간 (전체 기능 무제한 이용)
+■ 무료 체험 기간: 승인일로부터 14일간 (전체 기능 무제한 이용, 끝나면 자동 사용 중지 · 데이터는 보관)
 ■ 고객지원 및 문의: support@lmaster.xyz
 
 감사합니다.
@@ -260,14 +260,14 @@ export const createOrganization = async (
     }
   }
 
-  // 7일(일주일) 무료 체험 만료일 자동 세팅 (현재 시각 + 7일)
+  // 14일 무료 체험 만료일 자동 세팅 (2026-12-07 대표님 결정: 7일 → 14일, 만료 시 자동 사용 중지 = DB 059 cron)
   try {
-    const trialExpireDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const trialExpireDate = new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString();
     await updateOrgFeaturePermissions(newOrgId, {
       trialExpiresAt: trialExpireDate,
     });
   } catch (trialErr) {
-    console.warn('[Platform] 7일 무료체험 세팅 경고:', trialErr);
+    console.warn('[Platform] 14일 무료체험 세팅 경고:', trialErr);
   }
 
   return newOrgId;
@@ -321,6 +321,28 @@ export const initializeOrgPresets = async (orgId: string, orgName: string, seats
     },
   });
   if (error) fail(error);
+};
+
+/** 무료 체험 기간 (일). 만료되면 매시 정각 자동 사용 중지 (DB 059 lm-trial-expiry) */
+export const TRIAL_DAYS = 14;
+
+/**
+ * HOST 전용: 무료 체험 N주 연장 (DB 059 platform_extend_trial).
+ * 이미 만료됐으면 지금부터 연장, 체험 만료로 중지된 회사는 즉시 다시 사용 가능. HOST가 직접 중지한 회사는 그대로.
+ */
+export const extendOrgTrial = async (orgId: string, weeks = 1): Promise<{ trialExpiresAt: string; reactivated: boolean }> => {
+  const { data, error } = await need().rpc('platform_extend_trial', { p_org_id: orgId, p_weeks: weeks });
+  if (error) fail(error);
+  const r = data as any;
+  try {
+    const localKey = `lm_org_permissions_${orgId}`;
+    const raw = localStorage.getItem(localKey);
+    const cached = raw ? JSON.parse(raw) : {};
+    delete cached.suspendedReason;
+    delete cached.suspendedAt;
+    localStorage.setItem(localKey, JSON.stringify({ ...cached, trialExpiresAt: r?.trialExpiresAt }));
+  } catch { /* 캐시만 */ }
+  return { trialExpiresAt: String(r?.trialExpiresAt || ''), reactivated: !!r?.reactivated };
 };
 
 export const setOrganizationStatus = async (orgId: string, status: 'active' | 'suspended'): Promise<void> => {

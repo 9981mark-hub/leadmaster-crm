@@ -6,7 +6,8 @@ import {
 } from 'lucide-react';
 import {
   PlatformOrg, OrgFeaturePermissions, DEFAULT_ORG_FEATURE_PERMISSIONS,
-  updateOrgFeaturePermissions, calculateOrgMonthlyBill, PricingModelType
+  updateOrgFeaturePermissions, calculateOrgMonthlyBill, PricingModelType,
+  extendOrgTrial, TRIAL_DAYS
 } from '../../services/platform';
 
 interface TenantPermissionModalProps {
@@ -28,6 +29,7 @@ export const TenantPermissionModal: React.FC<TenantPermissionModalProps> = ({
     currentPermissions || DEFAULT_ORG_FEATURE_PERMISSIONS
   );
   const [busy, setBusy] = useState(false);
+  const [extendMsg, setExtendMsg] = useState<string>('');
 
   useEffect(() => {
     if (currentPermissions) {
@@ -53,13 +55,22 @@ export const TenantPermissionModal: React.FC<TenantPermissionModalProps> = ({
     }));
   };
 
-  const handleExtendTrial = (days: number) => {
-    const baseDate = perms.trialExpiresAt ? new Date(perms.trialExpiresAt) : new Date();
-    const target = new Date(baseDate.getTime() + days * 24 * 60 * 60 * 1000);
-    setPerms(prev => ({
-      ...prev,
-      trialExpiresAt: target.toISOString(),
-    }));
+  // 2026-12-07 [KIRO]: 1주 연장은 서버(platform_extend_trial, HOST 전용)에 바로 저장한다.
+  // 이미 만료됐으면 지금부터 7일, 체험 만료로 중지된 회사는 즉시 다시 사용 가능해진다.
+  const handleExtendTrial = async () => {
+    setBusy(true);
+    setExtendMsg('');
+    try {
+      const r = await extendOrgTrial(org!.id, 1);
+      const next = { ...perms, trialExpiresAt: r.trialExpiresAt };
+      setPerms(next);
+      onSaved(org!.id, next);
+      setExtendMsg(`${new Date(r.trialExpiresAt).toLocaleDateString('ko-KR')}까지 연장했습니다${r.reactivated ? ' · 사용 중지가 풀렸습니다' : ''}`);
+    } catch (e: any) {
+      setExtendMsg(`연장 실패: ${e?.message || e}`);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleSave = async () => {
@@ -288,10 +299,10 @@ export const TenantPermissionModal: React.FC<TenantPermissionModalProps> = ({
               </div>
             </div>
 
-            {/* 무료 체험 기간 (7일 기준) */}
+            {/* 무료 체험 기간 (14일 기준, 만료 시 자동 사용 중지) */}
             <div className="p-3.5 bg-muted/30 rounded-xl border border-border space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-foreground">무료 체험 잔여 기간 (7일 기준)</label>
+                <label className="text-xs font-semibold text-foreground">무료 체험 잔여 기간 ({TRIAL_DAYS}일 기준 · 만료 시 자동 사용 중지)</label>
                 {trialDaysLeft !== null ? (
                   <span className="text-xs font-bold text-amber-500 font-mono">
                     {trialDaysLeft > 0 ? `${trialDaysLeft}일 남음` : '만료됨'}
@@ -303,10 +314,12 @@ export const TenantPermissionModal: React.FC<TenantPermissionModalProps> = ({
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => handleExtendTrial(7)}
-                  className="flex-1 py-1.5 rounded-lg bg-card border border-border hover:bg-muted text-foreground text-xs font-semibold cursor-pointer transition-colors"
+                  onClick={handleExtendTrial}
+                  disabled={busy}
+                  className="flex-1 py-1.5 rounded-lg bg-card border border-border hover:bg-muted text-foreground text-xs font-semibold cursor-pointer transition-colors disabled:opacity-50"
+                  title="바로 저장됩니다. 만료된 체험은 지금부터 7일, 체험 만료로 중지된 회사는 즉시 다시 사용 가능"
                 >
-                  +7일 연장
+                  +1주 연장 (바로 저장)
                 </button>
                 <button
                   type="button"
@@ -316,6 +329,10 @@ export const TenantPermissionModal: React.FC<TenantPermissionModalProps> = ({
                   정기 구독 전환
                 </button>
               </div>
+              {extendMsg && <p className="text-2xs text-muted-foreground">{extendMsg}</p>}
+              <p className="text-2xs text-muted-foreground leading-relaxed">
+                "정기 구독 전환"은 아래 [저장]을 눌러야 반영되며, 체험 만료로 중지된 회사는 저장 즉시 다시 사용 가능합니다.
+              </p>
             </div>
           </div>
         </div>

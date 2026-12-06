@@ -449,6 +449,44 @@ export const saveCachedOrg = (info: OrgInfo | null) => {
  * - 소속 회사가 없으면 null.
  * - 네트워크 오류 등으로 확인 자체를 못 하면 예외를 던진다 (호출 쪽에서 캐시/기존 방식으로 대체).
  */
+export interface OrgBlockReason {
+  orgName: string;
+  reason: 'trial_expired' | 'org_suspended' | 'member_disabled';
+  trialExpiresAt?: string | null;
+}
+
+/** 소속 회사가 막혔을 때 그 이유 (DB 059 get_my_org_block_reason). 막히지 않았거나 확인 실패면 null */
+export const fetchMyBlockReason = async (): Promise<OrgBlockReason | null> => {
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase.rpc('get_my_org_block_reason');
+    if (error || !Array.isArray(data) || !data[0]?.reason) return null;
+    return { orgName: data[0].org_name, reason: data[0].reason, trialExpiresAt: data[0].trial_expires_at };
+  } catch {
+    return null;
+  }
+};
+
+/** 막힌 이유 → 로그인 안내 문구 */
+export const blockReasonNotice = (b: OrgBlockReason): { title: string; message: string } => {
+  if (b.reason === 'trial_expired') {
+    return {
+      title: '무료 체험 기간이 끝났습니다',
+      message: `'${b.orgName}'의 무료 체험 기간이 끝나 사용이 잠시 중지되었습니다.\n입력하신 데이터는 그대로 보관되어 있습니다.\n\n대표님은 이용료 입금 또는 체험 연장을 요청해 주세요 (support@lmaster.xyz).\n직원분은 회사 대표님께 문의해 주세요.`,
+    };
+  }
+  if (b.reason === 'member_disabled') {
+    return {
+      title: '사용 중지된 계정입니다',
+      message: `'${b.orgName}'에서 이 계정을 사용 중지했습니다.\n다시 사용하려면 회사 관리자에게 요청하세요.`,
+    };
+  }
+  return {
+    title: '회사 사용이 중지되었습니다',
+    message: `'${b.orgName}'의 서비스 사용이 중지되었습니다. 데이터는 그대로 보관되어 있습니다.\n회사 대표님 또는 support@lmaster.xyz로 문의해 주세요.`,
+  };
+};
+
 export const resolveOrg = async (): Promise<OrgInfo | null> => {
   if (!supabase) return null;
 

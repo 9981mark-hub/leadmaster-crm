@@ -133,7 +133,7 @@ export default function PricingPage() {
           onClick={() => handleStartPlan('business')}
           className="px-4 py-2 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold transition-all shadow-xs cursor-pointer"
         >
-          7일 무료 체험 신청
+          14일 무료 체험 신청
         </button>
       </header>
 

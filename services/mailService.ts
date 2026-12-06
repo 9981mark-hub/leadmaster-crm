@@ -162,7 +162,7 @@ export const generateApprovalHtmlEmail = (params: {
 }): string => {
   const loginUrl = params.loginUrl || 'https://www.lmaster.xyz/login';
   const now = new Date();
-  const trialEnd = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const trialEnd = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000); // 14일 체험 (platform.ts TRIAL_DAYS와 같게)
   const trialEndDateStr = `${trialEnd.getFullYear()}년 ${trialEnd.getMonth() + 1}월 ${trialEnd.getDate()}일`;
   const todayStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
 
@@ -206,7 +206,7 @@ export const generateApprovalHtmlEmail = (params: {
 
 <!-- Preheader (Gmail snippet) -->
 <div style="display: none; max-height: 0; overflow: hidden; font-size: 1px; line-height: 1px; color: #f8f9fa;">
-  ${params.companyName} 전용 워크스페이스가 개설되었습니다. 7일 무료 체험이 시작됩니다.
+  ${params.companyName} 전용 워크스페이스가 개설되었습니다. 14일 무료 체험이 시작됩니다.
   &zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;
 </div>
 
@@ -261,7 +261,7 @@ export const generateApprovalHtmlEmail = (params: {
             </h1>
             <p style="margin: 0; font-size: 15px; color: #4b5563; line-height: 1.7; letter-spacing: -0.3px; word-break: keep-all;">
               ${params.companyName} 대표님, 가입 신청이 승인되었습니다.<br>
-              오늘부터 <span style="color: #2563eb; font-weight: 600;">7일간 모든 기능을 무료로 체험</span>하실 수 있습니다.
+              오늘부터 <span style="color: #2563eb; font-weight: 600;">14일간 모든 기능을 무료로 체험</span>하실 수 있습니다.
             </p>
           </td>
         </tr>
@@ -291,7 +291,7 @@ export const generateApprovalHtmlEmail = (params: {
                     <!-- Row 4 -->
                     <tr>
                       <td style="padding: 6px 0; color: #9ca3af; font-size: 13px; vertical-align: top; letter-spacing: -0.2px;">체험 기간</td>
-                      <td style="padding: 6px 0; color: #374151; letter-spacing: -0.3px;">~${trialEndDateStr}까지 (7일)</td>
+                      <td style="padding: 6px 0; color: #374151; letter-spacing: -0.3px;">~${trialEndDateStr}까지 (14일)</td>
                     </tr>
                   </table>
                 </td>

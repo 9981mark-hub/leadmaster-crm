@@ -8,7 +8,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useConfirmDialog } from '../contexts/ConfirmDialogContext';
 import {
-  PlatformOrg, createOrganization, fetchOrganizations, setOrganizationStatus, initializeOrgPresets,
+  PlatformOrg, createOrganization, fetchOrganizations, setOrganizationStatus, initializeOrgPresets, extendOrgTrial,
   computeBillingSummary, generateOrgInvoiceMarkdown, PRICE_PER_AGENT_MONTH,
   OrgFeaturePermissions, fetchAllOrgPermissions, calculateOrgMonthlyBill, generateApprovalEmailContent
 } from '../services/platform';
@@ -260,6 +260,27 @@ export default function PlatformPage() {
       await reload();
     } catch (e: any) {
       showToast(e.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** 무료 체험 1주 연장 (HOST 전용, DB 059 platform_extend_trial) */
+  const extendTrial = async (o: PlatformOrg) => {
+    const ok = await confirm({
+      title: '무료 체험 1주 연장',
+      message: `'${o.name}'의 무료 체험을 1주(7일) 연장할까요?\n이미 만료됐으면 지금부터 7일이고, 체험 만료로 사용 중지된 회사는 바로 다시 사용할 수 있습니다.`,
+      confirmLabel: '1주 연장',
+      cancelLabel: '취소',
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      const r = await extendOrgTrial(o.id, 1);
+      showToast(`'${o.name}' 체험을 ${new Date(r.trialExpiresAt).toLocaleDateString('ko-KR')}까지 연장했습니다${r.reactivated ? ' (사용 중지 해제)' : ''}.`, 'success');
+      await reload();
+    } catch (e: any) {
+      showToast(e.message || String(e), 'error');
     } finally {
       setBusy(false);
     }
@@ -723,7 +744,7 @@ export default function PlatformPage() {
                     <button
                       onClick={() => handleSendApprovalEmail(app.companyName, app.ownerEmail)}
                       className="px-2.5 py-1 rounded-lg bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-100 font-medium text-xs transition-all flex items-center gap-1 cursor-pointer"
-                      title="대표자 이메일로 7일 무료체험 승인 안내 메일 재발송"
+                      title="대표자 이메일로 14일 무료체험 승인 안내 메일 재발송"
                     >
                       <Mail size={12} />
                       <span>재발송</span>
@@ -914,6 +935,15 @@ export default function PlatformPage() {
                     >
                       {o.status === 'active' ? '중지' : '재개'}
                     </button>
+                    {permissionsMap[o.id]?.trialExpiresAt && (
+                      <button
+                        onClick={() => extendTrial(o)}
+                        disabled={busy}
+                        className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-amber-300 text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-300 inline-flex items-center gap-1"
+                      >
+                        체험 +1주
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -988,9 +1018,29 @@ export default function PlatformPage() {
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 px-2.5 py-1 rounded-md border border-red-200/60 dark:border-red-800/40 whitespace-nowrap">
-                          <Ban size={12} className="shrink-0" /> 사용 중지
+                          <Ban size={12} className="shrink-0" /> {(permissionsMap[o.id] as any)?.suspendedReason === 'trial_expired' ? '체험 만료 중지' : '사용 중지'}
                         </span>
                       )}
+                      {/* 무료 체험 (14일, 만료 시 자동 중지) · HOST 1주 연장 */}
+                      {!isHq && permissionsMap[o.id]?.trialExpiresAt && (() => {
+                        const left = Math.ceil((new Date(permissionsMap[o.id].trialExpiresAt!).getTime() - Date.now()) / 86400000);
+                        return (
+                          <div className="mt-1 flex items-center gap-1.5 whitespace-nowrap">
+                            <span className={`text-2xs font-semibold ${left > 3 ? 'text-amber-600' : 'text-red-600'}`}>
+                              {left > 0 ? `체험 ${left}일 남음` : '체험 만료'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => extendTrial(o)}
+                              disabled={busy}
+                              className="px-1.5 py-0.5 text-2xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-md hover:bg-amber-100 disabled:opacity-50 cursor-pointer"
+                              title="무료 체험 1주 연장 (만료됐으면 지금부터 7일, 체험 만료로 중지된 회사는 즉시 다시 사용 가능)"
+                            >
+                              +1주
+                            </button>
+                          </div>
+                        );
+                      })()}
                     </td>
                     <td className="p-3.5 text-xs text-gray-600 dark:text-gray-300 whitespace-nowrap">
                       {o.ownerInviteEmail ? (
@@ -1066,7 +1116,7 @@ export default function PlatformPage() {
                             <button
                               onClick={() => handleSendApprovalEmail(o.name, o.ownerInviteEmail!)}
                               className="px-2.5 py-1 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/60 rounded-lg inline-flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer whitespace-nowrap shrink-0"
-                              title="대표자 이메일로 7일 무료체험 승인 안내 메일 발송 및 클립보드 복사"
+                              title="대표자 이메일로 14일 무료체험 승인 안내 메일 발송 및 클립보드 복사"
                             >
                               <Mail size={12} className="shrink-0" /> 승인 메일
                             </button>
