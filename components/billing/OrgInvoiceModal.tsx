@@ -225,9 +225,28 @@ export const OrgInvoiceModal: React.FC<OrgInvoiceModalProps> = ({
                       ₩ {invoice.unitPrice.toLocaleString()}원
                     </td>
                     <td className="py-3 px-3 text-right font-bold text-foreground font-mono">
-                      ₩ {invoice.supplyPrice.toLocaleString()}원
+                      ₩ {(invoice.baseSupplyPrice ?? invoice.supplyPrice).toLocaleString()}원
                     </td>
                   </tr>
+                  {invoice.proratedSeatSupply && invoice.proratedSeatSupply > 0 && (
+                    <tr className="bg-emerald-500/5">
+                      <td className="py-2.5 px-3 font-sans font-medium text-foreground">
+                        중도 좌석 증설 일할 정산
+                      </td>
+                      <td className="py-2.5 px-3 font-sans text-muted-foreground">
+                        {(invoice.proratedSeatItems || []).map(it => `${it.date} (+${it.addedSeats}석, ${it.daysRemaining}/${it.daysInMonth}일)`).join(' · ') || '일할 계산'}
+                      </td>
+                      <td className="py-2.5 px-3 text-center font-sans font-semibold text-foreground">
+                        +{(invoice.proratedSeatItems || []).reduce((s, it) => s + it.addedSeats, 0)} 석
+                      </td>
+                      <td className="py-2.5 px-3 text-right text-muted-foreground font-mono">
+                        일할 계산
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-bold text-emerald-600 dark:text-emerald-400 font-mono">
+                        ₩ {invoice.proratedSeatSupply.toLocaleString()}원
+                      </td>
+                    </tr>
+                  )}
                   <tr className="text-muted-foreground bg-muted/20 font-sans">
                     <td className="py-2.5 px-3">안드로이드 스마트 자동콜 무제한 연동</td>
                     <td className="py-2.5 px-3">기본 인프라</td>

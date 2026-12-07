@@ -32,9 +32,140 @@ export interface SeatExpansionInput {
   requesterEmail: string;
   requesterName?: string;
   currentSeats: number;
+  currentMaxSeats?: number;
   requestedSeats: number;
   memo?: string;
+  isExistingPaidOrg?: boolean;
+  unitPrice?: number;
 }
+
+export interface SeatProrationLog {
+  id: string;
+  orgId: string;
+  billingMonthKey: string; // "YYYY-MM"
+  date: string;            // "YYYY-MM-DD"
+  addedSeats: number;
+  previousMaxSeats: number;
+  newMaxSeats: number;
+  unitPrice: number;
+  daysRemaining: number;
+  daysInMonth: number;
+  supplyPrice: number;     // 100원 미만 절사 일할 공급가액
+  nextDueDate: string;     // 익월 10일 ("YYYY-MM-10")
+  createdAt: string;
+}
+
+export const calculateProratedSeatBilling = (
+  addedSeats: number,
+  unitPrice: number,
+  baseDate: Date = new Date()
+) => {
+  const safeAdded = Math.max(0, Math.floor(addedSeats));
+  const safeUnit = Math.max(0, Math.floor(unitPrice));
+  const year = baseDate.getFullYear();
+  const monthIdx = baseDate.getMonth(); // 0-11
+  const day = baseDate.getDate();
+  const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+  const daysRemaining = Math.max(1, daysInMonth - day + 1);
+  const rawSupply = (safeAdded * safeUnit * daysRemaining) / daysInMonth;
+  const supplyPrice = Math.floor(rawSupply / 100) * 100;
+  const billingMonthKey = `${year}-${String(monthIdx + 1).padStart(2, '0')}`;
+  const date = `${billingMonthKey}-${String(day).padStart(2, '0')}`;
+  const nextMonth = new Date(year, monthIdx + 1, 10);
+  const nextDueDate = `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, '0')}-10`;
+
+  return {
+    addedSeats: safeAdded,
+    unitPrice: safeUnit,
+    daysRemaining,
+    daysInMonth,
+    supplyPrice,
+    billingMonthKey,
+    date,
+    nextDueDate,
+  };
+};
+
+const PRORATION_LOCAL_KEY = 'lm_seat_proration_logs';
+
+export const fetchOrgSeatProrations = async (orgId: string): Promise<SeatProrationLog[]> => {
+  if (!orgId) return [];
+  let list: SeatProrationLog[] = [];
+  if (supabase) {
+    try {
+      const { data } = await supabase
+        .from('settings')
+        .select('value')
+        .eq('key', 'seat_proration_logs')
+        .maybeSingle();
+      if (Array.isArray(data?.value)) {
+        list = data.value;
+      }
+    } catch {}
+  }
+  if (list.length === 0) {
+    try {
+      const raw = localStorage.getItem(`${PRORATION_LOCAL_KEY}_${orgId}`);
+      if (raw) list = JSON.parse(raw);
+    } catch {}
+  }
+  return list.filter(l => l.orgId === orgId);
+};
+
+export const recordSeatExpansionProration = async (
+  orgId: string,
+  previousMaxSeats: number,
+  newMaxSeats: number,
+  unitPrice: number
+): Promise<SeatProrationLog | null> => {
+  const addedSeats = Math.max(0, newMaxSeats - previousMaxSeats);
+  if (addedSeats <= 0 || unitPrice <= 0) return null;
+
+  const calc = calculateProratedSeatBilling(addedSeats, unitPrice);
+  const log: SeatProrationLog = {
+    id: `prorate-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    orgId,
+    billingMonthKey: calc.billingMonthKey,
+    date: calc.date,
+    addedSeats,
+    previousMaxSeats,
+    newMaxSeats,
+    unitPrice,
+    daysRemaining: calc.daysRemaining,
+    daysInMonth: calc.daysInMonth,
+    supplyPrice: calc.supplyPrice,
+    nextDueDate: calc.nextDueDate,
+    createdAt: new Date().toISOString(),
+  };
+
+  let existing: SeatProrationLog[] = [];
+  if (supabase) {
+    try {
+      const { data } = await supabase
+        .from('settings')
+        .select('value')
+        .eq('key', 'seat_proration_logs')
+        .maybeSingle();
+      if (Array.isArray(data?.value)) existing = data.value;
+      const updated = [log, ...existing].slice(0, 200);
+      await supabase.from('settings').upsert({
+        key: 'seat_proration_logs',
+        value: updated,
+        updated_at: new Date().toISOString(),
+      });
+    } catch (e) {
+      console.warn('[SeatProration] DB save warning:', e);
+    }
+  }
+
+  try {
+    const raw = localStorage.getItem(`${PRORATION_LOCAL_KEY}_${orgId}`);
+    const localList: SeatProrationLog[] = raw ? JSON.parse(raw) : [];
+    localStorage.setItem(`${PRORATION_LOCAL_KEY}_${orgId}`, JSON.stringify([log, ...localList].slice(0, 100)));
+  } catch {}
+
+  return log;
+};
 
 const LOCAL_STORAGE_KEY = 'lm_seat_expansion_requests';
 const REALTIME_CHANNEL_NAME = 'platform_admin_alerts';
@@ -70,6 +201,7 @@ export const submitSeatExpansionRequest = async (
   const requesterEmail = (input.requesterEmail || '').trim().toLowerCase();
   const requesterName = (input.requesterName || '').trim();
   const currentSeats = Math.max(0, Number(input.currentSeats) || 0);
+  const currentMaxSeats = Math.max(currentSeats, Number(input.currentMaxSeats ?? currentSeats) || 0);
   const requestedSeats = Number(input.requestedSeats);
   const memo = (input.memo || '').trim();
   const now = new Date().toISOString();
@@ -77,6 +209,43 @@ export const submitSeatExpansionRequest = async (
   if (!orgId) throw new Error('조직 고유 식별자가 누락되었습니다.');
   if (!requestedSeats || requestedSeats <= currentSeats) {
     throw new Error(`현재 좌석(${currentSeats}석)보다 큰 희망 좌석 수를 입력해주세요.`);
+  }
+
+  // 0. 기존 유료 고객사: RPC를 통한 즉시 개통 시도
+  if (input.isExistingPaidOrg && supabase) {
+    try {
+      const { data: rpcRes, error: rpcErr } = await supabase.rpc('expand_paid_org_seats', {
+        p_requested_seats: requestedSeats,
+        p_memo: memo,
+      });
+      if (!rpcErr && rpcRes?.auto_approved) {
+        const prevMax = Number(rpcRes.previous_max_seats ?? currentMaxSeats);
+        await recordSeatExpansionProration(orgId, prevMax, requestedSeats, input.unitPrice || 58000);
+        const approvedReq: SeatExpansionRequest = {
+          id: rpcRes.request_id || `seat-req-${Date.now()}`,
+          orgId,
+          orgName,
+          requesterEmail,
+          requesterName,
+          currentSeats,
+          requestedSeats,
+          memo,
+          status: 'approved',
+          approvedBy: '기존 유료 고객사 자동 즉시 개통',
+          approvedAt: now,
+          createdAt: now,
+          updatedAt: now,
+        };
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('lm_seat_request_approved', {
+            detail: { requestId: approvedReq.id, orgId, requestedSeats }
+          }));
+        }
+        return approvedReq;
+      }
+    } catch (autoErr) {
+      console.warn('[SeatExpansion] auto-approve fallback to pending:', autoErr);
+    }
   }
 
   const newRequest: SeatExpansionRequest = {
@@ -266,9 +435,12 @@ export const approveSeatExpansionRequest = async (
 
   // 1. 해당 테넌트(조직)의 maxSeats 권한 즉시 업데이트
   try {
+    const prevPerms = await getOrgFeaturePermissions(orgId);
+    const prevMax = prevPerms.maxSeats || 20;
     await updateOrgFeaturePermissions(orgId, {
       maxSeats: requestedSeats,
     });
+    await recordSeatExpansionProration(orgId, prevMax, requestedSeats, 58000);
   } catch (err) {
     console.warn('[SeatExpansion] maxSeats 권한 업데이트 경고:', err);
   }

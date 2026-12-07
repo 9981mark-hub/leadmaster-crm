@@ -559,7 +559,7 @@ export default function PlatformPage() {
                             ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
                             : 'bg-rose-500/15 text-rose-500 border border-rose-500/30'
                         }`}>
-                          {req.status === 'pending' ? '승인 대기' : req.status === 'approved' ? '승인 완료' : '반려'}
+                          {req.status === 'pending' ? '승인 대기' : req.status === 'approved' ? (req.approvedBy?.includes('자동') ? '⚡ 자동 즉시 개통' : '승인 완료') : '반려'}
                         </span>
                       </div>
 

@@ -423,13 +423,30 @@ export interface MonthlyInvoiceRecord {
   status: 'paid' | 'pending';
   paidAt?: string;
   issueDate: string;
+  baseSupplyPrice?: number;
+  proratedSeatSupply?: number;
+  proratedSeatItems?: {
+    date: string;
+    addedSeats: number;
+    daysRemaining: number;
+    daysInMonth: number;
+    supplyPrice: number;
+  }[];
 }
 
 /** 최근 6개월간의 청구서 목록 생성기 */
 export const generateRecentInvoices = (
   activeSeats: number,
   permissions?: OrgFeaturePermissions,
-  orgCreatedAt?: string
+  orgCreatedAt?: string,
+  prorationLogs: {
+    billingMonthKey: string;
+    date: string;
+    addedSeats: number;
+    daysRemaining: number;
+    daysInMonth: number;
+    supplyPrice: number;
+  }[] = []
 ): MonthlyInvoiceRecord[] => {
   const invoices: MonthlyInvoiceRecord[] = [];
   const now = new Date();
@@ -445,7 +462,10 @@ export const generateRecentInvoices = (
     const nextMonth = new Date(d.getFullYear(), d.getMonth() + 1, 10);
     const dueDate = `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, '0')}-10`;
 
-    const supplyPrice = bill.totalPrice;
+    const monthProrations = prorationLogs.filter(l => l.billingMonthKey === ymKey);
+    const proratedSeatSupply = monthProrations.reduce((s, l) => s + (Number(l.supplyPrice) || 0), 0);
+    const baseSupplyPrice = bill.totalPrice;
+    const supplyPrice = baseSupplyPrice + proratedSeatSupply;
     const vat = Math.floor(supplyPrice * 0.1);
     const totalPrice = supplyPrice + vat;
 
@@ -467,6 +487,9 @@ export const generateRecentInvoices = (
       status,
       paidAt: isPast ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-05` : undefined,
       issueDate,
+      baseSupplyPrice,
+      proratedSeatSupply: proratedSeatSupply > 0 ? proratedSeatSupply : undefined,
+      proratedSeatItems: monthProrations.length > 0 ? monthProrations : undefined,
     });
   }
 
@@ -511,6 +534,7 @@ export const generateOfficialInvoiceMarkdown = (
 - 과금 기준: 활성 상담원 계정 수
 - 청구 수량: ${invoice.activeSeats} 석
 - 좌석당 단가: ₩${invoice.unitPrice.toLocaleString()} 원/석 (월)
+${invoice.proratedSeatSupply && invoice.proratedSeatSupply > 0 ? `- 중도 좌석 증설 일할 합산: ₩${invoice.proratedSeatSupply.toLocaleString()} 원 (${(invoice.proratedSeatItems || []).map(it => `${it.date} +${it.addedSeats}석 ${it.daysRemaining}/${it.daysInMonth}일`).join(', ')})\n` : ''}
 
 ------------------------------------------------------------
 - 공급가액: ₩${invoice.supplyPrice.toLocaleString()} 원

@@ -9,6 +9,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { getOrgFeaturePermissions, OrgFeaturePermissions } from '../services/platform';
 import { fetchTeamMembers } from '../services/team';
+import { fetchOrgSeatProrations, SeatProrationLog } from '../services/seatExpansionService';
 import { 
   fetchOrgTaxInfo, saveOrgTaxInfo, OrgTaxInfo, 
   generateRecentInvoices, MonthlyInvoiceRecord,
@@ -40,6 +41,7 @@ export const BillingPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [permissions, setPermissions] = useState<OrgFeaturePermissions | undefined>(undefined);
   const [activeSeats, setActiveSeats] = useState<number>(1);
+  const [prorationLogs, setProrationLogs] = useState<SeatProrationLog[]>([]);
   const [taxInfo, setTaxInfo] = useState<OrgTaxInfo>({
     businessNumber: '',
     companyName: orgName,
@@ -58,13 +60,15 @@ export const BillingPage: React.FC = () => {
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
-      const [perms, members, tInfo] = await Promise.all([
+      const [perms, members, tInfo, pLogs] = await Promise.all([
         getOrgFeaturePermissions(orgId),
         fetchTeamMembers(),
         fetchOrgTaxInfo(orgId, orgName, ownerEmail),
+        fetchOrgSeatProrations(orgId).catch(() => [] as SeatProrationLog[]),
       ]);
 
       setPermissions(perms);
+      setProrationLogs(pLogs);
       // 활성 상담원 수 카운트 (기본 최소 1)
       const activeCount = members && members.length > 0 ? members.length : 1;
       setActiveSeats(activeCount);
@@ -91,8 +95,8 @@ export const BillingPage: React.FC = () => {
 
   // Recent Invoices
   const invoices = useMemo(() => {
-    return generateRecentInvoices(activeSeats, permissions, (org as any)?.createdAt);
-  }, [activeSeats, permissions, org]);
+    return generateRecentInvoices(activeSeats, permissions, (org as any)?.createdAt, prorationLogs);
+  }, [activeSeats, permissions, org, prorationLogs]);
 
   // Payment Transactions
   const transactions: PaymentTransactionRecord[] = useMemo(() => {
@@ -258,7 +262,7 @@ export const BillingPage: React.FC = () => {
               Q. 중도에 인원이 늘어나면 요금은 어떻게 계산되나요?
             </h4>
             <p className="text-muted-foreground leading-relaxed">
-              월 중간에 상담원을 추가하시면, 해당 월의 잔여 일수만큼만 <strong>일할 계산(Pro-rata)</strong>되어 다음 결제 시 합산되거나 즉시 결제됩니다. 미사용 일수에 대한 불합리한 과금이 발생하지 않습니다.
+              기존 유료 고객사는 신청 즉시 좌석이 개통되며, 해당 월의 잔여 일수만큼만 <strong>일할 계산(Pro-rata)</strong>되어 익월 10일 정기 청구서에 합산 청구됩니다. 미사용 일수에 대한 불합리한 과금이 발생하지 않습니다.
             </p>
           </div>
 
@@ -321,6 +325,7 @@ export const BillingPage: React.FC = () => {
           requesterEmail={ownerEmail}
           activeSeats={activeSeats}
           currentMaxSeats={permissions?.maxSeats || 20}
+          isPaidOrg={!permissions?.trialExpiresAt || new Date(permissions.trialExpiresAt).getTime() <= Date.now()}
           onSuccess={loadData}
         />
       )}

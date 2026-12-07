@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { X, Users, Send, ShieldAlert, Sparkles, CheckCircle2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Users, Send, ShieldAlert, Sparkles, CheckCircle2, Zap } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
-import { submitSeatExpansionRequest } from '../../services/seatExpansionService';
+import { submitSeatExpansionRequest, calculateProratedSeatBilling } from '../../services/seatExpansionService';
+import { getOrgFeaturePermissions, calculateOrgMonthlyBill, OrgFeaturePermissions } from '../../services/platform';
 
 interface SeatExpansionModalProps {
   isOpen: boolean;
@@ -15,6 +16,7 @@ interface SeatExpansionModalProps {
   maxSeats?: number;
   activeSeats?: number;
   currentMaxSeats?: number;
+  isPaidOrg?: boolean;
   showToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
   onSuccess?: () => void;
 }
@@ -30,6 +32,7 @@ export const SeatExpansionModal: React.FC<SeatExpansionModalProps> = ({
   maxSeats,
   activeSeats,
   currentMaxSeats,
+  isPaidOrg: propIsPaidOrg,
   showToast: propShowToast,
   onSuccess,
 }) => {
@@ -49,8 +52,24 @@ export const SeatExpansionModal: React.FC<SeatExpansionModalProps> = ({
   const [requestedSeats, setRequestedSeats] = useState(String(Math.max(10, safeMax + 5)));
   const [requestMemo, setRequestMemo] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [orgPerms, setOrgPerms] = useState<OrgFeaturePermissions | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !resolvedOrgId) return;
+    getOrgFeaturePermissions(resolvedOrgId).then(setOrgPerms).catch(() => {});
+  }, [isOpen, resolvedOrgId]);
 
   if (!isOpen) return null;
+
+  const isExistingPaidOrg =
+    propIsPaidOrg !== undefined
+      ? propIsPaidOrg
+      : !orgPerms?.trialExpiresAt || new Date(orgPerms.trialExpiresAt).getTime() <= Date.now();
+
+  const targetSeatsNum = Math.max(safeMax, Number(requestedSeats) || safeMax);
+  const addedSeatsCount = Math.max(0, targetSeatsNum - safeMax);
+  const effectiveUnitPrice = calculateOrgMonthlyBill(Math.max(1, targetSeatsNum), orgPerms || undefined).unitPrice;
+  const prorationPreview = calculateProratedSeatBilling(addedSeatsCount, effectiveUnitPrice);
 
   const handleSendRequest = async () => {
     const seatsNum = Number(requestedSeats);
@@ -61,17 +80,27 @@ export const SeatExpansionModal: React.FC<SeatExpansionModalProps> = ({
 
     setSubmitting(true);
     try {
-      await submitSeatExpansionRequest({
+      const res = await submitSeatExpansionRequest({
         orgId: resolvedOrgId,
         orgName: resolvedOrgName,
         requesterEmail: resolvedEmail,
         requesterName: resolvedName,
         currentSeats: safeCurrent,
+        currentMaxSeats: safeMax,
         requestedSeats: seatsNum,
         memo: requestMemo,
+        isExistingPaidOrg,
+        unitPrice: effectiveUnitPrice,
       });
 
-      triggerToast(`'${resolvedOrgName}' ${seatsNum}석 증설 신청이 플랫폼 총괄 운영팀에 접수되었습니다. (실시간 알림 발송됨)`, 'success');
+      if (res.status === 'approved') {
+        triggerToast(
+          `'${resolvedOrgName}' ${seatsNum}석 즉시 개통 완료! (일할 ₩${prorationPreview.supplyPrice.toLocaleString()}원은 ${prorationPreview.nextDueDate} 청구서에 합산됩니다)`,
+          'success'
+        );
+      } else {
+        triggerToast(`'${resolvedOrgName}' ${seatsNum}석 증설 신청이 플랫폼 총괄 운영팀에 접수되었습니다. (실시간 알림 발송됨)`, 'success');
+      }
       if (onSuccess) onSuccess();
       onClose();
     } catch (err: any) {
@@ -173,6 +202,30 @@ export const SeatExpansionModal: React.FC<SeatExpansionModalProps> = ({
             </div>
           </div>
 
+          {/* 일할 정산 & 개통 방식 안내 */}
+          {addedSeatsCount > 0 && (
+            <div className={`p-3.5 rounded-xl border text-xs space-y-1.5 ${
+              isExistingPaidOrg
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-foreground'
+                : 'bg-muted/40 border-border text-foreground'
+            }`}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold flex items-center gap-1.5">
+                  <Zap size={14} className={isExistingPaidOrg ? 'text-emerald-500' : 'text-primary'} />
+                  {isExistingPaidOrg ? '기존 유료 고객사 즉시 개통' : '일할 정산 예상 금액'}
+                </span>
+                <span className="font-mono font-bold text-primary">
+                  +{addedSeatsCount}석 (익월 10일 합산 ₩{prorationPreview.supplyPrice.toLocaleString()}원)
+                </span>
+              </div>
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                {isExistingPaidOrg
+                  ? `신청 즉시 최대 좌석이 ${targetSeatsNum}석으로 열립니다. 추가 비용(석당 ₩${effectiveUnitPrice.toLocaleString()} × 당월 잔여 ${prorationPreview.daysRemaining}/${prorationPreview.daysInMonth}일, 100원 단위 절사)은 ${prorationPreview.nextDueDate} 정기 청구서에 합산 청구됩니다.`
+                  : `무료 체험 중인 조직은 운영팀 승인 후 개통됩니다. (일할 기준: 잔여 ${prorationPreview.daysRemaining}/${prorationPreview.daysInMonth}일)`}
+              </p>
+            </div>
+          )}
+
           {/* Input: 메모 / 증원 사유 */}
           <div>
             <label className="block text-xs font-semibold text-foreground mb-1.5">
@@ -209,7 +262,8 @@ export const SeatExpansionModal: React.FC<SeatExpansionModalProps> = ({
             disabled={submitting}
             className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50 text-xs"
           >
-            <Send size={13} /> {submitting ? '접수 중...' : '증설 신청 접수'}
+            {isExistingPaidOrg ? <Zap size={13} /> : <Send size={13} />}
+            {submitting ? '처리 중...' : isExistingPaidOrg ? '즉시 좌석 개통하기' : '증설 신청 접수'}
           </button>
         </div>
       </div>
