@@ -211,7 +211,74 @@ export async function fetchCampaignAllocations(campaignId: string): Promise<Auto
       .eq('campaign_id', campaignId)
       .order('completed_count', { ascending: false });
     if (error) throw error;
-    return (data || []).map(rowToAllocation);
+    if (data && data.length > 0) {
+      return data.map(rowToAllocation);
+    }
+
+    // 폴백: allocation 레코드가 누락된 기존 캠페인은 auto_dial_queue에서 집계 복원
+    const { data: qRows, error: qErr } = await supabase
+      .from('auto_dial_queue')
+      .select('org_id, assigned_agent_id, status, result')
+      .eq('campaign_id', campaignId);
+    if (qErr || !qRows || qRows.length === 0) return [];
+
+    const byAgent = new Map<string, { orgId: string; total: number; completed: number; connected: number; noAnswer: number; busy: number; rejected: number }>();
+    qRows.forEach((r: any) => {
+      const aid = String(r.assigned_agent_id || '').trim();
+      if (!aid) return;
+      const cur = byAgent.get(aid) || { orgId: r.org_id, total: 0, completed: 0, connected: 0, noAnswer: 0, busy: 0, rejected: 0 };
+      cur.total++;
+      if (r.status === 'completed' || r.status === 'skipped') cur.completed++;
+      if (r.result === 'connected') cur.connected++;
+      else if (r.result === 'no_answer') cur.noAnswer++;
+      else if (r.result === 'busy') cur.busy++;
+      else if (r.result === 'rejected') cur.rejected++;
+      byAgent.set(aid, cur);
+    });
+
+    const synthesized: AutoDialAgentAllocation[] = [];
+    const backfillRows: any[] = [];
+    byAgent.forEach((v, aid) => {
+      synthesized.push({
+        id: `fallback-${campaignId}-${aid}`,
+        campaignId,
+        orgId: v.orgId,
+        agentId: aid,
+        agentName: aid.split('@')[0],
+        targetCount: v.total,
+        completedCount: v.completed,
+        connectedCount: v.connected,
+        noAnswerCount: v.noAnswer,
+        busyCount: v.busy,
+        rejectedCount: v.rejected,
+        currentStatus: 'idle',
+        lastStatusChangedAt: new Date().toISOString(),
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
+      backfillRows.push({
+        campaign_id: campaignId,
+        org_id: v.orgId,
+        agent_id: aid,
+        agent_name: aid.split('@')[0],
+        target_count: v.total,
+        completed_count: v.completed,
+        connected_count: v.connected,
+        no_answer_count: v.noAnswer,
+        busy_count: v.busy,
+        rejected_count: v.rejected,
+        current_status: 'idle',
+        is_active: true,
+      });
+    });
+
+    // 관리자 권한일 경우 DB에도 자동 복구 시도 (실패해도 화면 표시 유지)
+    if (backfillRows.length > 0) {
+      supabase.from('auto_dial_agent_allocations').upsert(backfillRows, { onConflict: 'campaign_id,agent_id' }).then(() => {}, () => {});
+    }
+
+    return synthesized;
   } catch (err) {
     console.error('[AutoDialV4] fetchCampaignAllocations error:', err);
     return [];
@@ -461,12 +528,28 @@ export async function createAutoDialCampaign(params: CreateCampaignParams): Prom
     });
   }
 
-  // 3. 할당 레코드 삽입
+  // 3. 할당 레코드 삽입 (실패 시 최소 필드로 재시도, 그래도 실패하면 오류 반환)
   if (allocationInserts.length > 0) {
     const { error: allocError } = await supabase
       .from('auto_dial_agent_allocations')
       .insert(allocationInserts);
-    if (allocError) console.error('[AutoDialV4] Allocation insert error:', allocError);
+    if (allocError) {
+      console.error('[AutoDialV4] Allocation insert error:', allocError);
+      const minimalInserts = allocationInserts.map(a => ({
+        campaign_id: a.campaign_id,
+        org_id: a.org_id,
+        agent_id: a.agent_id,
+        agent_name: a.agent_name,
+        target_count: a.target_count,
+      }));
+      const { error: retryErr } = await supabase
+        .from('auto_dial_agent_allocations')
+        .insert(minimalInserts);
+      if (retryErr) {
+        await supabase.from('auto_dial_campaigns').update({ status: 'completed', updated_at: new Date().toISOString() }).eq('id', campaignId);
+        throw new Error(`상담원별 오토콜 할당 저장에 실패했습니다: ${retryErr.message || allocError.message}`);
+      }
+    }
   }
 
   // 4. 큐 레코드 대량 삽입 (청크 단위 배치)
@@ -529,24 +612,72 @@ export async function fetchMyActiveAllocation(agentId: string): Promise<{ alloca
       .order('created_at', { ascending: false })
       .limit(10);
 
-    if (error || !allocs || allocs.length === 0) return null;
+    if (!error && allocs && allocs.length > 0) {
+      const nonEnded = allocs.filter((a: any) => {
+        const st = a.auto_dial_campaigns?.status;
+        return st && st !== 'completed' && st !== 'archived';
+      });
+      if (nonEnded.length > 0) {
+        const active = nonEnded.find((a: any) => a.auto_dial_campaigns?.status === 'running') ||
+                       nonEnded.find((a: any) => a.auto_dial_campaigns?.status === 'ready') ||
+                       nonEnded[0];
+        if (active && active.auto_dial_campaigns) {
+          return {
+            allocation: rowToAllocation(active),
+            campaign: rowToCampaign(active.auto_dial_campaigns),
+          };
+        }
+      }
+    }
 
-    const nonEnded = allocs.filter((a: any) => {
-      const st = a.auto_dial_campaigns?.status;
+    // 폴백: auto_dial_agent_allocations 행이 누락된 경우 auto_dial_queue에서 본인 대기열 조회
+    const { data: qItems, error: qErr } = await supabase
+      .from('auto_dial_queue')
+      .select('campaign_id, org_id, status, result, auto_dial_campaigns (*)')
+      .ilike('assigned_agent_id', cleanId)
+      .order('created_at', { ascending: false })
+      .limit(200);
+
+    if (qErr || !qItems || qItems.length === 0) return null;
+
+    const getCamp = (q: any) => Array.isArray(q.auto_dial_campaigns) ? q.auto_dial_campaigns[0] : q.auto_dial_campaigns;
+    const validItems = qItems.filter((q: any) => {
+      const st = getCamp(q)?.status;
       return st && st !== 'completed' && st !== 'archived';
     });
-    if (nonEnded.length === 0) return null;
+    if (validItems.length === 0) return null;
 
-    // 'running'인 캠페인 우선, 없으면 'ready', 없으면 'paused'
-    const active = nonEnded.find((a: any) => a.auto_dial_campaigns?.status === 'running') ||
-                   nonEnded.find((a: any) => a.auto_dial_campaigns?.status === 'ready') ||
-                   nonEnded[0];
+    const chosenCampRow: any =
+      getCamp(validItems.find((q: any) => getCamp(q)?.status === 'running') || {}) ||
+      getCamp(validItems.find((q: any) => getCamp(q)?.status === 'ready') || {}) ||
+      getCamp(validItems[0]);
 
-    if (!active || !active.auto_dial_campaigns) return null;
+    if (!chosenCampRow) return null;
+
+    const campItems = validItems.filter((q: any) => q.campaign_id === chosenCampRow.id);
+    const completedCount = campItems.filter((q: any) => q.status === 'completed' || q.status === 'skipped').length;
+    const nowIso = new Date().toISOString();
 
     return {
-      allocation: rowToAllocation(active),
-      campaign: rowToCampaign(active.auto_dial_campaigns),
+      allocation: {
+        id: `fallback-${chosenCampRow.id}-${cleanId}`,
+        campaignId: chosenCampRow.id,
+        orgId: chosenCampRow.org_id,
+        agentId: cleanId,
+        agentName: cleanId.split('@')[0],
+        targetCount: campItems.length,
+        completedCount,
+        connectedCount: campItems.filter((q: any) => q.result === 'connected').length,
+        noAnswerCount: campItems.filter((q: any) => q.result === 'no_answer').length,
+        busyCount: campItems.filter((q: any) => q.result === 'busy').length,
+        rejectedCount: campItems.filter((q: any) => q.result === 'rejected').length,
+        currentStatus: 'idle',
+        lastStatusChangedAt: chosenCampRow.created_at || nowIso,
+        isActive: true,
+        createdAt: chosenCampRow.created_at || nowIso,
+        updatedAt: chosenCampRow.updated_at || nowIso,
+      },
+      campaign: rowToCampaign(chosenCampRow),
     };
   } catch (err) {
     console.error('[AutoDialV4] fetchMyActiveAllocation error:', err);
