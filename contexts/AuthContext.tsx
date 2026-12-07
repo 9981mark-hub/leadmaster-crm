@@ -502,6 +502,42 @@ export const AuthProvider = ({ children }: { children?: ReactNode }) => {
     };
   }, [isAuthenticated, setOrg]);
 
+  // [2026-12-07 KIRO] S-10 보강: 계정 정지·회사 중지·체험 만료를 로그인 중에도 감지한다.
+  // 예전엔 페이지를 완전히 새로 열 때(위 effect) 한 번만 확인해서, 앱으로 돌아오거나 탭을 바꾸는 것만으로는
+  // 정지된 계정이 계속 화면을 쓰고 있었다 (대표님 테스트 12-07). 화면 복귀 때 + 1분마다 확인.
+  useEffect(() => {
+    if (!isAuthenticated || !supabase || isHostEmail(user?.email)) return;
+    let stopped = false;
+    let running = false;
+    let lastAt = 0;
+    const check = async (force = false) => {
+      if (stopped || running) return;
+      if (!force && Date.now() - lastAt < 20_000) return; // 포커스·복귀가 몰려도 20초에 한 번
+      running = true;
+      lastAt = Date.now();
+      try {
+        const block = await fetchMyBlockReason();
+        if (stopped || !block) return;
+        stopped = true;
+        const n = blockReasonNotice(block);
+        setAuthNotice({ isOpen: true, title: n.title, message: n.message, type: 'warning', email: user?.email });
+        await logoutRef.current?.();
+      } finally {
+        running = false;
+      }
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') check(); };
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') check(true); }, 60_000);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
+  }, [isAuthenticated, user?.email]);
+
   // [SessionGuard] 1계정당 PC 1대 + 폰 1대 단일 활성 세션 보장 및 중복 로그인 감시
   useEffect(() => {
     if (!isAuthenticated || !user?.email) {
