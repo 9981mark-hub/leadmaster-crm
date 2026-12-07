@@ -63,7 +63,8 @@ export default function MyPage() {
         allowedEmails,
         addAllowedEmail,
         removeAllowedEmail,
-        updateProfilePicture
+        updateProfilePicture,
+        updateDisplayName
     } = useAuth();
 
     // -------------------------------------------------------------
@@ -101,16 +102,20 @@ export default function MyPage() {
     // CRM 표시 이름 설정
     // -------------------------------------------------------------
     const [managerName, setManagerName] = useState(() => {
-        return (user as any)?.managerName || localStorage.getItem('leadmaster_manager_name') || user?.name || '';
+        return org?.displayName || (user as any)?.managerName || localStorage.getItem('leadmaster_manager_name') || user?.name || '';
     });
 
-    const handleSaveName = () => {
+    const handleSaveName = async () => {
         if (!managerName.trim()) {
             showToast('이름을 입력해주세요.', 'error');
             return;
         }
-        localStorage.setItem('leadmaster_manager_name', managerName.trim());
-        showToast('CRM 표시 이름이 로컬에 저장되었습니다.');
+        try {
+            await updateDisplayName(managerName.trim());
+            showToast('활동명이 저장되어 상단 프로필 및 팀원 목록에 반영되었습니다.', 'success');
+        } catch (err: any) {
+            showToast(err?.message || '이름 저장 중 오류가 발생했습니다.', 'error');
+        }
     };
 
     // -------------------------------------------------------------

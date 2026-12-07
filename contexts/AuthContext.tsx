@@ -59,6 +59,7 @@ interface AuthContextType {
 
   logout: () => void;
   updateProfilePicture: (newPictureUrl: string | null) => Promise<void>;
+  updateDisplayName: (newName: string) => Promise<void>;
   updateOrgProfile: (updates: { orgName?: string; orgLogo?: string | null }) => Promise<void>;
   addAllowedEmail: (email: string) => void;
   removeAllowedEmail: (email: string) => void;
@@ -628,6 +629,41 @@ export const AuthProvider = ({ children }: { children?: ReactNode }) => {
     }
   }, [user]);
 
+  /** 활동명(표시 이름) 변경: AuthContext + org_members.display_name + Auth user_metadata 전사 동기화 */
+  const updateDisplayName = useCallback(async (newName: string) => {
+    const clean = newName.trim().slice(0, 40);
+    if (!clean) throw new Error('표시할 이름을 입력해 주세요.');
+
+    localStorage.setItem('leadmaster_manager_name', clean);
+    localStorage.setItem('managerName', clean);
+
+    if (user) {
+      const updatedUser: UserProfile = { ...user, name: clean };
+      localStorage.setItem('userProfile', JSON.stringify(updatedUser));
+      setUser(updatedUser);
+    }
+
+    if (org) {
+      const updatedOrg: OrgInfo = { ...org, displayName: clean };
+      saveCachedOrg(updatedOrg);
+      setOrg(updatedOrg);
+    }
+
+    if (supabase) {
+      const { error: rpcErr } = await supabase.rpc('update_my_display_name', { p_display_name: clean });
+      if (rpcErr) {
+        console.warn('[Auth] update_my_display_name RPC warning:', rpcErr.message);
+      }
+      try {
+        await supabase.auth.updateUser({
+          data: { full_name: clean, name: clean },
+        });
+      } catch (err) {
+        console.warn('[Auth] Supabase user_metadata name sync warning:', err);
+      }
+    }
+  }, [user, org, setOrg]);
+
   /** TM대표 전용: 회사명 및 회사 대표 사진(로고) 변경 및 전사 동기화 */
   const updateOrgProfile = useCallback(async (updates: { orgName?: string; orgLogo?: string | null }) => {
     if (!org) return;
@@ -726,9 +762,9 @@ export const AuthProvider = ({ children }: { children?: ReactNode }) => {
   const value = useMemo(() => ({
     isAuthenticated, user, org, isAdmin, isPlatformAdmin, allowedEmails,
     authNotice, closeAuthNotice, openAuthNotice,
-    loginWithGoogle, sendEmailOtp, verifyEmailOtp, logout, updateProfilePicture, updateOrgProfile, addAllowedEmail, removeAllowedEmail,
+    loginWithGoogle, sendEmailOtp, verifyEmailOtp, logout, updateProfilePicture, updateDisplayName, updateOrgProfile, addAllowedEmail, removeAllowedEmail,
     kickoutEvent, confirmKickout,
-  }), [isAuthenticated, user, org, isAdmin, isPlatformAdmin, allowedEmails, authNotice, closeAuthNotice, openAuthNotice, loginWithGoogle, sendEmailOtp, verifyEmailOtp, logout, updateProfilePicture, updateOrgProfile, addAllowedEmail, removeAllowedEmail, kickoutEvent, confirmKickout]);
+  }), [isAuthenticated, user, org, isAdmin, isPlatformAdmin, allowedEmails, authNotice, closeAuthNotice, openAuthNotice, loginWithGoogle, sendEmailOtp, verifyEmailOtp, logout, updateProfilePicture, updateDisplayName, updateOrgProfile, addAllowedEmail, removeAllowedEmail, kickoutEvent, confirmKickout]);
 
   return (
     <AuthContext.Provider value={value}>

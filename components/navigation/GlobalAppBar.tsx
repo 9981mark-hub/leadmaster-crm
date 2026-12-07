@@ -500,7 +500,7 @@ export const GlobalAppBar: React.FC<GlobalAppBarProps> = ({
               )}
               <div className="hidden md:flex flex-col text-left">
                 <span className="text-xs font-semibold text-foreground max-w-[90px] truncate leading-tight">
-                  {user?.name || user?.email?.split('@')[0] || '사용자'}
+                  {org?.displayName || user?.name || user?.email?.split('@')[0] || '사용자'}
                 </span>
                 <span className="text-[11px] text-muted-foreground leading-tight">
                   {roleInfo.badgeText}
@@ -528,7 +528,7 @@ export const GlobalAppBar: React.FC<GlobalAppBarProps> = ({
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold text-foreground truncate">{user?.name || '사용자'}</p>
+                    <p className="text-xs font-semibold text-foreground truncate">{org?.displayName || user?.name || '사용자'}</p>
                     <p className="text-[11px] text-muted-foreground truncate mt-0.5">{user?.email}</p>
                     <div className="mt-1 flex items-center gap-1.5 flex-wrap">
                       <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold bg-muted text-foreground">
