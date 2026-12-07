@@ -1031,7 +1031,7 @@ export default function CaseList() {
                 </div>
                 {showAssignee && (
                     <LeadSelect value={assigneeFilter} onChange={e => { setAssigneeFilter(e.target.value); setCurrentPage(1); }}
-                        className="hidden md:block h-10 px-3 rounded-xl border border-border bg-card text-xs text-foreground shadow-2xs" aria-label="담당자">
+                        className="hidden md:inline-flex items-center gap-2 whitespace-nowrap shrink-0 h-10 px-3 rounded-xl border border-border bg-card text-xs text-foreground shadow-2xs" aria-label="담당자">
                         <option value="">모든 담당자</option>
                         <option value="__none__">미배정</option>
                         {members.filter(m => m.status === 'active').map(m => <option key={m.userId} value={m.userId}>{m.displayName}</option>)}
