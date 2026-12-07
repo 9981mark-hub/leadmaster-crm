@@ -248,21 +248,6 @@ export const PlanShowcaseSection: React.FC<PlanShowcaseSectionProps> = ({
                     </button>
                   )}
                 </div>
-
-                {/* 기능 목록 불릿 */}
-                <div className="mt-5 space-y-2.5 pt-4 border-t border-border">
-                  <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                    포함된 핵심 기능
-                  </div>
-                  <ul className="space-y-2">
-                    {tier.features.map((feature, fIdx) => (
-                      <li key={fIdx} className="flex items-start gap-2 text-xs text-muted-foreground leading-snug">
-                        <Check size={14} className="text-primary shrink-0 mt-0.5" strokeWidth={2} />
-                        <span className="text-foreground">{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
               </div>
             </div>
           );
