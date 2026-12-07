@@ -358,7 +358,7 @@ export default function MyPage() {
                 {/* ═══════════════════════════════════════════════════════════ */}
                 {/* ── [구간 1] 상단 올인원 콕핏 프로필 & 근태 배너 (1600px) ── */}
                 {/* ═══════════════════════════════════════════════════════════ */}
-                <div className="bg-card border border-border rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col xl:flex-row items-start xl:items-center justify-between gap-5 card-interactive">
+                <div className="relative z-30 bg-card border border-border rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col xl:flex-row items-start xl:items-center justify-between gap-5">
                     
                     {/* 1-1. 아바타 사진 & 신원 정보 */}
                     <div className="flex items-center gap-4 min-w-0">
