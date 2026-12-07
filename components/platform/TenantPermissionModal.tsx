@@ -337,15 +337,22 @@ export const TenantPermissionModal: React.FC<TenantPermissionModalProps> = ({
             </div>
 
             {/* 무료 체험 기간 (14일 기준, 만료 시 자동 사용 중지) */}
-            <div className="p-3.5 bg-muted/30 rounded-xl border border-border space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-foreground">무료 체험 잔여 기간 ({TRIAL_DAYS}일 기준 · 만료 시 자동 사용 중지)</label>
+            <div className="p-3.5 bg-muted/30 rounded-xl border border-border space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <label className="text-xs font-semibold text-foreground leading-snug">
+                  무료 체험 잔여 기간
+                  <span className="block text-[11px] font-normal text-muted-foreground mt-0.5">
+                    ({TRIAL_DAYS}일 기준 · 만료 시 자동 사용 중지)
+                  </span>
+                </label>
                 {trialDaysLeft !== null ? (
-                  <span className="text-xs font-bold text-amber-500 font-mono">
+                  <span className="text-xs font-bold text-amber-500 font-mono whitespace-nowrap shrink-0 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20">
                     {trialDaysLeft > 0 ? `${trialDaysLeft}일 남음` : '만료됨'}
                   </span>
                 ) : (
-                  <span className="text-xs font-bold text-primary font-mono">정기 구독</span>
+                  <span className="text-xs font-bold text-primary font-mono whitespace-nowrap shrink-0 px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20">
+                    정기 구독
+                  </span>
                 )}
               </div>
               <div className="flex gap-2">
@@ -353,7 +360,7 @@ export const TenantPermissionModal: React.FC<TenantPermissionModalProps> = ({
                   type="button"
                   onClick={handleExtendTrial}
                   disabled={busy}
-                  className="flex-1 py-1.5 rounded-lg bg-card border border-border hover:bg-muted text-foreground text-xs font-semibold cursor-pointer transition-colors disabled:opacity-50"
+                  className="flex-1 py-1.5 px-2.5 rounded-lg bg-card border border-border hover:bg-muted text-foreground text-xs font-semibold cursor-pointer transition-colors disabled:opacity-50 whitespace-nowrap"
                   title="바로 저장됩니다. 만료된 체험은 지금부터 7일, 체험 만료로 중지된 회사는 즉시 다시 사용 가능"
                 >
                   +1주 연장 (바로 저장)
@@ -361,7 +368,7 @@ export const TenantPermissionModal: React.FC<TenantPermissionModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setPerms(prev => ({ ...prev, trialExpiresAt: undefined }))}
-                  className="flex-1 py-1.5 rounded-lg bg-primary/10 border border-primary/25 text-primary hover:bg-primary/20 text-xs font-semibold cursor-pointer transition-colors"
+                  className="flex-1 py-1.5 px-2.5 rounded-lg bg-primary/10 border border-primary/25 text-primary hover:bg-primary/20 text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
                 >
                   정기 구독 전환
                 </button>
@@ -408,7 +415,7 @@ export const TenantPermissionModal: React.FC<TenantPermissionModalProps> = ({
                     className="sr-only"
                   />
                 </div>
-                <p className="text-xs font-normal text-muted-foreground mt-1.5 font-mono">
+                <p className="text-xs font-normal text-muted-foreground mt-1.5 font-mono break-keep leading-relaxed">
                   1~5인 ₩ 58,000 ~ 101인+ ₩ 38,000 자동 할인
                 </p>
               </label>
