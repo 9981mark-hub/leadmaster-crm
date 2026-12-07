@@ -21,7 +21,7 @@ import {
 } from '../services/org';
 import {
   TeamMember, TeamInvite, fetchTeamMembers, updateTeamMember, updateMemberTeam, fetchPendingInvites,
-  createInvite, cancelInvite, assignCases, revokeMemberSession, MemberSecurityProfile, fetchOrgTeams
+  createInvite, cancelInvite, assignCases, revokeMemberSession, MemberSecurityProfile, fetchOrgTeams, fetchMemberHrStatuses, saveMemberHrStatus
 } from '../services/team';
 import { Case } from '../types';
 import { checkOrgSeatLimit, OrgSeatStatus } from '../services/sessionGuard';
@@ -43,6 +43,7 @@ import MemberSecurityModal from '../components/team/MemberSecurityModal';
 import AdminPermissionModal from '../components/team/AdminPermissionModal';
 import MemberHrModal from '../components/team/MemberHrModal';
 import { TeamManageModal } from '../components/team/TeamManageModal';
+import { MemberStatusActionModal } from '../components/team/MemberStatusActionModal';
 import { SeatExpansionModal } from '../components/billing/SeatExpansionModal';
 import { AgentHRHub } from '../components/hr/AgentHRHub';
 import {
@@ -136,6 +137,8 @@ export default function TeamPage() {
   const [permissionTargetMember, setPermissionTargetMember] = useState<TeamMember | null>(null);
   const [hrTargetMember, setHrTargetMember] = useState<TeamMember | null>(null);
   const [showTeamManage, setShowTeamManage] = useState(false);
+  const [showInactiveMembers, setShowInactiveMembers] = useState(false);
+  const [statusActionTarget, setStatusActionTarget] = useState<TeamMember | null>(null);
   const [logs, setLogs] = useState<AssignmentLog[]>([]);
   const [panelKey, setPanelKey] = useState(0);
   const [seatStatus, setSeatStatus] = useState<OrgSeatStatus | null>(null);
@@ -147,6 +150,11 @@ export default function TeamPage() {
   const { data: orgTeams = [] } = useQuery({
     queryKey: ['orgTeams', org?.orgId],
     queryFn: fetchOrgTeams,
+    enabled: !!org?.orgId,
+  });
+  const { data: memberHrStatuses = {} } = useQuery({
+    queryKey: ['memberHrStatuses', org?.orgId],
+    queryFn: fetchMemberHrStatuses,
     enabled: !!org?.orgId,
   });
 
@@ -185,6 +193,49 @@ export default function TeamPage() {
   useEffect(() => { reload(); }, [reload]);
 
   const activeMembers = useMemo(() => members.filter(m => m.status === 'active'), [members]);
+  const inactiveMembers = useMemo(() => members.filter(m => m.status !== 'active'), [members]);
+  const leaveMembersCount = useMemo(
+    () => inactiveMembers.filter(m => memberHrStatuses[m.userId]?.status === 'leave').length,
+    [inactiveMembers, memberHrStatuses]
+  );
+  const resignedMembersCount = useMemo(
+    () => inactiveMembers.filter(m => memberHrStatuses[m.userId]?.status === 'resigned').length,
+    [inactiveMembers, memberHrStatuses]
+  );
+  const displayedMembers = useMemo(
+    () => (showInactiveMembers ? [...activeMembers, ...inactiveMembers] : activeMembers),
+    [activeMembers, inactiveMembers, showInactiveMembers]
+  );
+  const getInactiveBadge = (m: TeamMember) => {
+    const rec = memberHrStatuses[m.userId];
+    if (rec?.status === 'leave') {
+      const hint = rec.returnDate ? `복귀예정 ${rec.returnDate}` : rec.effectiveDate ? `${rec.effectiveDate}~` : '';
+      return {
+        label: hint ? `🟡 휴직 (${hint})` : '🟡 휴직 중',
+        title: [rec.effectiveDate && `휴직일: ${rec.effectiveDate}`, rec.returnDate && `복귀예정: ${rec.returnDate}`, rec.reason].filter(Boolean).join(' · '),
+        cls: 'text-amber-700 dark:text-amber-300 bg-amber-500/15 border-amber-500/30',
+      };
+    }
+    if (rec?.status === 'resigned') {
+      return {
+        label: rec.effectiveDate ? `⚫ 퇴직 (${rec.effectiveDate})` : '⚫ 퇴직',
+        title: [rec.effectiveDate && `퇴직일: ${rec.effectiveDate}`, rec.reason].filter(Boolean).join(' · '),
+        cls: 'text-muted-foreground bg-muted border-border',
+      };
+    }
+    return {
+      label: '⛔ 사용 중지',
+      title: '접근 중지됨 (클릭하여 휴직/퇴직 구분 가능)',
+      cls: 'text-destructive bg-destructive/10 border-destructive/20',
+    };
+  };
+  const handleReactivateMember = async (m: TeamMember) => {
+    await handleMemberChange(m, { status: 'active' }, `${m.displayName}님을 복직(재사용) 처리할까요?`);
+    try {
+      await saveMemberHrStatus(m.userId, null);
+      queryClient.invalidateQueries({ queryKey: ['memberHrStatuses'] });
+    } catch {}
+  };
   const agents = useMemo(() => activeMembers.filter(m => m.role === 'agent'), [activeMembers]);
   const memberName = useCallback((uid?: string) => {
     if (!uid) return '미배정';
@@ -930,7 +981,25 @@ export default function TeamPage() {
                   사용 중 {activeMembers.length}명
                 </span>
               </div>
-              {/* 4대 표준 직급 분포 현황 뱃지 */}
+              {/* 휴직/퇴직 토글 + 4대 표준 직급 분포 현황 뱃지 */}
+              {inactiveMembers.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowInactiveMembers(prev => !prev)}
+                  className={`px-2.5 py-0.5 rounded text-2xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                    showInactiveMembers
+                      ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                      : 'bg-muted/60 text-muted-foreground border-border hover:bg-muted'
+                  }`}
+                >
+                  {showInactiveMembers ? '휴직·퇴직 숨기기' : `휴직·퇴직 ${inactiveMembers.length}명 보기`}
+                  {(leaveMembersCount > 0 || resignedMembersCount > 0) && (
+                    <span className="ml-1 opacity-75">
+                      ({[leaveMembersCount > 0 ? `휴직 ${leaveMembersCount}` : '', resignedMembersCount > 0 ? `퇴직 ${resignedMembersCount}` : ''].filter(Boolean).join('·')})
+                    </span>
+                  )}
+                </button>
+              )}
               <div className="flex flex-wrap items-center gap-1 text-2xs font-mono">
                 <span className="px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 font-medium">
                   👑 대표 {members.filter(m => m.status === 'active' && m.role === 'owner').length}
@@ -1008,7 +1077,7 @@ export default function TeamPage() {
             )}
             {/* Mobile card list */}
             <div className="md:hidden divide-y divide-border">
-              {members.map(m => {
+              {displayedMembers.map(m => {
                 const roleInfo = getStandardRoleInfo(m.role, m.adminPermissions?.tier);
                 return (
                 <div key={m.userId} className={`px-4 py-3 space-y-2 ${m.status === 'disabled' ? 'opacity-50' : ''}`}>
@@ -1023,7 +1092,14 @@ export default function TeamPage() {
                         <UserCheck size={13} className="text-muted-foreground" />
                       </button>
                       {m.userId === org.userId && <span className="ml-1 text-xs text-primary font-mono font-semibold">(나)</span>}
-                      {m.status === 'disabled' && <span className="ml-2 text-2xs font-mono text-destructive px-1.5 py-0.2 rounded bg-destructive/10 border border-destructive/20 font-medium">사용 중지</span>}
+                      {m.status === 'disabled' && (() => {
+                        const badge = getInactiveBadge(m);
+                        return (
+                          <span title={badge.title} className={`ml-2 text-2xs font-mono px-1.5 py-0.2 rounded border font-medium ${badge.cls}`}>
+                            {badge.label}
+                          </span>
+                        );
+                      })()}
                     </div>
                     <div className="flex items-center gap-1.5 font-mono">
                       <span className="text-2xs px-2 py-0.5 rounded bg-muted/50 text-foreground border border-border">
@@ -1055,15 +1131,15 @@ export default function TeamPage() {
                             `${m.displayName}님을 사용 중지할까요?\n바로 로그인과 데이터 접근이 막힙니다. 담당 리드 ${m.assignedCases}건은 그대로 남으니 다른 상담원에게 다시 배정하세요.`)}
                           className="inline-flex items-center gap-1 text-destructive hover:underline disabled:opacity-50 cursor-pointer"
                         >
-                          <Ban size={13} /> 중지
+                          <Ban size={13} /> 휴직/퇴직
                         </button>
                       ) : (
                         <button
                           disabled={busy}
-                          onClick={() => handleMemberChange(m, { status: 'active' })}
+                          onClick={() => handleReactivateMember(m)}
                           className="inline-flex items-center gap-1 text-primary hover:underline disabled:opacity-50 cursor-pointer"
                         >
-                          <RotateCcw size={13} /> 복원
+                          <RotateCcw size={13} /> 복직
                         </button>
                       ))}
                     </div>
@@ -1121,7 +1197,7 @@ export default function TeamPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {members.map(m => (
+                  {displayedMembers.map(m => (
                     <tr key={m.userId} className={m.status === 'disabled' ? 'opacity-50' : ''}>
                       <td className="px-5 py-2.5 font-medium whitespace-nowrap">
                         <button
@@ -1134,7 +1210,14 @@ export default function TeamPage() {
                           <UserCheck size={13} className="text-muted-foreground hover:text-primary transition-colors" />
                         </button>
                         {m.userId === org.userId && <span className="ml-1 text-xs text-primary font-mono font-semibold">(나)</span>}
-                        {m.status === 'disabled' && <span className="ml-2 text-2xs font-mono text-destructive px-1.5 py-0.2 rounded bg-destructive/10 border border-destructive/20 font-medium whitespace-nowrap">사용 중지</span>}
+                        {m.status === 'disabled' && (() => {
+                          const badge = getInactiveBadge(m);
+                          return (
+                            <span title={badge.title} className={`ml-2 text-2xs font-mono px-1.5 py-0.2 rounded border font-medium whitespace-nowrap ${badge.cls}`}>
+                              {badge.label}
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
                         {canEditRole(m) && (isOwner || myTeamPerms.canModifyRules) ? (
@@ -1300,15 +1383,15 @@ export default function TeamPage() {
                                 `${m.displayName}님을 사용 중지할까요?\n바로 로그인과 데이터 접근이 막힙니다. 담당 리드 ${m.assignedCases}건은 그대로 남으니 다른 상담원에게 다시 배정하세요.`)}
                               className="inline-flex items-center gap-1 text-xs text-red-600 hover:underline disabled:opacity-50 whitespace-nowrap shrink-0"
                             >
-                              <Ban size={14} className="shrink-0" /> 사용 중지
+                              <Ban size={14} className="shrink-0" /> 휴직/퇴직
                             </button>
                           ) : (
                             <button
                               disabled={busy}
-                              onClick={() => handleMemberChange(m, { status: 'active' })}
-                              className="inline-flex items-center gap-1 text-xs text-green-600 hover:underline disabled:opacity-50 whitespace-nowrap shrink-0"
+                              onClick={() => handleReactivateMember(m)}
+                              className="inline-flex items-center gap-1 text-xs text-green-600 hover:underline disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                             >
-                              <RotateCcw size={14} className="shrink-0" /> 다시 사용
+                              <RotateCcw size={14} className="shrink-0" /> 복직/재사용
                             </button>
                           )
                         ) : (
@@ -1324,6 +1407,24 @@ export default function TeamPage() {
                 </tbody>
               </table>
             </div>
+
+            {/* 휴직 · 퇴직 멤버 접기/펼치기 바 */}
+            {inactiveMembers.length > 0 && (
+              <div className="px-4 py-2 border-t border-border bg-muted/15 flex items-center justify-between text-xs">
+                <span className="text-muted-foreground">
+                  {showInactiveMembers
+                    ? `하단에 휴직·퇴직 멤버 ${inactiveMembers.length}명이 표시되고 있습니다.`
+                    : `휴직·퇴직 멤버 ${inactiveMembers.length}명이 숨겨져 있습니다.`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowInactiveMembers(prev => !prev)}
+                  className="text-primary font-semibold hover:underline cursor-pointer whitespace-nowrap"
+                >
+                  {showInactiveMembers ? '접기 ▴' : '맨 하단에 펼쳐 보기 ▾'}
+                </button>
+              </div>
+            )}
 
             {/* 초대 및 라이선스 좌석 현황 */}
             <div className="px-5 py-4 border-t border-border bg-muted/30 rounded-b-xl space-y-3">
@@ -1544,6 +1645,22 @@ export default function TeamPage() {
         onSaved={() => {
           reload();
           queryClient.invalidateQueries({ queryKey: ['teamMembers'] });
+        }}
+      />
+
+      {/* 휴직 · 퇴직 처리 및 담당 리드 인계 모달 */}
+      <MemberStatusActionModal
+        isOpen={statusActionTarget !== null}
+        onClose={() => setStatusActionTarget(null)}
+        member={statusActionTarget}
+        currentRecord={statusActionTarget ? memberHrStatuses[statusActionTarget.userId] : undefined}
+        activeMembers={activeMembers}
+        cases={cases}
+        onCompleted={() => {
+          queryClient.invalidateQueries({ queryKey: ['memberHrStatuses'] });
+          queryClient.invalidateQueries({ queryKey: ['teamMembers'] });
+          queryClient.invalidateQueries({ queryKey: ['cases'] });
+          reload();
         }}
       />
 

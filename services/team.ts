@@ -75,6 +75,55 @@ export const saveOrgTeams = async (teams: string[]): Promise<void> => {
   if (!ok) throw new Error('팀 목록 저장에 실패했습니다.');
 };
 
+export type HrEmploymentStatus = 'active' | 'leave' | 'resigned';
+
+export interface MemberHrStatusRecord {
+  status: HrEmploymentStatus;
+  effectiveDate?: string; // 휴직 시작일 또는 퇴직일 (YYYY-MM-DD)
+  returnDate?: string;    // 휴직 복귀 예정일 (YYYY-MM-DD)
+  reason?: string;        // 사유/메모
+  updatedAt?: string;
+}
+
+/** 조직 멤버별 휴직/퇴직 상태 맵 조회 (settings.memberHrStatuses) */
+export const fetchMemberHrStatuses = async (): Promise<Record<string, MemberHrStatusRecord>> => {
+  if (!supabase) return {};
+  try {
+    const { data, error } = await supabase
+      .from('settings')
+      .select('value')
+      .eq('key', 'memberHrStatuses')
+      .maybeSingle();
+    if (error) throw error;
+    if (data?.value && typeof data.value === 'object' && !Array.isArray(data.value)) {
+      return data.value as Record<string, MemberHrStatusRecord>;
+    }
+  } catch (err) {
+    console.warn('[fetchMemberHrStatuses] fallback empty:', err);
+  }
+  return {};
+};
+
+/** 멤버의 휴직/퇴직 상태 저장 (복직/재직 시 null 전달해 정리) */
+export const saveMemberHrStatus = async (
+  userId: string,
+  record: MemberHrStatusRecord | null
+): Promise<Record<string, MemberHrStatusRecord>> => {
+  const current = await fetchMemberHrStatuses();
+  const next = { ...current };
+  if (!record || record.status === 'active') {
+    delete next[userId];
+  } else {
+    next[userId] = {
+      ...record,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+  const ok = await saveSettingToSupabase('memberHrStatuses', next);
+  if (!ok) throw new Error('인사 상태 저장에 실패했습니다.');
+  return next;
+};
+
 export interface TeamInvite {
   id: string;
   email: string;

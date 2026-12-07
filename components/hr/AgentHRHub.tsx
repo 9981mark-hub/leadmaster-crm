@@ -85,7 +85,6 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
     // 상담원별 급여 및 실적 계산 매트릭스 생성
     const agentCalculations = useMemo(() => {
         return members
-            .filter(m => m.status === 'active')
             .map(m => {
                 // 해당 상담원에게 배정된 케이스 (선택된 월 기준)
                 const agentCases = cases.filter(c => {
@@ -129,11 +128,20 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
                 };
             })
             .filter(item => {
+                // 휴직·퇴직(비활성) 계정은 당월 수임/지급 실적이 있을 때만 하단에 표시
+                if (item.member.status !== 'active' && item.calc.contractCount === 0 && item.calc.grossPay === 0) {
+                    return false;
+                }
                 if (statusFilter === 'all') return true;
                 const st = item.todayAtt?.currentStatus || 'off';
                 return st === statusFilter;
             })
-            .sort((a, b) => b.calc.netPay - a.calc.netPay);
+            .sort((a, b) => {
+                const aActive = a.member.status === 'active' ? 0 : 1;
+                const bActive = b.member.status === 'active' ? 0 : 1;
+                if (aActive !== bActive) return aActive - bActive;
+                return b.calc.netPay - a.calc.netPay;
+            });
     }, [members, cases, attendanceList, payrollProfiles, selectedMonth, statusFilter, attendanceDaysMap, callStatsMap]);
 
     // 전체 KPI 합계
@@ -148,7 +156,8 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
         let mealCount = 0;
         let offCount = 0;
 
-        members.forEach(m => {
+        const activeOnly = members.filter(m => m.status === 'active');
+        activeOnly.forEach(m => {
             const att = attendanceList.find(a => a.userId === m.userId);
             const st = att?.currentStatus || 'off';
             if (st === 'working') workingCount++;
@@ -175,7 +184,7 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
             awayCount,
             mealCount,
             offCount,
-            totalMembers: members.length
+            totalMembers: activeOnly.length
         };
     }, [members, attendanceList, agentCalculations]);
 
@@ -431,6 +440,11 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
                                             <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap shrink-0 ${item.roleInfo.colorClass}`}>
                                                 {item.roleInfo.badgeText}
                                             </span>
+                                            {item.member.status !== 'active' && (
+                                                <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground border border-border whitespace-nowrap">
+                                                    휴직·퇴직
+                                                </span>
+                                            )}
                                         </div>
                                         <div className="text-xs text-muted-foreground truncate">{item.member.email}</div>
                                     </div>
@@ -536,6 +550,11 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
                                                 <span className={`px-1.5 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ${item.roleInfo.colorClass}`}>
                                                     {item.roleInfo.badgeText}
                                                 </span>
+                                                {item.member.status !== 'active' && (
+                                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground border border-border whitespace-nowrap">
+                                                        휴직·퇴직
+                                                    </span>
+                                                )}
                                             </div>
                                             <div className="text-xs text-gray-500 dark:text-gray-400">
                                                 {item.member.email}
