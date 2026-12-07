@@ -21,7 +21,7 @@ import {
 } from '../services/org';
 import {
   TeamMember, TeamInvite, fetchTeamMembers, updateTeamMember, updateMemberTeam, fetchPendingInvites,
-  createInvite, cancelInvite, assignCases, revokeMemberSession, MemberSecurityProfile
+  createInvite, cancelInvite, assignCases, revokeMemberSession, MemberSecurityProfile, fetchOrgTeams
 } from '../services/team';
 import { Case } from '../types';
 import { checkOrgSeatLimit, OrgSeatStatus } from '../services/sessionGuard';
@@ -42,6 +42,7 @@ import BulkInviteModal from '../components/team/BulkInviteModal';
 import MemberSecurityModal from '../components/team/MemberSecurityModal';
 import AdminPermissionModal from '../components/team/AdminPermissionModal';
 import MemberHrModal from '../components/team/MemberHrModal';
+import { TeamManageModal } from '../components/team/TeamManageModal';
 import { SeatExpansionModal } from '../components/billing/SeatExpansionModal';
 import { AgentHRHub } from '../components/hr/AgentHRHub';
 import {
@@ -134,6 +135,7 @@ export default function TeamPage() {
   const [securityTargetMember, setSecurityTargetMember] = useState<TeamMember | null>(null);
   const [permissionTargetMember, setPermissionTargetMember] = useState<TeamMember | null>(null);
   const [hrTargetMember, setHrTargetMember] = useState<TeamMember | null>(null);
+  const [showTeamManage, setShowTeamManage] = useState(false);
   const [logs, setLogs] = useState<AssignmentLog[]>([]);
   const [panelKey, setPanelKey] = useState(0);
   const [seatStatus, setSeatStatus] = useState<OrgSeatStatus | null>(null);
@@ -142,6 +144,20 @@ export default function TeamPage() {
   const { data: partners = [] } = usePartners();
   const { data: statusList = [] } = useStatuses();
   const { data: inboundPaths = [] } = useInboundPaths();
+  const { data: orgTeams = [] } = useQuery({
+    queryKey: ['orgTeams', org?.orgId],
+    queryFn: fetchOrgTeams,
+    enabled: !!org?.orgId,
+  });
+
+  const availableTeams = useMemo(() => {
+    const set = new Set<string>(orgTeams);
+    members.forEach(m => {
+      const t = (m.teamName || '').trim();
+      if (t) set.add(t);
+    });
+    return setToArray(set);
+  }, [orgTeams, members]);
 
   const reload = useCallback(async () => {
     if (!org) return;
@@ -901,6 +917,15 @@ export default function TeamPage() {
               <div className="flex items-center gap-2">
                 <Users size={16} strokeWidth={1.75} className="text-primary" />
                 <h2 className="font-semibold text-sm text-foreground">멤버 {members.length}명</h2>
+                {(isOwner || myTeamPerms.canModifyRules) && (
+                  <button
+                    type="button"
+                    onClick={() => setShowTeamManage(true)}
+                    className="px-2 py-0.5 rounded bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 text-2xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    + 팀 추가 · 이름 변경
+                  </button>
+                )}
                 <span className="text-2xs font-mono text-muted-foreground">
                   사용 중 {activeMembers.length}명
                 </span>
@@ -1127,10 +1152,12 @@ export default function TeamPage() {
                             }}
                             className="text-xs font-semibold border border-border rounded px-2 py-1 bg-muted/50 text-foreground font-mono cursor-pointer"
                           >
-                            <option value="1팀">1팀</option>
-                            <option value="2팀">2팀</option>
-                            <option value="3팀">3팀</option>
-                            <option value="본부">본부</option>
+                            {availableTeams.map(team => (
+                              <option key={team} value={team}>{team}</option>
+                            ))}
+
+
+
                           </LeadSelect>
                         ) : (
                           <span className="text-xs font-semibold px-2 py-0.5 rounded bg-muted/50 text-foreground border border-border font-mono">
@@ -1517,6 +1544,19 @@ export default function TeamPage() {
         onSaved={() => {
           reload();
           queryClient.invalidateQueries({ queryKey: ['teamMembers'] });
+        }}
+      />
+
+      {/* 팀 추가 · 팀명 관리 모달 */}
+      <TeamManageModal
+        isOpen={showTeamManage}
+        onClose={() => setShowTeamManage(false)}
+        teams={availableTeams}
+        members={members}
+        onUpdated={() => {
+          queryClient.invalidateQueries({ queryKey: ['orgTeams'] });
+          queryClient.invalidateQueries({ queryKey: ['teamMembers'] });
+          reload();
         }}
       />
 

@@ -40,6 +40,7 @@ import {
   DEFAULT_TIER1_PERMISSIONS,
   OWNER_FULL_PERMISSIONS,
 } from '../services/org';
+import { DEFAULT_ORG_TEAMS, fetchOrgTeams } from '../services/team';
 import {
   GraduationCap,
   BookOpen,
@@ -119,7 +120,11 @@ export default function TrainingCenterPage() {
   const myTeam = org?.teamName || '1팀';
 
   // 코칭 허브 필터 상태
+  const [orgTeams, setOrgTeams] = useState<string[]>(DEFAULT_ORG_TEAMS);
   const [selectedTeamFilter, setSelectedTeamFilter] = useState<string>('all');
+  useEffect(() => {
+    fetchOrgTeams().then(setOrgTeams).catch(() => {});
+  }, [org?.orgId]);
   const [searchAgentName, setSearchAgentName] = useState<string>('');
   const [onlyPendingFeedback, setOnlyPendingFeedback] = useState<boolean>(false);
 
@@ -1646,10 +1651,13 @@ export default function TrainingCenterPage() {
                       className="text-xs px-2.5 py-1.5 rounded-lg border border-input bg-background text-foreground outline-none focus:ring-1 focus:ring-primary cursor-pointer font-medium"
                     >
                       <option value="all">전체 팀 (전사)</option>
-                      <option value="1팀">1팀</option>
-                      <option value="2팀">2팀</option>
-                      <option value="3팀">3팀</option>
-                      <option value="4팀">4팀</option>
+                      {orgTeams.map(team => (
+                        <option key={team} value={team}>{team}</option>
+                      ))}
+
+
+
+
                     </LeadSelect>
                   </div>
                 ) : (

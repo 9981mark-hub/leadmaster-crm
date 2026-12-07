@@ -1,7 +1,7 @@
 // ============================================
 // 팀 관리 (멤버·초대·리드 배정) — DB 함수: 007_team_management.sql, 028_agent_security_profiles.sql
 // ============================================
-import { supabase } from './supabase';
+import { supabase, saveSettingToSupabase } from './supabase';
 import { checkOrgSeatLimit } from './sessionGuard';
 import {
   OrgRole,
@@ -43,6 +43,37 @@ export interface TeamMember {
   sessionRevokedAt?: string;
   teamName?: string;
 }
+
+export const DEFAULT_ORG_TEAMS = ['1팀', '2팀', '3팀', '본부'];
+
+/** 조직의 팀 목록 조회 (settings.orgTeams, 없으면 기본 4개 팀) */
+export const fetchOrgTeams = async (): Promise<string[]> => {
+  if (!supabase) return [...DEFAULT_ORG_TEAMS];
+  try {
+    const { data, error } = await supabase
+      .from('settings')
+      .select('value')
+      .eq('key', 'orgTeams')
+      .maybeSingle();
+    if (error) throw error;
+    const raw = data?.value;
+    if (Array.isArray(raw)) {
+      const cleaned = raw.map(v => String(v || '').trim()).filter(Boolean);
+      if (cleaned.length > 0) return Array.from(new Set(cleaned));
+    }
+  } catch (err) {
+    console.warn('[fetchOrgTeams] fallback to default:', err);
+  }
+  return [...DEFAULT_ORG_TEAMS];
+};
+
+/** 조직의 팀 목록 저장 */
+export const saveOrgTeams = async (teams: string[]): Promise<void> => {
+  const cleaned = Array.from(new Set(teams.map(t => t.trim()).filter(Boolean)));
+  if (cleaned.length === 0) throw new Error('최소 1개 이상의 팀이 필요합니다.');
+  const ok = await saveSettingToSupabase('orgTeams', cleaned);
+  if (!ok) throw new Error('팀 목록 저장에 실패했습니다.');
+};
 
 export interface TeamInvite {
   id: string;
