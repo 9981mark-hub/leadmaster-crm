@@ -13,6 +13,7 @@ import {
 } from '../../services/hr';
 import { Case } from '../../types';
 import { TeamMember } from '../../services/team';
+import { getStandardRoleInfo, StandardRoleInfo } from '../../services/org';
 import { AgentPayrollModal } from './AgentPayrollModal';
 import { AgentPayslipModal } from './AgentPayslipModal';
 import { useToast } from '../../contexts/ToastContext';
@@ -47,7 +48,7 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
 
     // 모달 상태
     const [targetPayrollAgent, setTargetPayrollAgent] = useState<{ member: TeamMember; profile: AgentPayrollProfile } | null>(null);
-    const [targetPayslipCalculation, setTargetPayslipCalculation] = useState<AgentPayrollCalculation | null>(null);
+    const [targetPayslipData, setTargetPayslipData] = useState<{ calculation: AgentPayrollCalculation; roleInfo: StandardRoleInfo } | null>(null);
 
     // 데이터 로드
     const loadHRData = async () => {
@@ -120,6 +121,7 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
 
                 return {
                     member: m,
+                    roleInfo: getStandardRoleInfo(m.role, m.adminPermissions?.tier),
                     todayAtt,
                     calc,
                     attendanceKnown: attendanceDays !== null,
@@ -190,7 +192,7 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
             '순번': idx + 1,
             '상담원명': item.member.displayName,
             '이메일': item.member.email,
-            '직책': item.member.role,
+            '직책': item.roleInfo.label,
             '급여유형': item.calc.profile.salaryType === 'pure_incentive' ? '순수인센' : item.calc.profile.salaryType === 'base_plus_incentive' ? '기본+인센' : '구간제',
             // 실제 기록을 받은 경우에만 칸을 넣는다
             ...(attendanceKnown ? { '출근일수': item.calc.attendanceDays } : {}),
@@ -424,7 +426,12 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
                             <div key={item.member.userId} className="p-4 space-y-3">
                                 <div className="flex items-start justify-between gap-2">
                                     <div className="min-w-0">
-                                        <div className="text-sm font-bold text-foreground truncate">{item.member.displayName}</div>
+                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                            <span className="text-sm font-bold text-foreground truncate">{item.member.displayName}</span>
+                                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap shrink-0 ${item.roleInfo.colorClass}`}>
+                                                {item.roleInfo.badgeText}
+                                            </span>
+                                        </div>
                                         <div className="text-xs text-muted-foreground truncate">{item.member.email}</div>
                                     </div>
                                     <span className={`px-2.5 py-0.5 rounded-full font-bold text-xs whitespace-nowrap shrink-0 ${stBadge}`}>
@@ -473,7 +480,7 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => setTargetPayslipCalculation(item.calc)}
+                                            onClick={() => setTargetPayslipData({ calculation: item.calc, roleInfo: item.roleInfo })}
                                             className="px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center gap-1 whitespace-nowrap"
                                         >
                                             <FileText size={13} /> 명세서
@@ -522,8 +529,13 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
                                 return (
                                     <tr key={item.member.userId} className="hover:bg-gray-50/80 dark:hover:bg-gray-750/50 transition-colors">
                                         <td className="py-3.5 px-4">
-                                            <div className="font-bold text-gray-900 dark:text-white">
-                                                {item.member.displayName}
+                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                                <span className="font-bold text-gray-900 dark:text-white">
+                                                    {item.member.displayName}
+                                                </span>
+                                                <span className={`px-1.5 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ${item.roleInfo.colorClass}`}>
+                                                    {item.roleInfo.badgeText}
+                                                </span>
                                             </div>
                                             <div className="text-xs text-gray-500 dark:text-gray-400">
                                                 {item.member.email}
@@ -573,7 +585,7 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    onClick={() => setTargetPayslipCalculation(item.calc)}
+                                                    onClick={() => setTargetPayslipData({ calculation: item.calc, roleInfo: item.roleInfo })}
                                                     className="px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center gap-1 transition-colors"
                                                 >
                                                     <FileText size={13} /> 명세서
@@ -610,11 +622,12 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
             )}
 
             {/* 급여명세서 모달 */}
-            {targetPayslipCalculation && (
+            {targetPayslipData && (
                 <AgentPayslipModal
-                    isOpen={!!targetPayslipCalculation}
-                    onClose={() => setTargetPayslipCalculation(null)}
-                    calculation={targetPayslipCalculation}
+                    isOpen={!!targetPayslipData}
+                    onClose={() => setTargetPayslipData(null)}
+                    calculation={targetPayslipData.calculation}
+                    roleInfo={targetPayslipData.roleInfo}
                     payrollMonth={selectedMonth}
                 />
             )}

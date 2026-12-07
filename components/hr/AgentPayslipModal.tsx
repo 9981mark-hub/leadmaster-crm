@@ -5,6 +5,7 @@ import {
     Calendar, CheckCircle2, ShieldCheck, FileText 
 } from 'lucide-react';
 import { AgentPayrollCalculation } from '../../services/hr';
+import { StandardRoleInfo } from '../../services/org';
 import { useToast } from '../../contexts/ToastContext';
 import * as XLSX from 'xlsx';
 import { sanitizeRowData } from '../../utils/xlsxExport';
@@ -13,6 +14,7 @@ interface AgentPayslipModalProps {
     isOpen: boolean;
     onClose: () => void;
     calculation: AgentPayrollCalculation;
+    roleInfo?: StandardRoleInfo;
     payrollMonth: string; // "2026-11"
     orgName?: string;
 }
@@ -21,6 +23,7 @@ export const AgentPayslipModal: React.FC<AgentPayslipModalProps> = ({
     isOpen,
     onClose,
     calculation,
+    roleInfo,
     payrollMonth,
     orgName = '리드마스터'
 }) => {
@@ -37,7 +40,7 @@ export const AgentPayslipModal: React.FC<AgentPayslipModalProps> = ({
         const lines: string[] = [];
         lines.push(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
         lines.push(`📄 [${orgName}] ${Number(year)}년 ${Number(month)}월 급여/인센티브 명세서`);
-        lines.push(`• 성명: ${calculation.displayName} 님`);
+        lines.push(`• 성명: ${calculation.displayName} 님${roleInfo ? ` (${roleInfo.label})` : ''}`);
         lines.push(`• 지급 형태: ${profile.salaryType === 'pure_incentive' ? '순수 성과급 (프리랜서 위촉직)' : profile.salaryType === 'base_plus_incentive' ? '기본급 + 성과급' : '구간별 계단식 성과급'}`);
         lines.push(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
         lines.push(`[근태 및 활동 요약]`);
@@ -99,6 +102,7 @@ export const AgentPayslipModal: React.FC<AgentPayslipModalProps> = ({
     const handleDownloadExcel = () => {
         const rows = [
             sanitizeRowData({ '구분': '성명', '내용': calculation.displayName }),
+            ...(roleInfo ? [sanitizeRowData({ '구분': '직급', '내용': roleInfo.label })] : []),
             sanitizeRowData({ '구분': '대상월', '내용': payrollMonth }),
             sanitizeRowData({ '구분': '출근일수', '내용': `${calculation.attendanceDays}일` }),
             sanitizeRowData({ '구분': '수임완료건수', '내용': `${calculation.contractCount}건` }),
@@ -136,8 +140,13 @@ export const AgentPayslipModal: React.FC<AgentPayslipModalProps> = ({
                             <FileText size={20} />
                         </div>
                         <div>
-                            <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                            <h3 className="text-base font-bold text-foreground flex items-center gap-2 flex-wrap">
                                 <span>{calculation.displayName} 님</span>
+                                {roleInfo && (
+                                    <span className={`text-xs px-2 py-0.5 rounded-md font-semibold ${roleInfo.colorClass}`}>
+                                        {roleInfo.badgeText}
+                                    </span>
+                                )}
                                 <span className="text-xs px-2.5 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/20 font-semibold">
                                     {year}년 {month}월 급여명세서
                                 </span>
