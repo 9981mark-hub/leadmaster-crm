@@ -683,9 +683,11 @@ export default function PlatformPage() {
                     <span className={`text-xs px-2 py-0.5 rounded-full font-bold whitespace-nowrap ${
                       app.paymentStatus === 'paid'
                         ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400'
+                        : app.paymentStatus === 'trial'
+                        ? 'bg-sky-100 dark:bg-sky-900/40 text-sky-600 dark:text-sky-400'
                         : 'bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400'
                     }`}>
-                      {app.paymentStatus === 'paid' ? '💳 입금 확인됨' : '⏳ 입금 대기중'}
+                      {app.paymentStatus === 'paid' ? '💳 입금 확인됨' : app.paymentStatus === 'trial' ? '🆓 무료 체험' : '⏳ 입금 대기중'}
                     </span>
                     <span className={`text-xs px-2 py-0.5 rounded-full font-bold whitespace-nowrap ${
                       app.status === 'pending'
@@ -741,6 +743,34 @@ export default function PlatformPage() {
                     <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded-lg">
                       승인 완료
                     </span>
+                    {app.paymentStatus !== 'paid' && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={async () => {
+                          const ok = await confirm({
+                            title: '입금 확인 처리',
+                            message: `'${app.companyName}'의 이용료 입금을 확인 처리할까요?`,
+                            confirmText: '입금 확인',
+                            cancelText: '취소',
+                          });
+                          if (!ok) return;
+                          setBusy(true);
+                          try {
+                            await markApplicationPaid(app.id, app.paidAmount || 0);
+                            showToast(`'${app.companyName}' 입금 확인 처리되었습니다.`, 'success');
+                            await reload();
+                          } catch (e: any) {
+                            showToast(e?.message || '입금 확인 처리 실패', 'error');
+                          } finally {
+                            setBusy(false);
+                          }
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                      >
+                        💳 입금 확인
+                      </button>
+                    )}
                     <button
                       onClick={() => handleSendApprovalEmail(app.companyName, app.ownerEmail)}
                       className="px-2.5 py-1 rounded-lg bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-100 font-medium text-xs transition-all flex items-center gap-1 cursor-pointer"
