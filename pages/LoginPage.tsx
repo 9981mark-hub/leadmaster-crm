@@ -37,6 +37,14 @@ export default function LoginPage() {
     const [showSignupModal, setShowSignupModal] = useState(false);
     const [showPricingModal, setShowPricingModal] = useState(false);
     const [signupInitialEmail, setSignupInitialEmail] = useState('');
+    // 2026-12-07 [KIRO]: 앱 버전 표시는 게시된 업데이트 파일(public/app/version.json)을 따른다 (예전엔 v1.8.6 고정)
+    const [appVersionName, setAppVersionName] = useState('');
+    useEffect(() => {
+        fetch('./app/version.json', { cache: 'no-store' })
+            .then(r => (r.ok ? r.json() : null))
+            .then(v => { if (v?.versionName) setAppVersionName(String(v.versionName)); })
+            .catch(() => {});
+    }, []);
     const [isDesktop, setIsDesktop] = useState(() =>
         typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
     );
@@ -556,7 +564,7 @@ export default function LoginPage() {
                                     <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
                                         <span className="flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-300">
                                             <Smartphone size={14} className="text-blue-600 dark:text-blue-400" />
-                                            <span>모바일 앱 <span className="text-slate-400 font-mono text-[11px]">v1.8.6</span></span>
+                                            <span>모바일 앱 {appVersionName && <span className="text-slate-400 font-mono text-[11px]">v{appVersionName}</span>}</span>
                                         </span>
                                         <div className="flex items-center gap-2.5">
                                             <a
