@@ -104,6 +104,17 @@ export default function LiteCallPage() {
 
   useEffect(() => {
     checkMyAllocation();
+    const onFocus = () => {
+      if (document.visibilityState === 'visible') checkMyAllocation();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+    const timer = window.setInterval(checkMyAllocation, 30_000);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
+      window.clearInterval(timer);
+    };
   }, [checkMyAllocation]);
 
   // URL ?caseId= 또는 ?mode=autodial 파라미터 처리 (안드로이드 리다이렉트 흡수)
@@ -473,12 +484,26 @@ export default function LiteCallPage() {
                 <span>1건 직접</span>
               </button>
               <button
-                onClick={() => {
+                onClick={async () => {
                   if (myAllocation) {
                     setIsAutoDialHudOpen(true);
-                  } else {
-                    showToast('현재 배정된 오토콜 캠페인이 없습니다. 관리자에게 배정을 요청하세요.', 'info');
+                    return;
                   }
+                  const agentEmail = user?.email || org?.userId;
+                  if (agentEmail) {
+                    setLoadingAllocation(true);
+                    try {
+                      const latest = await fetchMyActiveAllocation(agentEmail);
+                      setMyAllocation(latest);
+                      if (latest) {
+                        setIsAutoDialHudOpen(true);
+                        return;
+                      }
+                    } finally {
+                      setLoadingAllocation(false);
+                    }
+                  }
+                  showToast('현재 배정된 오토콜 캠페인이 없습니다. 관리자에게 배정을 요청하세요.', 'info');
                 }}
                 className="px-2.5 py-1 rounded-md text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors whitespace-nowrap"
                 title="연속 자동 발신 오토콜 모드"
@@ -486,7 +511,9 @@ export default function LiteCallPage() {
                 <Play size={12} strokeWidth={1.75} className="text-primary" />
                 <span>오토콜</span>
                 {myAllocation && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+                  <span className="px-1.5 py-0.2 rounded-full bg-primary/15 text-primary text-[10px] font-bold tabular-nums">
+                    {Math.max(0, myAllocation.allocation.targetCount - myAllocation.allocation.completedCount)}
+                  </span>
                 )}
               </button>
             </div>

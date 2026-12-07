@@ -520,20 +520,27 @@ export async function deleteCampaign(campaignId: string): Promise<void> {
 export async function fetchMyActiveAllocation(agentId: string): Promise<{ allocation: AutoDialAgentAllocation; campaign: AutoDialCampaign } | null> {
   if (!supabase || !agentId) return null;
   try {
+    const cleanId = agentId.trim();
     const { data: allocs, error } = await supabase
       .from('auto_dial_agent_allocations')
       .select('*, auto_dial_campaigns (*)')
-      .eq('agent_id', agentId)
+      .ilike('agent_id', cleanId)
       .eq('is_active', true)
       .order('created_at', { ascending: false })
-      .limit(5);
+      .limit(10);
 
     if (error || !allocs || allocs.length === 0) return null;
 
-    // 'running'인 캠페인 우선, 없으면 'ready'인 캠페인
-    const active = allocs.find((a: any) => a.auto_dial_campaigns?.status === 'running') ||
-                   allocs.find((a: any) => a.auto_dial_campaigns?.status === 'ready') ||
-                   allocs[0];
+    const nonEnded = allocs.filter((a: any) => {
+      const st = a.auto_dial_campaigns?.status;
+      return st && st !== 'completed' && st !== 'archived';
+    });
+    if (nonEnded.length === 0) return null;
+
+    // 'running'인 캠페인 우선, 없으면 'ready', 없으면 'paused'
+    const active = nonEnded.find((a: any) => a.auto_dial_campaigns?.status === 'running') ||
+                   nonEnded.find((a: any) => a.auto_dial_campaigns?.status === 'ready') ||
+                   nonEnded[0];
 
     if (!active || !active.auto_dial_campaigns) return null;
 
