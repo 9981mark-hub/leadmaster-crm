@@ -609,12 +609,17 @@ export const AuthProvider = ({ children }: { children?: ReactNode }) => {
     localStorage.setItem('userProfile', JSON.stringify(updatedUser));
     setUser(updatedUser);
 
+    // [2026-12-07 KIRO] P0: 직접 올린 사진(data:image/... base64, 약 45KB)을 로그인 정보(user_metadata)에 넣으면
+    // 그 내용이 로그인 토큰(JWT)에 통째로 들어가 모든 서버 요청 머리글이 100KB를 넘고 서버 앞단이 520으로 거부한다
+    // → 그 계정은 데이터가 전혀 안 보이고 정지·로그아웃 확인도 못 한다 (테스트 tm 상담원 실제 발생).
+    // 사진은 이 기기 저장소에만 두고(위 localStorage), 로그인 정보에는 짧은 주소(구글 사진 등)만 남긴다.
     if (supabase) {
+      const isShortUrl = (v?: string | null) => !!v && /^https?:\/\//i.test(v) && v.length <= 500;
       try {
         await supabase.auth.updateUser({
           data: {
-            avatar_url: updatedPicture || null,
-            custom_avatar: newPictureUrl || null,
+            avatar_url: isShortUrl(updatedPicture) ? updatedPicture : (isShortUrl(user.googlePicture) ? user.googlePicture : null),
+            custom_avatar: null,
           }
         });
       } catch (err) {
