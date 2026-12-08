@@ -60,7 +60,8 @@ export const AvatarSettingModal: React.FC<AvatarSettingModalProps> = ({
     setErrorMsg(null);
     setIsProcessing(true);
     try {
-      const compressedDataUrl = await compressAvatarImage(file, 400, 0.88);
+      // 2026-12-08 [KIRO] X-16: 저장 때 96px로 다시 줄여 파일 저장소에 올린다 (미리보기용은 200px)
+      const compressedDataUrl = await compressAvatarImage(file, 200, 0.85);
       setPreviewUrl(compressedDataUrl);
       setSelectedPresetId(null);
     } catch (err: any) {

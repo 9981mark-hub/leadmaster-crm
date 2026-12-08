@@ -2,6 +2,7 @@
  * services/avatarService.ts
  * 사용자 대표 프로필 이미지 압축, 검증 및 비즈니스 아바타 프리셋 서비스
  */
+import { supabase } from './supabase';
 
 /**
  * 사용자 업로드 이미지를 브라우저 캔버스로 고화질 리사이징 & 정사각 센터 크롭 압축
@@ -75,6 +76,77 @@ export const compressAvatarImage = (
     reader.onerror = () => reject(new Error('사진 파일을 읽는 도중 오류가 발생했습니다.'));
     reader.readAsDataURL(file);
   });
+};
+
+// ==============================================================================
+// 2026-12-08 [KIRO] X-16: 사진은 96px JPEG로 줄여 공개 저장소(avatars 버킷, DB 068)에 파일로 올리고
+// org_members.avatar_url에는 주소만 저장한다. (예전: 400px base64 약 45KB를 DB에 넣어 멤버 목록마다 통째로 전송)
+// ==============================================================================
+export const AVATAR_PIXELS = 96;
+const AVATAR_MAX_BYTES = 30 * 1024; // 버킷 상한과 같음
+
+/** base64 사진(data:image/png·jpeg·webp…)인지. SVG 기본 그림은 제외 */
+export const isRasterDataUrl = (v?: string | null): boolean =>
+  !!v && /^data:image\//i.test(v) && !/^data:image\/svg\+xml/i.test(v);
+
+/** 사진 주소(data URL 또는 http 주소)를 96px 정사각 JPEG Blob으로 */
+const toAvatarBlob = (src: string, quality = 0.85): Promise<Blob> =>
+  new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const size = AVATAR_PIXELS;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) { reject(new Error('사진을 줄이지 못했습니다.')); return; }
+        const minDim = Math.min(img.width, img.height);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(img, (img.width - minDim) / 2, (img.height - minDim) / 2, minDim, minDim, 0, 0, size, size);
+        canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('사진을 줄이지 못했습니다.'))), 'image/jpeg', quality);
+      } catch (err) {
+        reject(err);
+      }
+    };
+    img.onerror = () => reject(new Error('사진을 읽지 못했습니다.'));
+    img.src = src;
+  });
+
+/** 저장소 주소인지 (본인 사진 확인은 서버 update_my_avatar가 한다) */
+export const isStoredAvatarUrl = (v?: string | null): boolean =>
+  !!v && v.includes('/storage/v1/object/public/avatars/');
+
+/**
+ * 서버에 저장할 사진 값으로 바꾼다.
+ * - base64 사진 → 96px JPEG로 줄여 avatars/{회사}/{본인}/{무작위}.jpg 업로드 → 공개 주소
+ * - null('구글 사진으로') · 'NONE'(사진 없음) · SVG 기본 그림 · https 주소 → 그대로
+ */
+export const prepareAvatarForServer = async (
+  value: string | null,
+  orgId: string,
+  userId: string
+): Promise<string | null> => {
+  if (!isRasterDataUrl(value)) return value;
+  if (!supabase) throw new Error('서버에 연결되어 있지 않습니다.');
+  let blob = await toAvatarBlob(value as string);
+  if (blob.size > AVATAR_MAX_BYTES) blob = await toAvatarBlob(value as string, 0.6);
+  if (blob.size > AVATAR_MAX_BYTES) throw new Error('사진을 30KB 이하로 줄이지 못했습니다. 다른 사진을 골라 주세요.');
+  const rand = (typeof crypto !== 'undefined' && 'randomUUID' in crypto)
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+  const path = `${orgId}/${userId}/${rand}.jpg`;
+  const { error } = await supabase.storage.from('avatars').upload(path, blob, {
+    contentType: 'image/jpeg',
+    cacheControl: '31536000', // 파일 이름이 매번 달라 오래 저장해도 안전 → 브라우저가 한 번만 받음
+    upsert: false,
+  });
+  if (error) throw new Error(`사진 업로드 실패: ${error.message}`);
+  return supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
 };
 
 /**

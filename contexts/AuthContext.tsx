@@ -11,6 +11,7 @@ import {
 import { supabase } from '../services/supabase';
 import { OrgInfo, resolveOrg, loadCachedOrg, saveCachedOrg, clearOrgCache, ensureCacheOwner, isAdminRole, HQ_ORG_ID, fetchMyBlockReason, blockReasonNotice } from '../services/org';
 import { syncAppSession, clearAppSession, syncAppSecurityProfile } from '../services/appBridge';
+import { isRasterDataUrl, prepareAvatarForServer } from '../services/avatarService';
 import { startSessionGuard, stopSessionGuard, KickoutEvent, detectCurrentPlatform, getOrCreateSessionId } from '../services/sessionGuard';
 
 /** 플랫폼 총괄 최고관리자(HOST) 이메일 풀 */
@@ -590,6 +591,13 @@ export const AuthProvider = ({ children }: { children?: ReactNode }) => {
     const emailKey = `leadmaster_custom_avatar_${cleanEmail}`;
     let updatedPicture: string | undefined;
 
+    // [2026-12-08 KIRO] X-16: base64 사진은 먼저 96px로 줄여 저장소(avatars)에 올리고 주소로 바꾼다.
+    // 기기 저장소·DB·화면 모두 그 주소만 쓴다. (업로드 실패면 여기서 멈추고 오류 표시)
+    if (isRasterDataUrl(newPictureUrl)) {
+      if (!org?.orgId || !org?.userId) throw new Error('회사 정보를 확인한 뒤 다시 시도해 주세요.');
+      newPictureUrl = await prepareAvatarForServer(newPictureUrl, org.orgId, org.userId);
+    }
+
     if (newPictureUrl === 'NONE') {
       localStorage.setItem(emailKey, 'NONE');
       updatedPicture = undefined;
@@ -643,7 +651,7 @@ export const AuthProvider = ({ children }: { children?: ReactNode }) => {
         console.warn('[Auth] Supabase avatar sync failed (local updated):', err);
       }
     }
-  }, [user, org?.orgId]);
+  }, [user, org?.orgId, org?.userId]);
 
   /** 활동명(표시 이름) 변경: AuthContext + org_members.display_name + Auth user_metadata 전사 동기화 */
   const updateDisplayName = useCallback(async (newName: string) => {
@@ -775,15 +783,25 @@ export const AuthProvider = ({ children }: { children?: ReactNode }) => {
 
     void (async () => {
       try {
-        const { error } = await supabase!.rpc('update_my_avatar', { p_avatar_url: customPic });
+        // [2026-12-08 KIRO] X-16: 예전 base64 사진은 96px로 줄여 저장소에 올린 주소로 바꿔 동기화
+        let value: string | null = customPic;
+        if (isRasterDataUrl(customPic)) {
+          if (!org.userId) return;
+          value = await prepareAvatarForServer(customPic, org.orgId, org.userId);
+          if (value) {
+            localStorage.setItem(`leadmaster_custom_avatar_${cleanEmail}`, value);
+            setUser(prev => (prev ? { ...prev, picture: value || prev.picture, customPicture: value || undefined } : prev));
+          }
+        }
+        const { error } = await supabase!.rpc('update_my_avatar', { p_avatar_url: value });
         if (!error) {
-          localStorage.setItem(syncKey, sig);
+          localStorage.setItem(syncKey, value ? `${value.length}:${value.slice(0, 64)}` : sig);
         }
       } catch (err) {
         console.warn('[Auth] Auto-backfill avatar failed:', err);
       }
     })();
-  }, [isAuthenticated, org?.orgId, user?.email]);
+  }, [isAuthenticated, org?.orgId, org?.userId, user?.email]);
 
   // [권한 보안 강화] 관리자(owner·admin)만 관리자 권한 부여.
   // 시스템 호스트(beanhull@gmail.com, 9981mark@gmail.com)는 항상 관리자이며, 소속/역할이 확인되지 않은 일반 계정은 기본적으로 false (비관리자)
