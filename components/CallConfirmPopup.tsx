@@ -68,7 +68,7 @@ const CallConfirmPopup: React.FC<CallConfirmPopupProps> = ({
 
     // Handle "전화 걸기 (모바일로 전송)" for PC users
     const handleSendToMobile = async () => {
-        if (!confirmNightManualCall()) return;
+        if (!(await confirmNightManualCall())) return;
         setSending(true);
         try {
             const success = await enqueuePendingCall(phoneNumber, customerName, caseId);
@@ -171,8 +171,11 @@ const CallConfirmPopup: React.FC<CallConfirmPopupProps> = ({
                                     /* 모바일: 직접 tel: 링크로 전화앱 실행 */
                                     <a
                                         href={`tel:${cleanPhone}`}
-                                        onClick={(e) => {
-                                            if (!confirmNightManualCall()) { e.preventDefault(); return; }
+                                        onClick={async (e) => {
+                                            // 야간 확인 창은 응답을 기다려야 하므로 링크 이동을 먼저 막고, 확인하면 직접 연다
+                                            e.preventDefault();
+                                            if (!(await confirmNightManualCall())) return;
+                                            window.location.href = `tel:${cleanPhone}`;
                                             setTimeout(onConfirm, 300);
                                         }}
                                         className="flex-1 py-3 text-xs font-bold text-primary hover:bg-primary/10 transition-colors flex items-center justify-center gap-1.5 no-underline cursor-pointer"
