@@ -615,15 +615,20 @@ export const AuthProvider = ({ children }: { children?: ReactNode }) => {
     // → 그 계정은 데이터가 전혀 안 보이고 정지·로그아웃 확인도 못 한다 (테스트 tm 상담원 실제 발생).
     // 사진은 이 기기 저장소에만 두고(위 localStorage), 로그인 정보에는 짧은 주소(구글 사진 등)만 남긴다.
     if (supabase) {
-      try {
-        const { error: rpcErr } = await supabase.rpc('update_my_avatar', {
-          p_avatar_url: newPictureUrl,
-        });
-        if (rpcErr) {
-          console.warn('[Auth] update_my_avatar RPC warning:', rpcErr.message);
+      const { error: rpcErr } = await supabase.rpc('update_my_avatar', {
+        p_avatar_url: newPictureUrl,
+      });
+      if (rpcErr) {
+        console.error('[Auth] update_my_avatar RPC failed:', rpcErr.message);
+        throw new Error(`프로필 사진 서버 저장 실패: ${rpcErr.message}`);
+      }
+      if (org?.orgId) {
+        const syncKey = `leadmaster_avatar_synced_${org.orgId}_${cleanEmail}`;
+        if (newPictureUrl) {
+          localStorage.setItem(syncKey, `${newPictureUrl.length}:${newPictureUrl.slice(0, 64)}`);
+        } else {
+          localStorage.removeItem(syncKey);
         }
-      } catch (err) {
-        console.warn('[Auth] update_my_avatar RPC failed (local updated):', err);
       }
 
       const isShortUrl = (v?: string | null) => !!v && /^https?:\/\//i.test(v) && v.length <= 500;
@@ -638,7 +643,7 @@ export const AuthProvider = ({ children }: { children?: ReactNode }) => {
         console.warn('[Auth] Supabase avatar sync failed (local updated):', err);
       }
     }
-  }, [user]);
+  }, [user, org?.orgId]);
 
   /** 활동명(표시 이름) 변경: AuthContext + org_members.display_name + Auth user_metadata 전사 동기화 */
   const updateDisplayName = useCallback(async (newName: string) => {
@@ -756,6 +761,29 @@ export const AuthProvider = ({ children }: { children?: ReactNode }) => {
       supabase.removeChannel(channel);
     };
   }, [org, isAuthenticated, logout]);
+
+  // [2026-12-08] 기존 localStorage에만 저장되어 있던 커스텀 대표 사진을 DB(org_members.avatar_url)로 1회 자동 동기화
+  useEffect(() => {
+    if (!isAuthenticated || !org?.orgId || !user?.email || !supabase) return;
+    const cleanEmail = user.email.trim().toLowerCase();
+    const customPic = localStorage.getItem(`leadmaster_custom_avatar_${cleanEmail}`);
+    if (!customPic) return;
+
+    const syncKey = `leadmaster_avatar_synced_${org.orgId}_${cleanEmail}`;
+    const sig = `${customPic.length}:${customPic.slice(0, 64)}`;
+    if (localStorage.getItem(syncKey) === sig) return;
+
+    void (async () => {
+      try {
+        const { error } = await supabase!.rpc('update_my_avatar', { p_avatar_url: customPic });
+        if (!error) {
+          localStorage.setItem(syncKey, sig);
+        }
+      } catch (err) {
+        console.warn('[Auth] Auto-backfill avatar failed:', err);
+      }
+    })();
+  }, [isAuthenticated, org?.orgId, user?.email]);
 
   // [권한 보안 강화] 관리자(owner·admin)만 관리자 권한 부여.
   // 시스템 호스트(beanhull@gmail.com, 9981mark@gmail.com)는 항상 관리자이며, 소속/역할이 확인되지 않은 일반 계정은 기본적으로 false (비관리자)
