@@ -6,7 +6,7 @@
  */
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  Phone, FileSpreadsheet, Camera, Play, Pause, Square, Trash2,
+  Phone, FileSpreadsheet, Play, Pause, Square, Trash2,
   BarChart3, CheckSquare, RefreshCw, Clock, PhoneCall, PhoneOff,
   PhoneMissed, Loader2, Plus, Eye, Users, Zap, Shield, Sparkles,
   Smartphone, Headphones, LayoutDashboard
@@ -26,7 +26,6 @@ import { Case } from '../../types';
 
 import MissedCallBatchModal from './MissedCallBatchModal';
 import ExcelBatchModal from './ExcelBatchModal';
-import OcrBatchModal from './OcrBatchModal';
 import AutoDialRunner from './AutoDialRunner';
 import AutoDialReport from './AutoDialReport';
 import AutoDialCampaignModal from './AutoDialCampaignModal';
@@ -56,7 +55,7 @@ const AutoDialDashboard: React.FC = () => {
   const [batches, setBatches] = useState<AutoDialBatch[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [activeBatchId, setActiveBatchId] = useState<string | null>(null);
-  const [activeModal, setActiveModal] = useState<'missed' | 'excel' | 'ocr' | null>(null);
+  const [activeModal, setActiveModal] = useState<'missed' | 'excel' | null>(null);
 
   // 데이터 로드
   const loadAllData = useCallback(async () => {
@@ -412,7 +411,7 @@ const AutoDialDashboard: React.FC = () => {
       {mainTab === 'batches_v1' && (
         <div className="space-y-6">
           {/* Quick Action Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <button 
               onClick={() => setActiveModal('missed')}
               className="p-5 text-left rounded-xl bg-card border border-border hover:border-primary/50 shadow-xs transition-all group"
@@ -440,23 +439,6 @@ const AutoDialDashboard: React.FC = () => {
               <h3 className="text-sm font-semibold text-foreground mb-1">엑셀 업로드</h3>
               <p className="text-muted-foreground text-xs leading-relaxed line-clamp-2">
                 대량의 연락처를 포함한 엑셀 파일을 업로드하여 통화 리스트를 구성합니다.
-              </p>
-              <div className="mt-3 flex items-center text-xs font-medium text-primary">
-                <span>새 배치 만들기</span>
-                <Plus className="ml-1 h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
-              </div>
-            </button>
-
-            <button 
-              onClick={() => setActiveModal('ocr')}
-              className="p-5 text-left rounded-xl bg-card border border-border hover:border-primary/50 shadow-xs transition-all group"
-            >
-              <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center mb-3">
-                <Camera className="h-5 w-5" strokeWidth={1.75} />
-              </div>
-              <h3 className="text-sm font-semibold text-foreground mb-1">이미지 OCR</h3>
-              <p className="text-muted-foreground text-xs leading-relaxed line-clamp-2">
-                명함 등의 이미지를 AI로 스캔하여 연락처를 자동 추출합니다.
               </p>
               <div className="mt-3 flex items-center text-xs font-medium text-primary">
                 <span>새 배치 만들기</span>
@@ -640,17 +622,6 @@ const AutoDialDashboard: React.FC = () => {
 
       {activeModal === 'excel' && (
         <ExcelBatchModal
-          isOpen={true}
-          onClose={() => setActiveModal(null)}
-          onCreated={() => {
-            setActiveModal(null);
-            loadAllData();
-          }}
-        />
-      )}
-
-      {activeModal === 'ocr' && (
-        <OcrBatchModal
           isOpen={true}
           onClose={() => setActiveModal(null)}
           onCreated={() => {
