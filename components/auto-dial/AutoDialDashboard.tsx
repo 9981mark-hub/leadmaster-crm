@@ -5,6 +5,7 @@
  * 2. v1.0 레거시 탭: 부재건 수집, 엑셀 업로드, OCR 수집 등 수동 배치 목록 호환 보존
  */
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Phone, FileSpreadsheet, Play, Pause, Square, Trash2,
   BarChart3, CheckSquare, RefreshCw, Clock, PhoneCall, PhoneOff,
@@ -37,6 +38,7 @@ type ViewMode = 'dashboard' | 'runner' | 'report' | 'agent_hud';
 type MainTab = 'campaigns_v4' | 'analytics_v4' | 'batches_v1';
 
 const AutoDialDashboard: React.FC = () => {
+  const navigate = useNavigate();
   const { user, isAdmin, org } = useAuth();
   const { showToast } = useToast();
   const { confirm } = useConfirmDialog();
@@ -231,7 +233,7 @@ const AutoDialDashboard: React.FC = () => {
           {/* 간편 콜 모드로 이동 안내 */}
           <button
             type="button"
-            onClick={() => window.location.href = '#/lite'}
+            onClick={() => navigate('/lite')}
             className="h-9 sm:h-8 px-2.5 sm:px-3 bg-muted hover:bg-muted/80 text-foreground border border-border rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             title="상담원 간편 콜 & 오토콜 통합 워크스페이스로 이동"
           >
