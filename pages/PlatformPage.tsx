@@ -143,7 +143,7 @@ export default function PlatformPage() {
   const handleCreate = async () => {
     if (busy) return;
     const confirmMsg = `'${name.trim()}' 회사를 만들고 ${ownerEmail.trim()} 을(를) 대표로 초대할까요?` +
-      (applyTmPreset ? '\n(TM 실무 표준 1·2차 상태, 첫인사 스크립트, 10년 녹음보존 프리셋이 함께 적용됩니다)' : '');
+      (applyTmPreset ? '\n(TM 실무 표준 1·2차 상태, 첫인사 스크립트, 녹음 180일 보관 프리셋이 함께 적용됩니다)' : '');
     const ok = await confirm({
       title: '회사 테넌트 생성 및 대표 초대',
       message: confirmMsg,
@@ -841,7 +841,7 @@ export default function PlatformPage() {
                 TM 표준 프리셋 자동 적용
               </span>
               <span className="text-gray-500 dark:text-gray-400 text-[11px] sm:text-xs">
-                (10종 1·2차 상태, 법률 첫인사 스크립트, 10년 녹음 보존 설정 일괄 주입)
+                (10종 1·2차 상태, 법률 첫인사 스크립트, 녹음 180일 보관 설정 일괄 주입)
               </span>
             </div>
           </label>
