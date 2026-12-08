@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   Building2, X, CheckCircle2, Phone, Mail, Users, MessageSquare, 
   ArrowRight, AlertCircle, ShieldCheck, FileText, Copy, Check, 
-  CreditCard, Sparkles, Download, ExternalLink, ChevronRight
+  CreditCard, Sparkles, ExternalLink, ChevronRight
 } from 'lucide-react';
 import { submitOrgApplication, saveOrgApplicationTaxInfo, OrgApplicationInput } from '../services/orgApplicationService';
 import { B2B_TERMS, TermItem, CURRENT_TERMS_VERSION } from '../services/termsContent';
@@ -157,41 +157,6 @@ export default function CompanySignupModal({
     setTimeout(() => setCopiedAccount(false), 2000);
   };
 
-  const handleDownloadInvoiceEstimate = () => {
-    const text = `# [리드마스터 CRM] 서비스 이용 견적서 및 입금 안내서
---------------------------------------------------
-발행 일시: ${new Date().toLocaleString('ko-KR')}
-신청 회사: ${companyName}
-대표자/신청자: ${ownerName || companyName + ' 대표'} (${ownerEmail})
-연락처: ${phone}
-선택 요금제: ${selectedPlan.toUpperCase()} (상담원 규모: ${agentCountTier === '1-5' ? '1~5인' : agentCountTier === '6-20' ? '6~20인' : '21인 이상'})
---------------------------------------------------
-■ 공식 수납 계좌 안내:
-- 은행: 카카오뱅크
-- 계좌번호: 3333-35-6862273
-- 예금주: 진성호(몬스터랩)
-- 입금자명: ${companyName}_${ownerName || '대표'}
-
-■ 4대 전자 이용계약 체결 내역 (전자서명법 제3조 준수):
-- 동의 일시: ${new Date().toISOString()}
-- 접속 IP: ${clientIp}
-- 약관 버전: ${CURRENT_TERMS_VERSION}
-- 동의 항목: 서비스 이용약관, 개인정보 처리위탁(DPA), 요금 청구/환불 규정, 통화녹음 180일 보관 정책 (전체 동의)
-
-※ 입금 확인 후 10분 내로 전용 워크스페이스가 활성화됩니다.
-문의: support@lmaster.xyz / 010-4683-4901
-`;
-    const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `리드마스터_이용견적_입금안내_${companyName.replace(/\s+/g, '_')}.md`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
-
   const handleClose = () => {
     setErrorMsg('');
     setStep(1);
@@ -308,20 +273,12 @@ export default function CompanySignupModal({
                 {taxError && <p className="text-xs text-destructive font-medium">{taxError}</p>}
               </div>
 
-              {/* 하단 안내 및 다운로드 액션 */}
-              <div className="flex flex-col sm:flex-row items-center gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={handleDownloadInvoiceEstimate}
-                  className="w-full sm:w-1/2 py-3 rounded-xl bg-secondary hover:bg-muted text-foreground font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer border border-border"
-                >
-                  <Download size={14} />
-                  <span>견적서·안내서 다운로드</span>
-                </button>
+              {/* 하단 확인 액션 */}
+              <div className="pt-2">
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="w-full sm:w-1/2 py-3 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+                  className="w-full py-3 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                 >
                   <span>확인 (신청 완료)</span>
                   <ArrowRight size={14} />
