@@ -891,6 +891,104 @@ export async function updateQueueItemStatus(
   await supabase.from('auto_dial_queue').update(payload).eq('id', queueItemId);
 }
 
+// -------------------------------------------------------------
+// 2026-12-08 [KIRO] PC 원격 오토콜: PC가 다음 번호를 폰 앱으로 보내고(pending_calls),
+// 폰 앱이 남기는 상태(받음 dialed → 통화 시작 ::calling → 끝 ended)를 따라간다. (DB 071)
+//   autoPlace = true면 폰 앱 1.9.1+가 통화 버튼 없이 바로 건다 (그 전 버전은 지금처럼 전화 준비 상태)
+// -------------------------------------------------------------
+export type PhoneCallPhase = 'sent' | 'received' | 'calling' | 'ended' | 'cancelled';
+
+export interface PhoneCallRequestState {
+  phase: PhoneCallPhase;
+  dialedAt?: string | null;
+}
+
+export const phoneCallPhaseOf = (row: { status?: string; customer_name?: string | null } | null | undefined): PhoneCallPhase => {
+  const status = row?.status || 'pending';
+  if (status === 'ended') return 'ended';
+  if (status === 'cancelled') return 'cancelled';
+  if (status === 'dialed') return String(row?.customer_name || '').includes('::calling') ? 'calling' : 'received';
+  return 'sent';
+};
+
+/** 폰으로 전화 요청 보내기 → 요청 id */
+export async function sendAutoDialCallToPhone(params: {
+  queueItemId: string;
+  caseId: string;
+  customerName: string;
+  phone: string;
+  autoPlace: boolean;
+}): Promise<string> {
+  if (!supabase) throw new Error('서버에 연결되어 있지 않습니다.');
+  const digits = (params.phone || '').replace(/[^0-9]/g, '');
+  const { data, error } = await supabase
+    .from('pending_calls')
+    .insert({
+      phone_number: digits,
+      customer_name: params.customerName || '고객',
+      case_id: params.caseId,
+      status: 'pending',
+      auto_dial_queue_id: params.queueItemId,
+      auto_place: params.autoPlace,
+    })
+    .select('id')
+    .single();
+  if (error || !data) {
+    if (isNightCallBlockedError(error)) throw new NightCallBlockedError();
+    throw new Error(error?.message || '폰으로 전화 요청을 보내지 못했습니다.');
+  }
+  return data.id as string;
+}
+
+/** 폰 요청 상태 한 번 읽기 (실시간 알림이 늦을 때 보조 확인) */
+export async function fetchPhoneCallRequest(id: string): Promise<PhoneCallRequestState | null> {
+  if (!supabase || !id) return null;
+  const { data } = await supabase.from('pending_calls').select('status, customer_name, dialed_at').eq('id', id).maybeSingle();
+  if (!data) return null;
+  return { phase: phoneCallPhaseOf(data), dialedAt: data.dialed_at };
+}
+
+/** 아직 폰이 걸지 않은 요청 취소 (건너뛰기·휴식·나가기) */
+export async function cancelPhoneCallRequest(id: string): Promise<void> {
+  if (!supabase || !id) return;
+  await supabase.from('pending_calls').update({ status: 'cancelled' }).eq('id', id).in('status', ['pending', 'dialed']);
+}
+
+/** 처리 끝난 요청 행 지우기 (폰 앱이 예전 요청을 다시 보지 않게) */
+export async function deletePhoneCallRequest(id: string): Promise<void> {
+  if (!supabase || !id) return;
+  await supabase.from('pending_calls').delete().eq('id', id);
+}
+
+/**
+ * 폰이 올린 실제 통화 시간 (통화 기록 CALL_OUT). 0이면 연결 안 됨.
+ * 폰의 통화 기록 업로드가 늦을 수 있어 못 찾으면 null.
+ */
+export async function fetchRecentCallOutDuration(phone: string, sinceIso: string): Promise<number | null> {
+  if (!supabase) return null;
+  const digits = (phone || '').replace(/[^0-9]/g, '');
+  const { data } = await supabase
+    .from('communication_logs')
+    .select('duration, timestamp')
+    .eq('phone_number', digits)
+    .eq('type', 'CALL_OUT')
+    .gte('timestamp', sinceIso)
+    .order('timestamp', { ascending: false })
+    .limit(1);
+  if (!data || data.length === 0) return null;
+  return Number(data[0].duration || 0);
+}
+
+/** 대기열 건을 다시 대기로 (폰에 걸기 전에 멈춘 경우) */
+export async function releaseQueueItem(queueItemId: string): Promise<void> {
+  if (!supabase || !queueItemId) return;
+  await supabase
+    .from('auto_dial_queue')
+    .update({ status: 'pending', updated_at: new Date().toISOString() })
+    .eq('id', queueItemId)
+    .eq('status', 'locked');
+}
+
 /** 상담원 실시간 라이브 상태 변경 (플로어 전광판 실시간 방송) */
 export async function updateAgentLiveStatus(
   allocationId: string,

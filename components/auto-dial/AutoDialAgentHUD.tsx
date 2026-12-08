@@ -5,7 +5,7 @@
  * 상담원의 인지 부하 0%를 위해 리스트 선택을 완전히 배제하고,
  * 통화 종료 시 7초 카운트다운 후 원클릭 결과 저장과 함께 강제 자동 발신이 이어지는 초밀착 런타임입니다.
  */
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   PhoneCall, Phone, PhoneOff, PhoneMissed, Clock,
   CheckCircle2, XCircle, AlertCircle, ArrowLeft,
@@ -25,7 +25,15 @@ import {
   updateQueueItemStatus,
   updateAgentLiveStatus,
   completeAutoDialCall,
-  requeueBusyToEnd
+  requeueBusyToEnd,
+  sendAutoDialCallToPhone,
+  fetchPhoneCallRequest,
+  cancelPhoneCallRequest,
+  deletePhoneCallRequest,
+  fetchRecentCallOutDuration,
+  releaseQueueItem,
+  phoneCallPhaseOf,
+  PhoneCallPhase,
 } from '../../services/autoDialV4Service';
 import { NightCallBlockedError, NIGHT_AUTODIAL_MESSAGE } from '../../utils/nightCall';
 
@@ -77,6 +85,84 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
   const [wrapUpPaused, setWrapUpPaused] = useState<boolean>(false);
   const [isPauseModalOpen, setIsPauseModalOpen] = useState<boolean>(false);
   const [pauseReason, setPauseReason] = useState<string>('화장실 / 음용수');
+
+  // ---------------------------------------------------------------
+  // 2026-12-08 [KIRO] PC 원격 모드: PC에는 전화가 없으므로 번호를 폰 앱으로 보내고(pending_calls)
+  // 폰이 남기는 상태(받음 → 통화 시작 → 끝)를 따라간다. 폰 신호가 오기 전에는 절대 부재로 기록하지 않는다.
+  // (예전: PC에서도 tel: 링크만 열고 20초 뒤 자동 부재 처리 → 전화 없이 리드가 부재로 쌓일 수 있었음)
+  // ---------------------------------------------------------------
+  const isRemoteMode = useMemo(
+    () => typeof window !== 'undefined' && typeof (window as any).AndroidBridge?.makeCall !== 'function',
+    []
+  );
+  const autoPlaceKey = `lm_autodial_phone_autoplace_${(currentUserEmail || '').toLowerCase()}`;
+  const [phoneAutoPlace, setPhoneAutoPlace] = useState<boolean>(() => {
+    try { return localStorage.getItem(autoPlaceKey) === '1'; } catch { return false; }
+  });
+  const [remotePhase, setRemotePhase] = useState<PhoneCallPhase | null>(null);
+  const [remoteWaitSec, setRemoteWaitSec] = useState<number>(0);
+  const remoteCallIdRef = useRef<string | null>(null);
+  const remoteChannelRef = useRef<any>(null);
+  const remotePollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const remoteWaitRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const remoteEndedRef = useRef<boolean>(false);
+  const remoteHandlerRef = useRef<(phase: PhoneCallPhase) => void>(() => {});
+
+  const toggleAutoPlace = () => {
+    setPhoneAutoPlace(prev => {
+      const next = !prev;
+      try { localStorage.setItem(autoPlaceKey, next ? '1' : '0'); } catch { /* ignore */ }
+      return next;
+    });
+  };
+
+  const stopRemoteWatch = () => {
+    if (remoteChannelRef.current && supabase) {
+      supabase.removeChannel(remoteChannelRef.current);
+      remoteChannelRef.current = null;
+    }
+    if (remotePollRef.current) { clearInterval(remotePollRef.current); remotePollRef.current = null; }
+    if (remoteWaitRef.current) { clearInterval(remoteWaitRef.current); remoteWaitRef.current = null; }
+  };
+
+  const startRemoteWatch = (id: string) => {
+    stopRemoteWatch();
+    remoteEndedRef.current = false;
+    if (supabase) {
+      remoteChannelRef.current = supabase
+        .channel(`autodial-remote-${id}`)
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'pending_calls', filter: `id=eq.${id}` },
+          (payload: any) => remoteHandlerRef.current(phoneCallPhaseOf(payload?.new)))
+        .subscribe();
+    }
+    // 실시간 알림이 늦거나 끊겨도 3초마다 한 번 확인
+    remotePollRef.current = setInterval(async () => {
+      const st = await fetchPhoneCallRequest(id);
+      if (st && remoteCallIdRef.current === id) remoteHandlerRef.current(st.phase);
+    }, 3000);
+    setRemoteWaitSec(0);
+    remoteWaitRef.current = setInterval(() => setRemoteWaitSec(s => s + 1), 1000);
+  };
+
+  /** 폰 요청 정리 (취소 + 행 삭제). 결과 버튼·건너뛰기·휴식·나가기 때 */
+  const finishRemoteRequest = async (opts: { release?: boolean } = {}) => {
+    stopRemoteWatch();
+    const id = remoteCallIdRef.current;
+    remoteCallIdRef.current = null;
+    setRemotePhase(null);
+    if (id) {
+      await cancelPhoneCallRequest(id);
+      void deletePhoneCallRequest(id);
+    }
+    if (opts.release && currentQueueItem) await releaseQueueItem(currentQueueItem.id);
+  };
+
+  useEffect(() => () => {
+    // 화면을 닫으면 아직 폰이 걸지 않은 요청은 취소
+    stopRemoteWatch();
+    const id = remoteCallIdRef.current;
+    if (id) void cancelPhoneCallRequest(id);
+  }, []);
 
   // 1. 초기 할당 및 캠페인 로드
   const initSession = useCallback(async () => {
@@ -161,6 +247,38 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
     const cleanPhone = nextItem.phone.replace(/[^0-9]/g, '');
     const simSlot = nextItem.simSlot ?? 0;
 
+    // PC 원격 모드: 폰 앱으로 보내고 폰 신호를 기다린다 (자동 부재 타이머 없음)
+    if (isRemoteMode) {
+      remoteEndedRef.current = false;
+      callStartTimeRef.current = 0;
+      actualDurationRef.current = 0;
+      try {
+        const id = await sendAutoDialCallToPhone({
+          queueItemId: nextItem.id,
+          caseId: nextItem.caseId,
+          customerName: nextItem.customerName,
+          phone: nextItem.phone,
+          autoPlace: phoneAutoPlace,
+        });
+        remoteCallIdRef.current = id;
+        setRemotePhase('sent');
+        startRemoteWatch(id);
+      } catch (err: any) {
+        await releaseQueueItem(nextItem.id);
+        setCurrentQueueItem(null);
+        if (err instanceof NightCallBlockedError) {
+          setPauseReason('야간 발신 제한 · 오전 8시 이후 재개');
+          showToast(NIGHT_AUTODIAL_MESSAGE, 'warning');
+        } else {
+          setPauseReason('폰으로 보내기 실패');
+          showToast(`폰으로 전화 요청을 보내지 못했습니다: ${err?.message || err}`, 'error');
+        }
+        setHudState('paused');
+        await updateAgentLiveStatus(allocation.id, 'paused');
+      }
+      return;
+    }
+
     // 네이티브 스마트폰 발신 연동
     const androidBridge = (window as any).AndroidBridge;
     callStartTimeRef.current = Date.now();
@@ -198,6 +316,8 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
   // 4. 앱 복귀 및 네이티브 통화 종료 감지 (Visibility Change + Android Native Hook)
   useEffect(() => {
     const handleCallEnd = () => {
+      // PC 원격 모드는 탭 전환과 통화 종료가 무관 → 폰 신호(pending_calls)로만 판단
+      if (isRemoteMode) return;
       if (hudState === 'ringing' || hudState === 'dialing' || hudState === 'talking') {
         const elapsed = callStartTimeRef.current > 0
           ? Math.round((Date.now() - callStartTimeRef.current) / 1000)
@@ -281,6 +401,101 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
     enterWrapUpState(0);
   };
 
+  // 5-2. PC 원격 모드: 폰 신호 처리 (매 렌더 최신 상태로 바꿔 끼움)
+  const handleRemoteEnded = async () => {
+    stopRemoteWatch();
+    if (talkIntervalRef.current) { clearInterval(talkIntervalRef.current); talkIntervalRef.current = null; }
+    const id = remoteCallIdRef.current;
+    remoteCallIdRef.current = null;
+    setRemotePhase(null);
+    if (id) void deletePhoneCallRequest(id);
+    const started = callStartTimeRef.current;
+    const elapsed = started > 0 ? Math.round((Date.now() - started) / 1000) : 0; // 신호 시간 포함
+    actualDurationRef.current = elapsed;
+    setTalkSeconds(elapsed);
+    const phone = currentQueueItem?.phone || '';
+    enterWrapUpState(elapsed);
+    // 폰이 통화 기록(실제 통화 시간)을 올리면 그 값으로 바꾼다. 0초 = 연결 안 됨
+    if (phone && started > 0) {
+      const since = new Date(started - 90_000).toISOString();
+      for (const wait of [2000, 3000, 5000]) {
+        await new Promise(r => setTimeout(r, wait));
+        const talk = await fetchRecentCallOutDuration(phone, since);
+        if (talk !== null) {
+          actualDurationRef.current = talk;
+          setTalkSeconds(talk);
+          if (talk === 0) showToast('폰 통화 기록상 연결되지 않은 통화입니다. 결과를 골라 주세요.', 'info');
+          break;
+        }
+      }
+    }
+  };
+
+  remoteHandlerRef.current = (phase: PhoneCallPhase) => {
+    if (!isRemoteMode || remoteEndedRef.current || !remoteCallIdRef.current) return;
+    if (phase === 'received' || phase === 'sent') {
+      setRemotePhase(prev => (prev === 'calling' ? prev : phase));
+      return;
+    }
+    if (phase === 'calling') {
+      if (hudState === 'talking') return;
+      setRemotePhase('calling');
+      callStartTimeRef.current = Date.now();
+      setTalkSeconds(0);
+      setHudState('talking');
+      if (talkIntervalRef.current) clearInterval(talkIntervalRef.current);
+      talkIntervalRef.current = setInterval(() => setTalkSeconds(s => s + 1), 1000);
+      if (allocation) {
+        void updateAgentLiveStatus(allocation.id, 'talking', {
+          caseId: currentQueueItem?.caseId,
+          customerName: currentQueueItem?.customerName,
+        });
+      }
+      return;
+    }
+    if (phase === 'ended') {
+      remoteEndedRef.current = true;
+      void handleRemoteEnded();
+    }
+  };
+
+  /** 이 고객 건너뛰기 (폰에서 걸기 전) → 대기열 건 '건너뜀', 다음 번호 */
+  const handleRemoteSkip = async () => {
+    clearAllTimers();
+    const item = currentQueueItem;
+    await finishRemoteRequest();
+    if (item) await updateQueueItemStatus(item.id, 'skipped');
+    showToast('이 고객을 건너뛰었습니다.', 'info');
+    dialNextLead();
+  };
+
+  /** 폰으로 다시 보내기 (앱을 늦게 켰거나 알림을 놓친 경우) */
+  const handleRemoteResend = async () => {
+    const item = currentQueueItem;
+    if (!item) return;
+    await finishRemoteRequest();
+    try {
+      const id = await sendAutoDialCallToPhone({
+        queueItemId: item.id, caseId: item.caseId, customerName: item.customerName, phone: item.phone, autoPlace: phoneAutoPlace,
+      });
+      remoteCallIdRef.current = id;
+      setRemotePhase('sent');
+      startRemoteWatch(id);
+      showToast('폰으로 다시 보냈습니다.', 'info');
+    } catch (err: any) {
+      showToast(`다시 보내지 못했습니다: ${err?.message || err}`, 'error');
+    }
+  };
+
+  /** 나가기: 폰이 아직 걸지 않은 요청은 취소하고 대기열로 돌려놓는다 */
+  const handleExit = async () => {
+    clearAllTimers();
+    if (isRemoteMode && remoteCallIdRef.current) {
+      await finishRemoteRequest({ release: remotePhase !== 'calling' });
+    }
+    onExit();
+  };
+
   // 6. 후처리 (Wrap-up) 진입 & 카운트다운 가동 (회사 설정 기준 이상 유효 상담 시 자동 전환 일시정지)
   const enterWrapUpState = async (durationSec: number) => {
     clearAllTimers();
@@ -323,6 +538,11 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
   ) => {
     clearAllTimers();
     if (!campaign || !allocation || !currentQueueItem) return;
+    // PC 원격 모드: 폰 요청이 남아 있으면 정리 (통화 전에 결과를 고른 경우 폰이 걸지 않게)
+    if (isRemoteMode && remoteCallIdRef.current) {
+      remoteEndedRef.current = true;
+      await finishRemoteRequest();
+    }
 
     try {
       const saveRes = await completeAutoDialCall({
@@ -377,6 +597,10 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
   const handleBusyToEnd = async () => {
     clearAllTimers();
     if (!campaign || !allocation || !currentQueueItem) return;
+    if (isRemoteMode && remoteCallIdRef.current) {
+      remoteEndedRef.current = true;
+      await finishRemoteRequest();
+    }
     try {
       const res = await requeueBusyToEnd({
         queueItemId: currentQueueItem.id,
@@ -417,6 +641,10 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
 
   // 8. 일시정지 (화장실, 휴식) — 모달 여는 즉시 타이머 홀드
   const openPauseModal = () => {
+    if (isRemoteMode && hudState === 'talking') {
+      showToast('폰에서 통화 중입니다. 통화가 끝난 뒤 휴식할 수 있습니다.', 'info');
+      return;
+    }
     clearAllTimers();
     if (hudState === 'wrapup') {
       setWrapUpPaused(true);
@@ -426,6 +654,11 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
 
   const handlePause = async () => {
     clearAllTimers();
+    // PC 원격 모드: 아직 폰이 걸지 않은 요청은 취소하고 그 고객은 대기열로 되돌린다
+    if (isRemoteMode && remoteCallIdRef.current) {
+      await finishRemoteRequest({ release: true });
+      setCurrentQueueItem(null);
+    }
     setHudState('paused');
     setIsPauseModalOpen(false);
     if (allocation) {
@@ -468,7 +701,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
           관리자가 오늘 날짜의 오토콜 캠페인을 생성하고 상담원을 배정해야 시작할 수 있습니다.
         </p>
         <button
-          onClick={onExit}
+          onClick={handleExit}
           className="px-6 py-2.5 bg-secondary hover:bg-muted text-foreground border border-border text-xs font-bold rounded-xl transition-colors cursor-pointer shadow-2xs active:scale-95"
         >
           대시보드로 돌아가기
@@ -515,7 +748,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
             </button>
             <button
               type="button"
-              onClick={onExit}
+              onClick={handleExit}
               className="p-1.5 text-gray-300 hover:text-white bg-gray-800/80 hover:bg-gray-800 rounded-lg border border-gray-700"
               title="오토콜 HUD 종료"
             >
@@ -566,7 +799,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
           {/* 종료 나가기 */}
           <button
             type="button"
-            onClick={onExit}
+            onClick={handleExit}
             className="p-2 text-gray-400 hover:text-white hover:bg-gray-800 rounded-xl transition-colors"
             title="오토콜 HUD 종료"
           >
@@ -592,6 +825,24 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
                 휴식 갭과 후처리 타이머에 맞춰 끊김 없이 자동으로 발신됩니다.
               </p>
             </div>
+            {isRemoteMode && (
+              <div className="w-full max-w-md text-left p-4 rounded-2xl bg-indigo-950/50 border border-indigo-500/40 space-y-3">
+                <div className="flex items-start gap-2.5">
+                  <Smartphone size={18} className="text-indigo-300 shrink-0 mt-0.5" />
+                  <div className="text-xs text-gray-200 leading-relaxed">
+                    <strong className="text-indigo-200">PC 원격 모드</strong> · 전화는 <strong>휴대폰의 리드마스터 앱</strong>이 겁니다.
+                    폰에서 앱이 켜져 있고 이 PC와 <strong>같은 계정</strong>으로 로그인돼 있어야 합니다.
+                    폰에서 통화가 시작돼야 다음 단계로 넘어가며, 그 전에는 부재로 기록되지 않습니다.
+                  </div>
+                </div>
+                <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                  <input type="checkbox" checked={phoneAutoPlace} onChange={toggleAutoPlace} className="mt-0.5 w-4 h-4 accent-indigo-500" />
+                  <span className="text-xs text-gray-300 leading-relaxed">
+                    <strong className="text-white">폰에서 자동으로 걸기</strong> (앱 1.9.1 이상) — 끄면 폰에 번호가 준비되고 상담원이 통화 버튼을 누릅니다.
+                  </span>
+                </label>
+              </div>
+            )}
             <button
               type="button"
               onClick={dialNextLead}
@@ -644,7 +895,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
             </div>
             <button
               type="button"
-              onClick={onExit}
+              onClick={handleExit}
               className="px-6 py-3 bg-gray-800 hover:bg-gray-700 text-white rounded-2xl text-sm font-bold"
             >
               대시보드로 나가기
@@ -669,7 +920,12 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
                   }`}>
                     <span className="w-2 h-2 rounded-full bg-current animate-ping" />
                     {hudState === 'talking' && '🟢 고객 통화 연결됨'}
-                    {(hudState === 'dialing' || hudState === 'ringing') && `🟡 신호 연결중 (${ringSeconds}초 / 20초)`}
+                    {(hudState === 'dialing' || hudState === 'ringing') && !isRemoteMode && `🟡 신호 연결중 (${ringSeconds}초 / 20초)`}
+                    {(hudState === 'dialing' || hudState === 'ringing') && isRemoteMode && (
+                      remotePhase === 'received'
+                        ? (phoneAutoPlace ? '📲 폰이 전화를 거는 중' : '📲 폰에서 통화 버튼을 눌러 주세요')
+                        : `📲 폰으로 보냈습니다 (${remoteWaitSec}초)`
+                    )}
                     {hudState === 'wrapup' && (wrapUpPaused ? '🔵 유효 상담 보호 · 결과 저장 대기' : `🔵 후처리 진행중 (${wrapUpSeconds}초 남음)`)}
                     {hudState === 'gap_wait' && `⏳ 다음 발신 준비 (${gapSeconds}초)`}
                   </span>
@@ -685,7 +941,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
                   {hudState === 'talking' ? (
                     <span>{String(Math.floor(talkSeconds / 60)).padStart(2, '0')}:{String(talkSeconds % 60).padStart(2, '0')}</span>
                   ) : (
-                    <span>00:{String(ringSeconds).padStart(2, '0')}</span>
+                    <span>00:{String(isRemoteMode ? Math.min(remoteWaitSec, 99) : ringSeconds).padStart(2, '0')}</span>
                   )}
                 </div>
               </div>
@@ -742,6 +998,39 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
               </div>
             </div>
 
+            {/* PC 원격 모드: 폰 신호 대기 안내 + 다시 보내기 / 건너뛰기 */}
+            {isRemoteMode && (hudState === 'dialing' || hudState === 'ringing') && (
+              <div className="w-full bg-indigo-950/60 border border-indigo-500/40 rounded-2xl p-4 space-y-3">
+                <div className="flex items-start gap-2.5 text-xs text-gray-200 leading-relaxed">
+                  <Smartphone size={18} className="text-indigo-300 shrink-0 mt-0.5" />
+                  <div>
+                    {remotePhase === 'received' ? (
+                      phoneAutoPlace
+                        ? <>폰이 요청을 받았습니다. 잠시 뒤 폰에서 전화가 걸립니다. (앱 1.9.1 미만이면 폰에서 통화 버튼을 눌러 주세요)</>
+                        : <>폰에 번호가 준비됐습니다. <strong className="text-white">폰에서 통화 버튼</strong>을 눌러 주세요. (최신 삼성 폰은 알림을 먼저 누르세요)</>
+                    ) : (
+                      <>폰으로 전화 요청을 보냈습니다. 폰 앱이 받으면 여기에 표시됩니다.</>
+                    )}
+                    {remotePhase === 'sent' && remoteWaitSec >= 15 && (
+                      <div className="mt-2 text-amber-300 font-semibold">
+                        폰 앱이 응답하지 않습니다. 폰에서 리드마스터 앱이 켜져 있는지, 이 PC와 같은 계정으로 로그인돼 있는지 확인한 뒤 [다시 보내기]를 누르세요.
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button type="button" onClick={handleRemoteResend}
+                    className="py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors">
+                    폰으로 다시 보내기
+                  </button>
+                  <button type="button" onClick={handleRemoteSkip}
+                    className="py-2.5 rounded-xl text-xs font-bold bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-600 transition-colors">
+                    이 고객 건너뛰기
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* 2. 후처리 카운트다운 타이머 바 (Wrap-up Timer Bar) */}
             {hudState === 'wrapup' && (
               <div className="w-full bg-blue-100/60 dark:bg-blue-950/60 border border-blue-500/40 rounded-2xl p-4 text-center space-y-2 animate-in fade-in">
@@ -760,6 +1049,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
               </div>
             )}
 
+            {(!isRemoteMode || hudState === 'talking' || hudState === 'wrapup') && (<>
             {/* 3. 하단 대형 원클릭 결과 버튼 4개 (Zero Cognitive Buttons) */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 pt-2">
               {/* 1. 부재 (1차->2차->3차 자동 승격) */}
@@ -834,6 +1124,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
                 <span>결번 / 없는번호</span>
               </button>
             </div>
+            </>)}
           </div>
         )}
       </main>
