@@ -144,9 +144,19 @@ export const submitOrgApplication = async (input: OrgApplicationInput): Promise<
         newApp.id = data.application_id || newApp.id;
         newApp.createdAt = data.agreed_at || newApp.createdAt;
       } else {
+        const msg = error?.message || '';
+        const isBusinessErr =
+          msg.includes('횟수') ||
+          msg.includes('이미') ||
+          msg.includes('대기') ||
+          msg.includes('승인') ||
+          error?.code === '23505';
         throw new Error(
-          error?.message?.includes('횟수') ? error.message
-            : '가입 신청을 서버에 저장하지 못했습니다. 잠시 후 다시 시도하시거나 support@lmaster.xyz로 문의해 주세요.'
+          error?.code === '23505'
+            ? '이미 해당 이메일로 가입 신청이 접수되어 승인 대기 중입니다.'
+            : isBusinessErr
+              ? msg
+              : '가입 신청을 서버에 저장하지 못했습니다. 잠시 후 다시 시도하시거나 support@lmaster.xyz로 문의해 주세요.'
         );
       }
     } catch (e: any) {
