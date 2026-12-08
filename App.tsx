@@ -52,6 +52,7 @@ import { GoogleOAuthProvider } from '@react-oauth/google';
 import ReminderNotificationContainer from './components/ReminderNotificationContainer';
 import ActiveCallPopup from './components/ActiveCallPopup';
 import NewCasePopup from './components/NewCasePopup';
+import { GlobalPlatformAlertMonitor } from './components/platform/GlobalPlatformAlertMonitor';
 import SecurityWatermark from './components/SecurityWatermark';
 import SessionKickoutModal from './components/common/SessionKickoutModal';
 
@@ -443,6 +444,7 @@ export default function App() {
                         <ReminderNotificationContainer />
                         <ActiveCallPopup />
                         <NewCasePopup />
+                        <GlobalPlatformAlertMonitor />
                         <SecurityWatermark />
                       </Suspense>
                     </ActiveCallProvider>

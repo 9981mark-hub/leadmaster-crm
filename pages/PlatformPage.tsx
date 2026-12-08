@@ -121,17 +121,12 @@ export default function PlatformPage() {
     }
   }, [loading]);
 
-  // 첫 진입 시 미처리 중요 요청(좌석 증설 / 가입 신청)이 존재하면 팝업 모달 자동 오픈
+  // 전역 알림 모니터에서 승인/반려 처리 시 목록 즉시 동기화 (자동 팝업은 GlobalPlatformAlertMonitor가 전담)
   useEffect(() => {
-    if (!loading && !hasAutoOpenedAlert) {
-      const pendingSeatsCount = seatRequests.filter(r => r.status === 'pending').length;
-      const pendingAppsCount = applications.filter(a => a.status === 'pending').length;
-      if (pendingSeatsCount > 0 || pendingAppsCount > 0) {
-        setIsAlertPopupOpen(true);
-        setHasAutoOpenedAlert(true);
-      }
-    }
-  }, [loading, seatRequests, applications, hasAutoOpenedAlert]);
+    const onUpdated = () => { reload(); };
+    window.addEventListener('lm:platform-alerts-updated', onUpdated);
+    return () => window.removeEventListener('lm:platform-alerts-updated', onUpdated);
+  }, [reload]);
 
   const billingSummary = useMemo(() => computeBillingSummary(orgs), [orgs]);
 
