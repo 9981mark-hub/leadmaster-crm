@@ -726,6 +726,15 @@ export async function deleteCampaign(campaignId: string): Promise<void> {
 export async function fetchMyActiveAllocation(agentId: string): Promise<{ allocation: AutoDialAgentAllocation; campaign: AutoDialCampaign } | null> {
   if (!supabase || !agentId) return null;
   try {
+    // 1. SECURITY DEFINER RPC 우선 (RLS 조인/누락 행 자동 복구 포함)
+    const { data: rpcData, error: rpcErr } = await supabase.rpc('get_my_active_autodial_allocation');
+    if (!rpcErr && rpcData && rpcData.allocation && rpcData.campaign) {
+      return {
+        allocation: rowToAllocation(rpcData.allocation),
+        campaign: rowToCampaign(rpcData.campaign),
+      };
+    }
+
     const cleanId = agentId.trim();
     const { data: allocs, error } = await supabase
       .from('auto_dial_agent_allocations')

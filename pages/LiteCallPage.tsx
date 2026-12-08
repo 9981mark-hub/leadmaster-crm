@@ -100,7 +100,7 @@ export default function LiteCallPage() {
     } finally {
       setLoadingAllocation(false);
     }
-  }, [user?.email, org?.userId]);
+  }, [user?.email, org?.userId, org?.orgId]);
 
   useEffect(() => {
     checkMyAllocation();
