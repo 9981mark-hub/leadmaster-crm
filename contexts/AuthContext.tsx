@@ -615,6 +615,17 @@ export const AuthProvider = ({ children }: { children?: ReactNode }) => {
     // → 그 계정은 데이터가 전혀 안 보이고 정지·로그아웃 확인도 못 한다 (테스트 tm 상담원 실제 발생).
     // 사진은 이 기기 저장소에만 두고(위 localStorage), 로그인 정보에는 짧은 주소(구글 사진 등)만 남긴다.
     if (supabase) {
+      try {
+        const { error: rpcErr } = await supabase.rpc('update_my_avatar', {
+          p_avatar_url: newPictureUrl,
+        });
+        if (rpcErr) {
+          console.warn('[Auth] update_my_avatar RPC warning:', rpcErr.message);
+        }
+      } catch (err) {
+        console.warn('[Auth] update_my_avatar RPC failed (local updated):', err);
+      }
+
       const isShortUrl = (v?: string | null) => !!v && /^https?:\/\//i.test(v) && v.length <= 500;
       try {
         await supabase.auth.updateUser({

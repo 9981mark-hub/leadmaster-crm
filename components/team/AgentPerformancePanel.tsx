@@ -19,6 +19,7 @@ import { fetchCases } from '../../services/api';
 import { fetchTeamMembers, TeamMember } from '../../services/team';
 import { AgentCustomIncentiveModal } from './AgentCustomIncentiveModal';
 import { LeadSelect } from '../common/LeadSelect';
+import { MemberAvatar } from '../common/MemberAvatar';
 
 const fmtSec = (sec: number) => {
   if (sec <= 0) return '0초';
@@ -511,6 +512,9 @@ export default function AgentPerformancePanel() {
                   </td>
 
                   <td className="px-4 py-3">
+                    <div className="flex items-center gap-2.5">
+                      <MemberAvatar src={teamMembers.find(tm => tm.userId === k.userId)?.avatarUrl} name={k.displayName} size="sm" />
+                      <div className="min-w-0">
                     <div className="font-bold text-gray-800 dark:text-gray-100 flex items-center gap-1.5 flex-wrap">
                       <span>{k.displayName}</span>
                       {k.isCustomApplied && (
@@ -528,6 +532,8 @@ export default function AgentPerformancePanel() {
                       )}
                     </div>
                     <div className="text-xs text-gray-500 dark:text-gray-400">{k.email || '이메일 없음'}</div>
+                                        </div>
+                    </div>
                   </td>
 
                   <td className="px-3 py-3 text-right tabular-nums text-gray-700 dark:text-gray-300">

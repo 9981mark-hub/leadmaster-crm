@@ -42,6 +42,7 @@ export interface TeamMember {
   adminPermissions?: AdminPermissions;
   sessionRevokedAt?: string;
   teamName?: string;
+  avatarUrl?: string;
 }
 
 export const DEFAULT_ORG_TEAMS = ['1팀', '2팀', '3팀', '본부'];
@@ -166,6 +167,7 @@ export const fetchTeamMembers = async (): Promise<TeamMember[]> => {
         },
     sessionRevokedAt: r.session_revoked_at || undefined,
     teamName: r.team_name || '1팀',
+    avatarUrl: r.avatar_url || undefined,
   }));
 };
 

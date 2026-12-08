@@ -14,6 +14,7 @@ import { AgentPayrollModal } from '../hr/AgentPayrollModal';
 import { useToast } from '../../contexts/ToastContext';
 import { getStandardRoleInfo } from '../../services/org';
 import { LeadSelect } from '../common/LeadSelect';
+import { MemberAvatar } from '../common/MemberAvatar';
 
 interface MemberHrModalProps {
   isOpen: boolean;
@@ -139,9 +140,7 @@ export const MemberHrModal: React.FC<MemberHrModalProps> = ({
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-border bg-card flex items-start justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0 shadow-2xs font-mono font-bold text-base">
-              {member.displayName?.slice(0, 1) || 'M'}
-            </div>
+            <MemberAvatar src={member.avatarUrl} name={member.displayName} size="lg" />
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-base font-semibold text-foreground truncate">

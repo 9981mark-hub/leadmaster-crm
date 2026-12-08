@@ -43,6 +43,7 @@ import MemberSecurityModal from '../components/team/MemberSecurityModal';
 import AdminPermissionModal from '../components/team/AdminPermissionModal';
 import MemberHrModal from '../components/team/MemberHrModal';
 import { TeamManageModal } from '../components/team/TeamManageModal';
+import { MemberAvatar } from '../components/common/MemberAvatar';
 import { MemberStatusActionModal } from '../components/team/MemberStatusActionModal';
 import { SeatExpansionModal } from '../components/billing/SeatExpansionModal';
 import { AgentHRHub } from '../components/hr/AgentHRHub';
@@ -1081,8 +1082,10 @@ export default function TeamPage() {
                 const roleInfo = getStandardRoleInfo(m.role, m.adminPermissions?.tier);
                 return (
                 <div key={m.userId} className={`px-4 py-3 space-y-2 ${m.status === 'disabled' ? 'opacity-50' : ''}`}>
-                  <div className="flex items-center justify-between">
-                    <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <MemberAvatar src={m.avatarUrl} name={m.displayName} size="md" />
+                      <div className="min-w-0">
                       <button
                         type="button"
                         onClick={() => setHrTargetMember(m)}
@@ -1100,6 +1103,7 @@ export default function TeamPage() {
                           </span>
                         );
                       })()}
+                    </div>
                     </div>
                     <div className="flex items-center gap-1.5 font-mono">
                       <span className="text-2xs px-2 py-0.5 rounded bg-muted/50 text-foreground border border-border">
@@ -1200,6 +1204,9 @@ export default function TeamPage() {
                   {displayedMembers.map(m => (
                     <tr key={m.userId} className={m.status === 'disabled' ? 'opacity-50' : ''}>
                       <td className="px-5 py-2.5 font-medium whitespace-nowrap">
+                        <div className="inline-flex items-center gap-2.5">
+                          <MemberAvatar src={m.avatarUrl} name={m.displayName} size="sm" />
+                          <div className="inline-flex items-center">
                         <button
                           type="button"
                           onClick={() => setHrTargetMember(m)}
@@ -1218,6 +1225,8 @@ export default function TeamPage() {
                             </span>
                           );
                         })()}
+                                                </div>
+                        </div>
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
                         {canEditRole(m) && (isOwner || myTeamPerms.canModifyRules) ? (

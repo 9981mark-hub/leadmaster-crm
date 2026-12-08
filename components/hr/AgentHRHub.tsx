@@ -18,6 +18,7 @@ import { AgentPayrollModal } from './AgentPayrollModal';
 import { AgentPayslipModal } from './AgentPayslipModal';
 import { useToast } from '../../contexts/ToastContext';
 import { exportToExcel } from '../../utils/xlsxExport';
+import { MemberAvatar } from '../common/MemberAvatar';
 
 interface AgentHRHubProps {
     members: TeamMember[];
@@ -434,19 +435,22 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
                         return (
                             <div key={item.member.userId} className="p-4 space-y-3">
                                 <div className="flex items-start justify-between gap-2">
-                                    <div className="min-w-0">
-                                        <div className="flex items-center gap-1.5 flex-wrap">
-                                            <span className="text-sm font-bold text-foreground truncate">{item.member.displayName}</span>
-                                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap shrink-0 ${item.roleInfo.colorClass}`}>
-                                                {item.roleInfo.badgeText}
-                                            </span>
-                                            {item.member.status !== 'active' && (
-                                                <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground border border-border whitespace-nowrap">
-                                                    휴직·퇴직
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                        <MemberAvatar src={item.member.avatarUrl} name={item.member.displayName} size="md" />
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                                <span className="text-sm font-bold text-foreground truncate">{item.member.displayName}</span>
+                                                <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap shrink-0 ${item.roleInfo.colorClass}`}>
+                                                    {item.roleInfo.badgeText}
                                                 </span>
-                                            )}
+                                                {item.member.status !== 'active' && (
+                                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground border border-border whitespace-nowrap">
+                                                        휴직·퇴직
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <div className="text-xs text-muted-foreground truncate">{item.member.email}</div>
                                         </div>
-                                        <div className="text-xs text-muted-foreground truncate">{item.member.email}</div>
                                     </div>
                                     <span className={`px-2.5 py-0.5 rounded-full font-bold text-xs whitespace-nowrap shrink-0 ${stBadge}`}>
                                         {stLabel}
@@ -543,21 +547,26 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
                                 return (
                                     <tr key={item.member.userId} className="hover:bg-gray-50/80 dark:hover:bg-gray-750/50 transition-colors">
                                         <td className="py-3.5 px-4">
-                                            <div className="flex items-center gap-1.5 flex-wrap">
-                                                <span className="font-bold text-gray-900 dark:text-white">
-                                                    {item.member.displayName}
-                                                </span>
-                                                <span className={`px-1.5 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ${item.roleInfo.colorClass}`}>
-                                                    {item.roleInfo.badgeText}
-                                                </span>
-                                                {item.member.status !== 'active' && (
-                                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground border border-border whitespace-nowrap">
-                                                        휴직·퇴직
-                                                    </span>
-                                                )}
-                                            </div>
-                                            <div className="text-xs text-gray-500 dark:text-gray-400">
-                                                {item.member.email}
+                                            <div className="flex items-center gap-2.5">
+                                                <MemberAvatar src={item.member.avatarUrl} name={item.member.displayName} size="md" />
+                                                <div className="min-w-0">
+                                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                                        <span className="font-bold text-gray-900 dark:text-white">
+                                                            {item.member.displayName}
+                                                        </span>
+                                                        <span className={`px-1.5 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ${item.roleInfo.colorClass}`}>
+                                                            {item.roleInfo.badgeText}
+                                                        </span>
+                                                        {item.member.status !== 'active' && (
+                                                            <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground border border-border whitespace-nowrap">
+                                                                휴직·퇴직
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <div className="text-xs text-gray-500 dark:text-gray-400">
+                                                        {item.member.email}
+                                                    </div>
+                                                </div>
                                             </div>
                                         </td>
                                         <td className="py-3.5 px-3 text-center">
