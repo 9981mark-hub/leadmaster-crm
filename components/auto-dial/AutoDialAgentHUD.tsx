@@ -36,6 +36,7 @@ import {
   PhoneCallPhase,
 } from '../../services/autoDialV4Service';
 import { NightCallBlockedError, NIGHT_AUTODIAL_MESSAGE } from '../../utils/nightCall';
+import { waitForNativeCallStart } from '../../utils/nativeCallSignal';
 
 interface AutoDialAgentHUDProps {
   currentUserEmail: string;
@@ -189,7 +190,9 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
   }, [initSession]);
 
   // 2. 타이머 클리어 유틸
+  const nativeWaitRef = useRef<(() => void) | null>(null);
   const clearAllTimers = () => {
+    if (nativeWaitRef.current) { nativeWaitRef.current(); nativeWaitRef.current = null; }
     if (ringIntervalRef.current) clearInterval(ringIntervalRef.current);
     if (talkIntervalRef.current) clearInterval(talkIntervalRef.current);
     if (wrapUpIntervalRef.current) clearInterval(wrapUpIntervalRef.current);
@@ -282,6 +285,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
     // 네이티브 스마트폰 발신 연동
     const androidBridge = (window as any).AndroidBridge;
     callStartTimeRef.current = Date.now();
+    const isTelFallback = !androidBridge?.makeCallWithAccount && !androidBridge?.makeCall;
 
     if (androidBridge?.makeCallWithAccount) {
       console.log(`[AgentHUD] AndroidBridge calling ${cleanPhone} on SIM ${simSlot}`);
@@ -299,6 +303,25 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
       caseId: nextItem.caseId,
       customerName: nextItem.customerName,
     });
+
+    // 2026-12-08 [KIRO]: 앱 안 오토콜도 "실제 발신 시작"(앱 1.9.1 신호, 구버전은 통화 화면 전환) 뒤에만 시간을 센다.
+    // 예전: 버튼 누른 순간부터 20초 뒤 자동 부재 → SIM 선택 중이거나 고객과 통화 중인데도 부재로 넘어갈 수 있었다.
+    // 이제: 발신 전에는 자동 부재 없음(상담원이 결과를 고르거나 휴식), 발신이 시작되면 통화 끝 신호를 기다린다.
+    if (!isTelFallback) {
+      nativeWaitRef.current?.();
+      nativeWaitRef.current = waitForNativeCallStart(() => {
+        nativeWaitRef.current = null;
+        if (ringIntervalRef.current) { clearInterval(ringIntervalRef.current); ringIntervalRef.current = null; }
+        callStartTimeRef.current = Date.now();
+        setTalkSeconds(0);
+        setHudState('talking');
+        if (talkIntervalRef.current) clearInterval(talkIntervalRef.current);
+        talkIntervalRef.current = setInterval(() => setTalkSeconds(s => s + 1), 1000);
+        void updateAgentLiveStatus(allocation.id, 'talking', { caseId: nextItem.caseId, customerName: nextItem.customerName });
+      });
+      ringIntervalRef.current = setInterval(() => setRingSeconds(prev => prev + 1), 1000);
+      return;
+    }
 
     // 링 타임아웃 타이머 시작
     ringIntervalRef.current = setInterval(() => {
@@ -920,7 +943,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
                   }`}>
                     <span className="w-2 h-2 rounded-full bg-current animate-ping" />
                     {hudState === 'talking' && '🟢 고객 통화 연결됨'}
-                    {(hudState === 'dialing' || hudState === 'ringing') && !isRemoteMode && `🟡 신호 연결중 (${ringSeconds}초 / 20초)`}
+                    {(hudState === 'dialing' || hudState === 'ringing') && !isRemoteMode && '🟡 발신 준비 중 (SIM 선택·연결)'}
                     {(hudState === 'dialing' || hudState === 'ringing') && isRemoteMode && (
                       remotePhase === 'received'
                         ? (phoneAutoPlace ? '📲 폰이 전화를 거는 중' : '📲 폰에서 통화 버튼을 눌러 주세요')
@@ -941,7 +964,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
                   {/* 2026-12-08 [KIRO]: PC 원격 모드는 폰에서 통화가 시작된 뒤부터만 시간을 센다 (대기 시간은 표시 안 함) */}
                   {hudState === 'talking' || (isRemoteMode && hudState === 'wrapup') ? (
                     <span>{String(Math.floor(talkSeconds / 60)).padStart(2, '0')}:{String(talkSeconds % 60).padStart(2, '0')}</span>
-                  ) : isRemoteMode ? (
+                  ) : (isRemoteMode || hudState === 'dialing' || hudState === 'ringing') ? (
                     <span className="text-sm font-bold text-gray-500">통화 전</span>
                   ) : (
                     <span>00:{String(ringSeconds).padStart(2, '0')}</span>

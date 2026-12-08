@@ -1,5 +1,5 @@
 import { confirmNightManualCall } from '../utils/nightCall';
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   Phone, PhoneOff, PhoneCall, Sparkles, Search, X, RefreshCw, 
@@ -19,6 +19,7 @@ import { useCases, usePartners, useUpdateCaseMutation } from '../services/querie
 import { Case, Partner } from '../types';
 import { parseGenericDate, isOverdueMissedCall, loadMissedCallTiers } from '../utils';
 import { LiteInCallHud } from '../components/lite/LiteInCallHud';
+import { waitForNativeCallStart } from '../utils/nativeCallSignal';
 import { LitePostCallSheet } from '../components/lite/LitePostCallSheet';
 import { LiteTodayPerformanceBar } from '../components/lite/LiteTodayPerformanceBar';
 import { useActiveCall } from '../contexts/ActiveCallContext';
@@ -192,6 +193,11 @@ export default function LiteCallPage() {
   // Call timer
   const [callElapsed, setCallElapsed] = useState(0);
   const [isCalling, setIsCalling] = useState(false);
+  // 2026-12-08 [KIRO]: 앱에서 건 전화는 실제 발신이 시작된 때부터 시간을 센다
+  // (예전: 버튼을 누른 순간부터 → SIM 선택 중에도 "통화 중"으로 시간이 흘렀다)
+  const [callStartAt, setCallStartAt] = useState<number | null>(null);
+  const cancelWaitRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => { cancelWaitRef.current?.(); }, []);
 
   // Sync with ActiveCallContext
   useEffect(() => {
@@ -223,8 +229,9 @@ export default function LiteCallPage() {
     let interval: any = null;
     if (isCalling) {
       interval = setInterval(() => {
-        if (callState.startedAt) {
-          const sec = Math.floor((Date.now() - new Date(callState.startedAt).getTime()) / 1000);
+        const base = callStartAt ?? (callState.startedAt ? new Date(callState.startedAt).getTime() : null);
+        if (base) {
+          const sec = Math.floor((Date.now() - base) / 1000);
           setCallElapsed(sec > 0 ? sec : 0);
         } else {
           setCallElapsed(prev => prev + 1);
@@ -234,7 +241,7 @@ export default function LiteCallPage() {
       setCallElapsed(0);
     }
     return () => clearInterval(interval);
-  }, [isCalling, callState.startedAt]);
+  }, [isCalling, callState.startedAt, callStartAt]);
 
   // Filtering
   const filteredCases = useMemo(() => {
@@ -307,8 +314,10 @@ export default function LiteCallPage() {
     const cleanPhone = String(target.phone || '').replace(/[^0-9]/g, '');
     if (!confirmNightManualCall()) return;
     setActiveCase(target);
-    setIsCalling(true);
     setCallElapsed(0);
+    setCallStartAt(null);
+    cancelWaitRef.current?.();
+    cancelWaitRef.current = null;
     setHudOpen(true);
 
     // 오늘 발신 로컬 카운트 증가 및 실시간 알림
@@ -327,11 +336,19 @@ export default function LiteCallPage() {
 
     if (hasBridge) {
       // 1) 안드로이드 앱 웹뷰: 브릿지 호출 (앱에서 직접 발신)
-      setIsCalling(true);
+      // 시간은 실제 발신 시작 신호(onNativeCallStarted) 또는 통화 화면 전환 때부터 (SIM 선택 중엔 "전화 대기 중")
+      setIsCalling(false);
+      cancelWaitRef.current = waitForNativeCallStart(() => {
+        cancelWaitRef.current = null;
+        setCallStartAt(Date.now());
+        setCallElapsed(0);
+        setIsCalling(true);
+      });
       startCall(target.customerName, target.phone, target.caseId);
       (window as any).AndroidBridge.makeCall(cleanPhone);
     } else if (isMobile) {
       // 2) 스마트폰 모바일 브라우저: tel: 프로토콜로 휴대폰 다이얼러 호출
+      setCallStartAt(Date.now());
       setIsCalling(true);
       startCall(target.customerName, target.phone, target.caseId);
       window.location.href = `tel:${cleanPhone}`;
