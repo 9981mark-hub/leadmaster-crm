@@ -32,9 +32,10 @@ import AutoDialReport from './AutoDialReport';
 import AutoDialCampaignModal from './AutoDialCampaignModal';
 import AutoDialFloorMonitor from './AutoDialFloorMonitor';
 import AutoDialAgentHUD from './AutoDialAgentHUD';
+import AutoDialAnalyticsPanel from './AutoDialAnalyticsPanel';
 
 type ViewMode = 'dashboard' | 'runner' | 'report' | 'agent_hud';
-type MainTab = 'campaigns_v4' | 'batches_v1';
+type MainTab = 'campaigns_v4' | 'analytics_v4' | 'batches_v1';
 
 const AutoDialDashboard: React.FC = () => {
   const { user, isAdmin, org } = useAuth();
@@ -297,6 +298,19 @@ const AutoDialDashboard: React.FC = () => {
 
         <button
           type="button"
+          onClick={() => setMainTab('analytics_v4')}
+          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer ${
+            mainTab === 'analytics_v4'
+              ? 'bg-background text-foreground shadow-2xs border border-border font-semibold'
+              : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
+          }`}
+        >
+          <BarChart3 size={14} strokeWidth={1.75} />
+          <span>성과 분석 · 직원 평가</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setMainTab('batches_v1')}
           className={`flex items-center gap-2 px-3.5 py-1.5 rounded-md text-xs font-medium transition-all ${
             mainTab === 'batches_v1'
@@ -383,9 +397,15 @@ const AutoDialDashboard: React.FC = () => {
             <AutoDialFloorMonitor
               campaignId={activeCampaignId}
               onClose={() => setActiveCampaignId(null)}
+              teamMembers={teamMembers}
             />
           )}
         </div>
+      )}
+
+      {/* 3-A-2. 직원 오토콜 누적 성과 & 평가(히스토리) 탭 */}
+      {mainTab === 'analytics_v4' && (
+        <AutoDialAnalyticsPanel teamMembers={teamMembers} />
       )}
 
       {/* 3-B. v1.0 레거시 배치 영역 (부재건, 엑셀, OCR 및 배치 목록) */}

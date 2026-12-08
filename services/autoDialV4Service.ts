@@ -23,6 +23,52 @@ export interface AutoDialCampaignFilter {
   statuses?: string[];              // '신규 접수', '부재1차', '부재2차' 등
   excludeRecentHours?: number;      // 최근 N시간 내 통화 건 제외 (기본 2시간)
   excludeDnc?: boolean;             // 수신거부 제외 (기본 true)
+  cooldownPolicy?: 'standard' | 'strict' | 'free'; // standard: 당일 타 상담원 교차발신 차단 + N시간 쿨타임
+}
+
+export interface ActiveLockedLeadInfo {
+  caseId: string;
+  phoneDigits: string;
+  campaignId: string;
+  campaignName: string;
+  assignedAgentId: string;
+}
+
+export interface RecentCallHistoryInfo {
+  caseId: string;
+  phoneDigits: string;
+  lastCalledAt: string;
+  calledTodayByAgent?: string;
+  todayCallCount: number;
+}
+
+export interface AutoDialAgentAnalyticsRow {
+  agent_id: string;
+  total_assigned: number;
+  completed_count: number;
+  skipped_count: number;
+  remaining_count: number;
+  connected_count: number;
+  no_answer_count: number;
+  busy_count: number;
+  callback_count: number;
+  rejected_count: number;
+  invalid_count: number;
+  total_duration_seconds: number;
+  avg_connected_seconds: number;
+  converted_count: number;
+}
+
+export interface AutoDialHourlyStatRow {
+  hour_kst: number;
+  total_calls: number;
+  connected_calls: number;
+}
+
+export interface AutoDialAnalyticsResult {
+  agentStats: AutoDialAgentAnalyticsRow[];
+  hourlyStats: AutoDialHourlyStatRow[];
+  campaigns: AutoDialCampaign[];
 }
 
 export interface AutoDialCampaign {
@@ -379,6 +425,83 @@ export const isDncStatus = (status?: string | null): boolean => {
   return s.includes('수신정지') || s.includes('수신거부') || s.toUpperCase().includes('DNC');
 };
 
+/** 다른 진행/대기/일시정지 캠페인에 이미 잠겨 있는 리드·전화번호 조회 */
+export async function fetchActiveLockedLeads(orgId: string): Promise<ActiveLockedLeadInfo[]> {
+  if (!supabase || !orgId) return [];
+  try {
+    const { data, error } = await supabase.rpc('get_autodial_active_locked_cases', { p_org_id: orgId });
+    if (!error && Array.isArray(data)) {
+      return data.map((r: any) => ({
+        caseId: String(r.case_id || ''),
+        phoneDigits: String(r.phone_digits || ''),
+        campaignId: String(r.campaign_id || ''),
+        campaignName: String(r.campaign_name || ''),
+        assignedAgentId: String(r.assigned_agent_id || ''),
+      }));
+    }
+  } catch (err) {
+    console.warn('[AutoDialV4] get_autodial_active_locked_cases fallback:', err);
+  }
+  return [];
+}
+
+/** 실데이터(communication_logs + auto_dial_queue) 기반 최근 발신 이력 및 당일 발신자 조회 */
+export async function fetchRecentCallHistory(orgId: string, lookbackHours = 48): Promise<RecentCallHistoryInfo[]> {
+  if (!supabase || !orgId) return [];
+  try {
+    const { data, error } = await supabase.rpc('get_autodial_recent_call_history', {
+      p_org_id: orgId,
+      p_lookback_hours: lookbackHours,
+    });
+    if (!error && Array.isArray(data)) {
+      return data.map((r: any) => ({
+        caseId: String(r.case_id || ''),
+        phoneDigits: String(r.phone_digits || ''),
+        lastCalledAt: String(r.last_called_at || ''),
+        calledTodayByAgent: r.called_today_by_agent ? String(r.called_today_by_agent) : undefined,
+        todayCallCount: Number(r.today_call_count || 0),
+      }));
+    }
+  } catch (err) {
+    console.warn('[AutoDialV4] get_autodial_recent_call_history fallback:', err);
+  }
+  return [];
+}
+
+/** 미완료 캠페인 이월 마감 (잔여 pending skipped 처리 + 캠페인 completed + 이월된 case_id 반환) */
+export async function rolloverCampaign(campaignId: string): Promise<string[]> {
+  if (!supabase || !campaignId) return [];
+  try {
+    const { data, error } = await supabase.rpc('rollover_autodial_campaign', { p_campaign_id: campaignId });
+    if (!error && Array.isArray(data)) {
+      return data.map((r: any) => String(r.rolled_over_case_id || '')).filter(Boolean);
+    }
+  } catch (err) {
+    console.warn('[AutoDialV4] rollover_autodial_campaign RPC fallback:', err);
+  }
+  // 폴백: 직접 업데이트
+  const { data: pendings } = await supabase
+    .from('auto_dial_queue')
+    .select('case_id')
+    .eq('campaign_id', campaignId)
+    .in('status', ['pending', 'locked']);
+  const ids = Array.from(new Set((pendings || []).map((p: any) => String(p.case_id || '')).filter(Boolean)));
+  await supabase
+    .from('auto_dial_queue')
+    .update({ status: 'skipped', result_memo: '신규 캠페인으로 이월 마감', updated_at: new Date().toISOString() })
+    .eq('campaign_id', campaignId)
+    .in('status', ['pending', 'locked']);
+  await supabase
+    .from('auto_dial_agent_allocations')
+    .update({ is_active: false, current_status: 'offline', updated_at: new Date().toISOString() })
+    .eq('campaign_id', campaignId);
+  await supabase
+    .from('auto_dial_campaigns')
+    .update({ status: 'completed', updated_at: new Date().toISOString() })
+    .eq('id', campaignId);
+  return ids;
+}
+
 /** 회사 수신거부(DNC) 등록 번호 전체 (숫자만, 1,000건씩 끊어 받음) */
 export async function fetchOrgDncPhoneSet(): Promise<Set<string>> {
   const set = new Set<string>();
@@ -618,9 +741,18 @@ export async function fetchMyActiveAllocation(agentId: string): Promise<{ alloca
         return st && st !== 'completed' && st !== 'archived';
       });
       if (nonEnded.length > 0) {
-        const active = nonEnded.find((a: any) => a.auto_dial_campaigns?.status === 'running') ||
-                       nonEnded.find((a: any) => a.auto_dial_campaigns?.status === 'ready') ||
-                       nonEnded[0];
+        const kstToday = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+        const isTodayCamp = (c: any) => {
+          if (!c?.created_at) return false;
+          const kst = new Date(new Date(c.created_at).getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+          return kst === kstToday;
+        };
+        const active =
+          nonEnded.find((a: any) => a.auto_dial_campaigns?.status === 'running' && isTodayCamp(a.auto_dial_campaigns)) ||
+          nonEnded.find((a: any) => a.auto_dial_campaigns?.status === 'ready' && isTodayCamp(a.auto_dial_campaigns)) ||
+          nonEnded.find((a: any) => a.auto_dial_campaigns?.status === 'running') ||
+          nonEnded.find((a: any) => a.auto_dial_campaigns?.status === 'ready') ||
+          nonEnded[0];
         if (active && active.auto_dial_campaigns) {
           return {
             allocation: rowToAllocation(active),
@@ -774,20 +906,139 @@ export interface CompleteCallParams {
   allocationId: string;
   caseId: string;
   agentId: string;
-  result: 'connected' | 'no_answer' | 'busy' | 'rejected' | 'callback';
-  caseStatusToSet: string;          // CRM 케이스 변경 상태 (예: '상담중', '부재 1차', '접수')
+  agentDisplayName?: string;        // 발신 상담원 활동명 (메모·타임라인 표시용)
+  result: 'connected' | 'no_answer' | 'busy' | 'rejected' | 'callback' | 'invalid';
+  caseStatusToSet: string;          // CRM 케이스 변경 상태 (예: '상담중', '부재 1차', 'AUTO_NO_ANSWER')
   resultMemo: string;
   durationSeconds: number;
+}
+
+/** 부재 차수 자동 승격 헬퍼 (부재 1차 -> 부재 2차 -> 부재 3차) */
+function resolveNextMissedStatus(currentStatus?: string | null): string {
+  const s = (currentStatus || '').replace(/\s+/g, '');
+  if (s.includes('부재1')) return '부재 2차';
+  if (s.includes('부재2') || s.includes('부재3')) return '부재 3차';
+  return '부재 1차';
+}
+
+/** 캠페인 잔여 대기열이 0건이면 캠페인 자동 완료 처리 */
+async function checkAndAutoCompleteCampaign(campaignId: string): Promise<void> {
+  if (!supabase || !campaignId) return;
+  try {
+    const { count, error } = await supabase
+      .from('auto_dial_queue')
+      .select('id', { count: 'exact', head: true })
+      .eq('campaign_id', campaignId)
+      .in('status', ['pending', 'locked', 'dialing', 'ringing', 'talking', 'wrapup']);
+    if (!error && count === 0) {
+      const nowIso = new Date().toISOString();
+      await supabase
+        .from('auto_dial_campaigns')
+        .update({ status: 'completed', updated_at: nowIso })
+        .eq('id', campaignId)
+        .neq('status', 'completed');
+      await supabase
+        .from('auto_dial_agent_allocations')
+        .update({ is_active: false, current_status: 'offline', updated_at: nowIso })
+        .eq('campaign_id', campaignId);
+    }
+  } catch (err) {
+    console.warn('[AutoDialV4] checkAndAutoCompleteCampaign warning:', err);
+  }
+}
+
+/**
+ * 통화중(busy) 처리: 현재 캠페인 큐의 맨 뒤로 자동 이동 (최대 재시도 도달 시 완료)
+ */
+export async function requeueBusyToEnd(params: {
+  queueItemId: string;
+  campaignId: string;
+  caseId: string;
+  agentId: string;
+  agentDisplayName?: string;
+  resultMemo: string;
+  durationSeconds: number;
+}): Promise<{ requeued: boolean; caseSaved: boolean; caseError?: string }> {
+  if (!supabase) return { requeued: false, caseSaved: false, caseError: '서버에 연결되지 않았습니다' };
+  let requeued = false;
+  let caseSaved = true;
+  let caseError: string | undefined;
+
+  try {
+    const { data, error } = await supabase.rpc('requeue_autodial_busy_to_end', {
+      p_queue_item_id: params.queueItemId,
+      p_result_memo: params.resultMemo || '',
+      p_duration_seconds: params.durationSeconds || 0,
+    });
+    if (!error) {
+      requeued = Boolean(data);
+    } else {
+      throw error;
+    }
+  } catch (err: any) {
+    console.warn('[AutoDialV4] requeue_autodial_busy_to_end fallback:', err);
+    // 폴백: 큐 완료 처리
+    await supabase
+      .from('auto_dial_queue')
+      .update({
+        status: 'completed',
+        result: 'busy',
+        result_memo: params.resultMemo,
+        call_duration_seconds: params.durationSeconds,
+        last_attempt_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', params.queueItemId);
+  }
+
+  // CRM 리드 메모에 발신 담당자명과 통화중 이력 기록
+  try {
+    const { data: currentCase, error: readErr } = await supabase
+      .from('cases')
+      .select('special_memo')
+      .eq('case_id', params.caseId)
+      .maybeSingle();
+    if (readErr) throw readErr;
+    if (currentCase) {
+      const now = new Date();
+      const nowIso = now.toISOString();
+      const dateStr = `${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+      const timeStr = now.toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false });
+      const actor = (params.agentDisplayName || params.agentId || '상담원').trim();
+      const tag = requeued ? '통화중·맨뒤재투입' : '통화중·최대시도';
+      const content = `[오토콜 ${dateStr} ${timeStr} · ${actor} · ${tag}] ${params.resultMemo || ''}`.trim();
+      const memos = Array.isArray(currentCase.special_memo) ? currentCase.special_memo : [];
+      const { data: saved, error: updErr } = await supabase
+        .from('cases')
+        .update({
+          special_memo: [{ id: `memo_${Date.now()}`, createdAt: nowIso, content }, ...memos],
+          updated_at: nowIso,
+        })
+        .eq('case_id', params.caseId)
+        .select('case_id');
+      if (updErr) throw updErr;
+      if (!saved || saved.length === 0) throw new Error('리드 수정 권한이 없습니다 (담당 상담원 확인)');
+    }
+  } catch (e: any) {
+    caseSaved = false;
+    caseError = e?.message || String(e);
+  }
+
+  if (!requeued) {
+    await checkAndAutoCompleteCampaign(params.campaignId);
+  }
+  return { requeued, caseSaved, caseError };
 }
 
 /**
  * 통화 결과 최종 기록 & CRM 케이스/통화 이력 동기화
  */
-export async function completeAutoDialCall(params: CompleteCallParams): Promise<{ caseSaved: boolean; caseError?: string }> {
+export async function completeAutoDialCall(params: CompleteCallParams): Promise<{ caseSaved: boolean; caseError?: string; appliedStatus?: string }> {
   if (!supabase) return { caseSaved: false, caseError: '서버에 연결되지 않았습니다' };
   // [2026-12-07 KIRO] 리드 저장 결과를 돌려준다 (예전엔 실패해도 콘솔에만 남아 결과가 소리 없이 사라졌다)
   let caseSaved = true;
   let caseError: string | undefined;
+  let appliedStatus: string | undefined;
 
   const {
     queueItemId,
@@ -795,13 +1046,16 @@ export async function completeAutoDialCall(params: CompleteCallParams): Promise<
     allocationId,
     caseId,
     agentId,
+    agentDisplayName,
     result,
     caseStatusToSet,
     resultMemo,
     durationSeconds,
   } = params;
 
-  const nowIso = new Date().toISOString();
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const actorName = (agentDisplayName || agentId || '오토콜').trim();
 
   // 1. 큐 아이템 완료 처리
   await supabase
@@ -811,15 +1065,12 @@ export async function completeAutoDialCall(params: CompleteCallParams): Promise<
       result,
       result_memo: resultMemo,
       call_duration_seconds: durationSeconds,
+      last_attempt_at: nowIso,
       updated_at: nowIso,
     })
     .eq('id', queueItemId);
 
   // 2. CRM 리드 상태 변경 & 상담 메모 추가
-  // [KIRO 2026-11-13] cases 의 키는 case_id(글자)이고 notes/total_call_duration/last_contact_date 칸은 없다.
-  //   예전 코드는 .eq('id') + 없는 칸이라 매번 실패(오류는 삼킴) → 통화 결과가 리드에 반영되지 않았다.
-  //   메모는 special_memo 배열 맨 앞(다른 화면과 같은 순서), 상태가 바뀌면 status_logs 에도 남긴다.
-  //   통화 기록 자체는 앱이 communication_logs 에 올리므로 여기서 따로 남기지 않는다(call_histories 표 없음).
   try {
     const { data: currentCase, error: readErr } = await supabase
       .from('cases')
@@ -829,19 +1080,37 @@ export async function completeAutoDialCall(params: CompleteCallParams): Promise<
     if (readErr) throw readErr;
     if (!currentCase) throw new Error('리드를 찾을 수 없습니다: ' + caseId);
 
-    const timeStr = new Date().toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit' });
-    const content = `[오토콜 ${timeStr} - ${result === 'connected' ? '통화완료' : '부재'}] ${resultMemo || ''}`.trim();
+    // 부재 차수 자동 승격 (AUTO_NO_ANSWER 또는 기본 '부재 1차' 요청 시 기존 상태 기반으로 1차->2차->3차 승격)
+    let resolvedStatus = caseStatusToSet;
+    if (caseStatusToSet === 'AUTO_NO_ANSWER' || (result === 'no_answer' && caseStatusToSet === '부재 1차')) {
+      resolvedStatus = resolveNextMissedStatus(currentCase.status);
+    } else if (caseStatusToSet === 'AUTO_NO_ANSWER_TIMEOUT') {
+      resolvedStatus = resolveNextMissedStatus(currentCase.status);
+    }
+    appliedStatus = resolvedStatus;
+
+    const resultLabel =
+      result === 'connected' ? '통화완료'
+      : result === 'busy' ? '통화중'
+      : result === 'callback' ? '재통화예약'
+      : result === 'rejected' ? '진행불가'
+      : result === 'invalid' ? '결번/오류'
+      : (resolvedStatus || '부재');
+
+    const dateStr = `${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+    const timeStr = now.toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false });
+    const content = `[오토콜 ${dateStr} ${timeStr} · ${actorName} · ${resultLabel}] ${resultMemo || ''}`.trim();
     const memos = Array.isArray(currentCase.special_memo) ? currentCase.special_memo : [];
     const patch: Record<string, unknown> = {
       special_memo: [{ id: `memo_${Date.now()}`, createdAt: nowIso, content }, ...memos],
       updated_at: nowIso,
     };
-    if (caseStatusToSet && caseStatusToSet !== currentCase.status) {
+    if (resolvedStatus && resolvedStatus !== currentCase.status) {
       const logs = Array.isArray(currentCase.status_logs) ? currentCase.status_logs : [];
-      patch.status = caseStatusToSet;
+      patch.status = resolvedStatus;
       patch.status_logs = [...logs, {
-        logId: `log_${Date.now()}`, caseId, changedAt: nowIso, changedBy: agentId || '오토콜',
-        fromStatus: currentCase.status, toStatus: caseStatusToSet, memo: '오토콜 결과',
+        logId: `log_${Date.now()}`, caseId, changedAt: nowIso, changedBy: actorName,
+        fromStatus: currentCase.status, toStatus: resolvedStatus, memo: `오토콜 결과 (${actorName})`,
       }];
     }
     // 권한(RLS)에 막히면 오류 없이 0행이 되므로 저장된 행을 돌려받아 확인한다
@@ -861,9 +1130,12 @@ export async function completeAutoDialCall(params: CompleteCallParams): Promise<
       p_is_connected: result === 'connected',
       p_is_no_answer: result === 'no_answer',
       p_is_busy: result === 'busy',
-      p_is_rejected: result === 'rejected',
+      p_is_rejected: result === 'rejected' || result === 'invalid',
     });
-    if (!atomicErr) return { caseSaved, caseError };
+    if (!atomicErr) {
+      await checkAndAutoCompleteCampaign(campaignId);
+      return { caseSaved, caseError, appliedStatus };
+    }
   } catch { /* fallback below */ }
 
   // 폴백: RPC 미배포 환경
@@ -910,7 +1182,42 @@ export async function completeAutoDialCall(params: CompleteCallParams): Promise<
   } catch (campErr) {
     console.error('[AutoDialV4] Error updating campaign stats:', campErr);
   }
-  return { caseSaved, caseError };
+  await checkAndAutoCompleteCampaign(campaignId);
+  return { caseSaved, caseError, appliedStatus };
+}
+
+/** 기간별 오토콜 성과 분석 · 직원 평가 · 히스토리 조회 */
+export async function fetchAutoDialAnalytics(fromIso: string, toIso: string): Promise<AutoDialAnalyticsResult> {
+  if (!supabase) return { agentStats: [], hourlyStats: [], campaigns: [] };
+  const { data, error } = await supabase.rpc('get_autodial_analytics', {
+    p_from: fromIso,
+    p_to: toIso,
+  });
+  if (error) {
+    console.warn('[AutoDialV4] get_autodial_analytics error:', error);
+    return { agentStats: [], hourlyStats: [], campaigns: [] };
+  }
+  return {
+    agentStats: Array.isArray(data?.agentStats) ? data.agentStats : [],
+    hourlyStats: Array.isArray(data?.hourlyStats) ? data.hourlyStats : [],
+    campaigns: Array.isArray(data?.campaigns) ? data.campaigns.map(rowToCampaign) : [],
+  };
+}
+
+/** 특정 캠페인의 전체 발신 큐 이력 조회 (종료 캠페인 아카이브 드릴다운용) */
+export async function fetchCampaignQueueItems(campaignId: string): Promise<AutoDialQueueItem[]> {
+  if (!supabase || !campaignId) return [];
+  const { data, error } = await supabase
+    .from('auto_dial_queue')
+    .select('*')
+    .eq('campaign_id', campaignId)
+    .order('sort_order', { ascending: true })
+    .limit(2000);
+  if (error) {
+    console.warn('[AutoDialV4] fetchCampaignQueueItems error:', error);
+    return [];
+  }
+  return (data || []).map(rowToQueueItem);
 }
 
 /**

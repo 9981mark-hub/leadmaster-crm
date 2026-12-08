@@ -21,14 +21,19 @@ import {
   subscribeFloorAllocations
 } from '../../services/autoDialV4Service';
 
+import { TeamMember } from '../../services/team';
+import { MemberAvatar } from '../common/MemberAvatar';
+
 interface AutoDialFloorMonitorProps {
   campaignId: string;
   onClose?: () => void;
+  teamMembers?: TeamMember[];
 }
 
 export const AutoDialFloorMonitor: React.FC<AutoDialFloorMonitorProps> = ({
   campaignId,
   onClose,
+  teamMembers = [],
 }) => {
   const { showToast } = useToast();
   const { confirm } = useConfirmDialog();
@@ -374,6 +379,8 @@ export const AutoDialFloorMonitor: React.FC<AutoDialFloorMonitorProps> = ({
               {allocations.map(alloc => {
                 const progress = alloc.targetCount > 0 ? Math.round((alloc.completedCount / alloc.targetCount) * 100) : 0;
                 const duration = formatDuration(alloc.lastStatusChangedAt);
+                const matchedMember = teamMembers.find(m => m.email?.toLowerCase() === alloc.agentId?.toLowerCase());
+                const displayAgentName = matchedMember?.displayName || alloc.agentName;
 
                 return (
                   <tr
@@ -383,12 +390,10 @@ export const AutoDialFloorMonitor: React.FC<AutoDialFloorMonitorProps> = ({
                     {/* 상담원 */}
                     <td className="py-3.5 px-6">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-bold text-xs">
-                          {alloc.agentName.slice(0, 1)}
-                        </div>
+                        <MemberAvatar src={matchedMember?.avatarUrl} name={displayAgentName} size="sm" />
                         <div>
                           <div className="font-bold text-gray-900 dark:text-gray-100 text-sm">
-                            {alloc.agentName}
+                            {displayAgentName}
                           </div>
                           <div className="text-xs text-gray-500 dark:text-gray-400">
                             {alloc.agentId}

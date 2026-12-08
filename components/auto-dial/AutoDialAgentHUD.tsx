@@ -13,6 +13,8 @@ import {
   ShieldCheck, Volume2
 } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
+import { useAuth } from '../../contexts/AuthContext';
+import { supabase } from '../../services/supabase';
 import { Case } from '../../types';
 import {
   AutoDialCampaign,
@@ -22,7 +24,8 @@ import {
   getNextQueueItem,
   updateQueueItemStatus,
   updateAgentLiveStatus,
-  completeAutoDialCall
+  completeAutoDialCall,
+  requeueBusyToEnd
 } from '../../services/autoDialV4Service';
 import { NightCallBlockedError, NIGHT_AUTODIAL_MESSAGE } from '../../utils/nightCall';
 
@@ -40,6 +43,8 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
   cases,
 }) => {
   const { showToast } = useToast();
+  const { org, user } = useAuth();
+  const agentDisplayName = org?.displayName || user?.name || currentUserEmail.split('@')[0];
 
   // 세션 & 데이터 상태
   const [campaign, setCampaign] = useState<AutoDialCampaign | null>(null);
@@ -212,6 +217,19 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
       handleCallEnd();
     };
 
+    // Android WebView 인바운드 수신 시 오토콜 자동 일시정지
+    (window as any).onNativeIncomingCall = (phone?: string) => {
+      console.log('[AgentHUD] onNativeIncomingCall received:', phone);
+      clearAllTimers();
+      setHudState('paused');
+      setPauseReason('인바운드 수신 응대');
+      setIsPauseModalOpen(false);
+      if (allocation) {
+        updateAgentLiveStatus(allocation.id, 'paused');
+      }
+      showToast('수신 전화가 감지되어 오토콜을 자동 일시정지했습니다.', 'warning');
+    };
+
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
         handleCallEnd();
@@ -222,8 +240,38 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
       delete (window as any).onNativeCallEnded;
+      delete (window as any).onNativeIncomingCall;
     };
-  }, [hudState, campaign, allocation, currentQueueItem]);
+  }, [hudState, campaign, allocation, currentQueueItem, showToast]);
+
+  // 인바운드(CALL_IN) Realtime 감지 시 오토콜 자동 일시정지
+  useEffect(() => {
+    if (!supabase || !org?.orgId) return;
+    const channel = supabase
+      .channel(`autodial-inbound-guard-${org.orgId}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'communication_logs', filter: `org_id=eq.${org.orgId}` },
+        (payload: any) => {
+          const row = payload?.new;
+          if (!row || row.type !== 'CALL_IN') return;
+          if (['dialing', 'ringing', 'talking', 'wrapup', 'gap_wait'].includes(hudState)) {
+            clearAllTimers();
+            setHudState('paused');
+            setPauseReason('인바운드 수신 응대');
+            setIsPauseModalOpen(false);
+            if (allocation) {
+              updateAgentLiveStatus(allocation.id, 'paused');
+            }
+            showToast('고객 수신 전화가 감지되어 오토콜을 자동 일시정지했습니다.', 'warning');
+          }
+        }
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [org?.orgId, hudState, allocation, showToast]);
 
   // 5. 자동 링 타임아웃 (부재 1차)
   const handleAutoNoAnswer = () => {
@@ -262,15 +310,15 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
 
       if (remaining <= 0) {
         clearInterval(wrapUpIntervalRef.current!);
-        // 강제 자동 다음 콜 진행
-        handleQuickResult('no_answer', '부재 1차 (시간초과 자동)');
+        // 강제 자동 다음 콜 진행 (부재 차수 자동 승격)
+        handleQuickResult('no_answer', 'AUTO_NO_ANSWER_TIMEOUT');
       }
     }, 1000);
   };
 
   // 7. 원클릭 결과 버튼 선택 ➔ 저장 후 3초 뒤 다음 콜 자동 직행!
   const handleQuickResult = async (
-    resultType: 'connected' | 'no_answer' | 'busy' | 'rejected' | 'callback',
+    resultType: 'connected' | 'no_answer' | 'busy' | 'rejected' | 'callback' | 'invalid',
     targetCaseStatus: string
   ) => {
     clearAllTimers();
@@ -283,6 +331,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
         allocationId: allocation.id,
         caseId: currentQueueItem.caseId,
         agentId: allocation.agentId,
+        agentDisplayName,
         result: resultType,
         caseStatusToSet: targetCaseStatus,
         resultMemo: memo.trim(),
@@ -291,6 +340,8 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
       if (!saveRes.caseSaved) {
         // 통화 횟수는 집계됐지만 리드(상태·메모)에는 저장되지 않음 → 관리자에게 알리도록 분명히 표시
         showToast(`통화 결과를 리드에 저장하지 못했습니다: ${saveRes.caseError || '알 수 없는 오류'}. 메모는 관리자에게 전달해 주세요.`, 'error');
+      } else if (resultType === 'no_answer' && saveRes.appliedStatus) {
+        showToast(`${saveRes.appliedStatus}(으)로 기록되었습니다.`, 'info');
       }
 
       // 로컬 통계 실시간 반영
@@ -299,6 +350,8 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
         completedCount: prev.completedCount + 1,
         connectedCount: resultType === 'connected' ? prev.connectedCount + 1 : prev.connectedCount,
         noAnswerCount: resultType === 'no_answer' ? prev.noAnswerCount + 1 : prev.noAnswerCount,
+        busyCount: resultType === 'busy' ? prev.busyCount + 1 : prev.busyCount,
+        rejectedCount: (resultType === 'rejected' || resultType === 'invalid') ? prev.rejectedCount + 1 : prev.rejectedCount,
       } : null);
 
       // 콜 간격 휴식 (Gap Wait) ➔ 3초 뒤 자동 다음 콜!
@@ -320,7 +373,57 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
     }
   };
 
-  // 8. 일시정지 (화장실, 휴식)
+  // 7-2. 통화중(busy) 처리: 현재 캠페인 큐 맨 뒤로 자동 이동
+  const handleBusyToEnd = async () => {
+    clearAllTimers();
+    if (!campaign || !allocation || !currentQueueItem) return;
+    try {
+      const res = await requeueBusyToEnd({
+        queueItemId: currentQueueItem.id,
+        campaignId: campaign.id,
+        caseId: currentQueueItem.caseId,
+        agentId: allocation.agentId,
+        agentDisplayName,
+        resultMemo: memo.trim(),
+        durationSeconds: actualDurationRef.current || talkSeconds || 0,
+      });
+      if (!res.caseSaved) {
+        showToast(`통화중 메모 저장 실패: ${res.caseError || '오류'}`, 'error');
+      } else {
+        showToast(res.requeued ? '통화중 처리되어 현재 캠페인 마지막 순번으로 이동했습니다.' : '최대 재시도 횟수에 도달해 통화중 종결 처리되었습니다.', 'info');
+      }
+      setAllocation(prev => prev ? {
+        ...prev,
+        busyCount: prev.busyCount + 1,
+        completedCount: res.requeued ? prev.completedCount : prev.completedCount + 1,
+      } : null);
+
+      setHudState('gap_wait');
+      let gap = campaign.pacingSettings.gapSeconds || 3;
+      setGapSeconds(gap);
+      gapIntervalRef.current = setInterval(() => {
+        gap -= 1;
+        setGapSeconds(gap);
+        if (gap <= 0) {
+          clearInterval(gapIntervalRef.current!);
+          dialNextLead();
+        }
+      }, 1000);
+    } catch (err) {
+      console.error('[AgentHUD] Busy requeue error:', err);
+      showToast('통화중 처리 중 오류가 발생했습니다.', 'error');
+    }
+  };
+
+  // 8. 일시정지 (화장실, 휴식) — 모달 여는 즉시 타이머 홀드
+  const openPauseModal = () => {
+    clearAllTimers();
+    if (hudState === 'wrapup') {
+      setWrapUpPaused(true);
+    }
+    setIsPauseModalOpen(true);
+  };
+
   const handlePause = async () => {
     clearAllTimers();
     setHudState('paused');
@@ -404,7 +507,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
           <div className="flex sm:hidden items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={() => setIsPauseModalOpen(true)}
+              onClick={openPauseModal}
               className="px-2.5 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 rounded-lg text-[11px] font-bold flex items-center gap-1 border border-gray-700 whitespace-nowrap"
             >
               <Coffee size={13} className="text-amber-400" />
@@ -453,7 +556,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
           {/* 화장실/휴식 버튼 */}
           <button
             type="button"
-            onClick={() => setIsPauseModalOpen(true)}
+            onClick={openPauseModal}
             className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 rounded-xl text-xs font-bold flex items-center gap-1.5 border border-gray-700 transition-colors"
           >
             <Coffee size={14} className="text-amber-400" />
@@ -659,22 +762,22 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
 
             {/* 3. 하단 대형 원클릭 결과 버튼 4개 (Zero Cognitive Buttons) */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 pt-2">
-              {/* 1. 부재 */}
+              {/* 1. 부재 (1차->2차->3차 자동 승격) */}
               <button
                 type="button"
-                onClick={() => handleQuickResult('no_answer', '부재 1차')}
-                className="py-4 px-3 bg-gradient-to-b from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white rounded-2xl flex flex-col items-center justify-center gap-1.5 shadow-lg shadow-amber-900/30 active:scale-95 transition-all"
+                onClick={() => handleQuickResult('no_answer', 'AUTO_NO_ANSWER')}
+                className="py-4 px-3 bg-gradient-to-b from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white rounded-2xl flex flex-col items-center justify-center gap-1.5 shadow-lg shadow-amber-900/30 active:scale-95 transition-all cursor-pointer"
               >
                 <PhoneMissed size={22} />
-                <span className="text-sm font-black">부재 (1차)</span>
-                <span className="text-xs text-amber-200">연결 안 됨 / 통화중</span>
+                <span className="text-sm font-black">단순 부재</span>
+                <span className="text-xs text-amber-200">부재 차수 자동 승격</span>
               </button>
 
               {/* 2. 상담 완료 (접수) */}
               <button
                 type="button"
                 onClick={() => handleQuickResult('connected', '상담중')}
-                className="py-4 px-3 bg-gradient-to-b from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white rounded-2xl flex flex-col items-center justify-center gap-1.5 shadow-lg shadow-emerald-900/30 active:scale-95 transition-all"
+                className="py-4 px-3 bg-gradient-to-b from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white rounded-2xl flex flex-col items-center justify-center gap-1.5 shadow-lg shadow-emerald-900/30 active:scale-95 transition-all cursor-pointer"
               >
                 <CheckCircle2 size={22} />
                 <span className="text-sm font-black">상담완료 (접수)</span>
@@ -685,22 +788,50 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
               <button
                 type="button"
                 onClick={() => handleQuickResult('callback', '재통화 요망')}
-                className="py-4 px-3 bg-gradient-to-b from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white rounded-2xl flex flex-col items-center justify-center gap-1.5 shadow-lg shadow-indigo-900/30 active:scale-95 transition-all"
+                className="py-4 px-3 bg-gradient-to-b from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white rounded-2xl flex flex-col items-center justify-center gap-1.5 shadow-lg shadow-indigo-900/30 active:scale-95 transition-all cursor-pointer"
               >
                 <Clock size={22} />
                 <span className="text-sm font-black">재통화 예약</span>
                 <span className="text-xs text-indigo-200">추후 재연락 요청</span>
               </button>
 
-              {/* 4. 거절 / 불가 */}
+              {/* 4. 진행불가 / 조건미달 (DNC 자동 등록 안 함) */}
               <button
                 type="button"
                 onClick={() => handleQuickResult('rejected', '진행불가(조건미달)')}
-                className="py-4 px-3 bg-gradient-to-b from-gray-700 to-gray-800 hover:from-gray-600 hover:to-gray-700 text-gray-200 rounded-2xl flex flex-col items-center justify-center gap-1.5 shadow-lg active:scale-95 transition-all"
+                className="py-4 px-3 bg-gradient-to-b from-gray-700 to-gray-800 hover:from-gray-600 hover:to-gray-700 text-gray-200 rounded-2xl flex flex-col items-center justify-center gap-1.5 shadow-lg active:scale-95 transition-all cursor-pointer"
               >
                 <PhoneOff size={22} />
-                <span className="text-sm font-black">거절 / 조건불가</span>
-                <span className="text-xs text-gray-500 dark:text-gray-400">수신거부 / 자격미달</span>
+                <span className="text-sm font-black">진행불가 (미달)</span>
+                <span className="text-xs text-gray-400">자격미달 / 거절</span>
+              </button>
+            </div>
+
+            {/* 3-2. 세부 미연결 처리 보조 버튼 (통화중 맨뒤이동 / 전원꺼짐 / 결번) */}
+            <div className="grid grid-cols-3 gap-2.5">
+              <button
+                type="button"
+                onClick={handleBusyToEnd}
+                className="py-2.5 px-3 bg-orange-950/60 hover:bg-orange-900/70 text-orange-200 border border-orange-500/40 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+              >
+                <Phone size={14} className="text-orange-400" />
+                <span>통화중 (맨 뒤로)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleQuickResult('no_answer', '부재(전원꺼짐)')}
+                className="py-2.5 px-3 bg-gray-800/80 hover:bg-gray-700 text-gray-200 border border-gray-600 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+              >
+                <AlertCircle size={14} className="text-amber-400" />
+                <span>전원꺼짐 / 수신불가</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleQuickResult('invalid', '결번/오류')}
+                className="py-2.5 px-3 bg-rose-950/60 hover:bg-rose-900/70 text-rose-200 border border-rose-500/40 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+              >
+                <XCircle size={14} className="text-rose-400" />
+                <span>결번 / 없는번호</span>
               </button>
             </div>
           </div>

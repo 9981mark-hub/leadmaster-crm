@@ -13,13 +13,21 @@ import { Case } from '../../types';
 import { TeamMember } from '../../services/team';
 import {
   createAutoDialCampaign,
+  AutoDialCampaign,
   AutoDialCampaignFilter,
   AutoDialCampaignPacing,
+  ActiveLockedLeadInfo,
+  RecentCallHistoryInfo,
   fetchOrgDncPhoneSet,
+  fetchActiveLockedLeads,
+  fetchRecentCallHistory,
+  fetchAutoDialCampaigns,
+  rolloverCampaign,
   isDncStatus,
   planAutoDialAllocation
 } from '../../services/autoDialV4Service';
 import { LeadSelect } from '../common/LeadSelect';
+import { MemberAvatar } from '../common/MemberAvatar';
 
 interface AutoDialCampaignModalProps {
   isOpen: boolean;
@@ -43,8 +51,9 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
   const { showToast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // 기본 정보
-  const todayStr = new Date().toISOString().slice(0, 10).replace(/-/g, '.');
+  // 기본 정보 (KST 오늘 날짜)
+  const kstNow = new Date(Date.now() + 9 * 3600 * 1000);
+  const todayStr = kstNow.toISOString().slice(0, 10).replace(/-/g, '.');
   const [name, setName] = useState(`[${todayStr}] 오토콜 1차 집중 캠페인`);
 
   // 타깃 DB 필터
@@ -53,19 +62,42 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
     '신규 접수', '신규', '부재 1차', '부재1차', '부재 2차', '부재2차'
   ]);
   const [excludeRecentHours, setExcludeRecentHours] = useState<number>(2);
+  const [cooldownPolicy, setCooldownPolicy] = useState<'standard' | 'strict' | 'free'>('standard');
   const [excludeDnc, setExcludeDnc] = useState<boolean>(true);
   // 다른 상담원 담당 리드: 기본 = 담당을 발신 상담원으로 변경, 체크 시 = 캠페인에서 제외 (2026-12-07 대표님 결정 D4)
   const [excludeOthersLeads, setExcludeOthersLeads] = useState<boolean>(false);
-  // 회사 수신거부(DNC) 번호 목록 (org_dnc_numbers). 체크 여부와 관계없이 등록 번호는 항상 제외한다.
+  // 미완료 캠페인 이월 처리 방식: 'rollover' = 기존 마감 + 잔여 이월 통합 | 'separate' = 기존 유지 + 비중복 분리 생성
+  const [rolloverMode, setRolloverMode] = useState<'rollover' | 'separate'>('rollover');
+
+  // 서버 실시간 보호 데이터 (DNC + 타 캠페인 잠금 + 최근 발신 이력 + 미종료 캠페인)
   const [dncPhones, setDncPhones] = useState<Set<string>>(() => new Set());
+  const [activeLockedLeads, setActiveLockedLeads] = useState<ActiveLockedLeadInfo[]>([]);
+  const [recentHistory, setRecentHistory] = useState<RecentCallHistoryInfo[]>([]);
+  const [unfinishedCampaigns, setUnfinishedCampaigns] = useState<AutoDialCampaign[]>([]);
+
   useEffect(() => {
     if (!isOpen) return;
     let alive = true;
-    fetchOrgDncPhoneSet()
-      .then(set => { if (alive) setDncPhones(set); })
-      .catch(() => { /* 서비스에서 한 번 더 걸러낸다 */ });
+    Promise.all([
+      fetchOrgDncPhoneSet().catch(() => new Set<string>()),
+      fetchActiveLockedLeads(orgId).catch(() => [] as ActiveLockedLeadInfo[]),
+      fetchRecentCallHistory(orgId, 48).catch(() => [] as RecentCallHistoryInfo[]),
+      fetchAutoDialCampaigns(orgId).catch(() => [] as AutoDialCampaign[]),
+    ]).then(([dnc, locked, history, camps]) => {
+      if (!alive) return;
+      setDncPhones(dnc);
+      setActiveLockedLeads(locked);
+      setRecentHistory(history);
+      const activeCamps = camps.filter(c => c.status === 'ready' || c.status === 'running' || c.status === 'paused');
+      setUnfinishedCampaigns(activeCamps);
+      // 오늘 이미 생성된 캠페인이 있으면 기본 캠페인명에 순번 자동 제안
+      const todayCampsCount = camps.filter(c => c.name.includes(todayStr)).length;
+      if (todayCampsCount > 0) {
+        setName(`[${todayStr}] 오토콜 ${todayCampsCount + 1}차 집중 캠페인`);
+      }
+    });
     return () => { alive = false; };
-  }, [isOpen]);
+  }, [isOpen, orgId, todayStr]);
 
   // 상담원 배정
   const activeMembers = useMemo(() => {
@@ -100,43 +132,111 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
     return Array.from(set).filter(Boolean);
   }, [cases]);
 
-  // 실시간 타깃 후보 리드 필터링
-  const candidateCases = useMemo(() => {
+  // 실시간 타깃 후보 리드 필터링 (중복 잠금 + 실데이터 쿨타임 + 당일 교차발신 차단)
+  const { candidateCases, filterStats } = useMemo(() => {
     const now = Date.now();
     const recentLimitMs = excludeRecentHours * 3600 * 1000;
 
-    return cases.filter(c => {
-      // 1. 유효 전화번호 확인
-      if (!c.phone || c.phone.replace(/[^0-9]/g, '').length < 9) return false;
+    // 1) 타 캠페인 잠금 맵 (이월 통합 모드면 기존 미완료 캠페인의 잠금은 해제)
+    const lockedCaseIds = new Set<string>();
+    const lockedPhones = new Set<string>();
+    if (!(unfinishedCampaigns.length > 0 && rolloverMode === 'rollover')) {
+      activeLockedLeads.forEach(l => {
+        if (l.caseId) lockedCaseIds.add(l.caseId);
+        if (l.phoneDigits) lockedPhones.add(l.phoneDigits);
+      });
+    }
 
-      // 2. 수신거부 제외: 회사 DNC 등록 번호와 수신정지/수신거부 상태는 항상 제외 (법적 의무)
-      if (dncPhones.has(c.phone.replace(/[^0-9]/g, '')) || isDncStatus(c.status)) return false;
-      if (excludeDnc && (c.status?.includes('거절') || c.status?.includes('진행불가') || c.status?.includes('종결'))) {
+    // 2) 실데이터 최근 발신 이력 맵 (case_id + phone_digits 모두 체크)
+    const historyByCase = new Map<string, RecentCallHistoryInfo>();
+    const historyByPhone = new Map<string, RecentCallHistoryInfo>();
+    recentHistory.forEach(h => {
+      if (h.caseId) {
+        const prev = historyByCase.get(h.caseId);
+        if (!prev || new Date(h.lastCalledAt).getTime() > new Date(prev.lastCalledAt).getTime()) {
+          historyByCase.set(h.caseId, h);
+        }
+      }
+      if (h.phoneDigits) {
+        const prevP = historyByPhone.get(h.phoneDigits);
+        if (!prevP || new Date(h.lastCalledAt).getTime() > new Date(prevP.lastCalledAt).getTime()) {
+          historyByPhone.set(h.phoneDigits, h);
+        }
+      }
+    });
+
+    const stats = { dnc: 0, locked: 0, cooldown: 0, crossAgent: 0 };
+    const selectedSet = new Set(selectedAgentIds.map(e => e.trim().toLowerCase()));
+
+    const filtered = cases.filter(c => {
+      const digits = (c.phone || '').replace(/[^0-9]/g, '');
+      if (digits.length < 9) return false;
+
+      // 1. 수신거부/종결 제외
+      if (dncPhones.has(digits) || isDncStatus(c.status)) {
+        stats.dnc++;
+        return false;
+      }
+      if (excludeDnc && (c.status?.includes('거절') || c.status?.includes('진행불가') || c.status?.includes('종결') || c.status?.includes('결번'))) {
+        stats.dnc++;
         return false;
       }
 
-      // 3. 회차 필터
+      // 2. 회차/상태 필터
       if (selectedBatches.length > 0) {
         const bName = (c as any).batchName || c.inflowPath || '';
         if (!selectedBatches.includes(bName)) return false;
       }
-
-      // 4. 상태 필터
       if (selectedStatuses.length > 0) {
         const cStatus = c.status || '신규';
         const matches = selectedStatuses.some(st => cStatus.includes(st));
         if (!matches) return false;
       }
 
-      // 5. 최근 N시간 내 통화 건 제외
-      if (excludeRecentHours > 0 && c.lastContactDate) {
-        const lastMs = new Date(c.lastContactDate).getTime();
-        if (now - lastMs < recentLimitMs) return false;
+      // 3. 타 활성 캠페인 중복 잠금(Queue Lock)
+      if (lockedCaseIds.has(c.caseId) || lockedPhones.has(digits)) {
+        stats.locked++;
+        return false;
+      }
+
+      // 4. 실데이터 스팸 방지 쿨타임 & 당일 타 상담원 교차 발신 차단
+      const hist = historyByCase.get(c.caseId) || historyByPhone.get(digits);
+      if (hist) {
+        if (cooldownPolicy === 'strict' && hist.todayCallCount > 0) {
+          stats.cooldown++;
+          return false;
+        }
+        if (excludeRecentHours > 0 && hist.lastCalledAt) {
+          const lastMs = new Date(hist.lastCalledAt).getTime();
+          if (now - lastMs < recentLimitMs) {
+            stats.cooldown++;
+            return false;
+          }
+        }
+        if (cooldownPolicy === 'standard' && hist.todayCallCount > 0 && hist.calledTodayByAgent) {
+          // 오늘 이미 다른 상담원이 발신한 건은: 동일 상담원이 이번 캠페인에 없으면 제외,
+          // 있고 여러 명일 때도 타 상담원에게 넘어가지 않도록 아래 배정 시 제어(단, 1명 이상 다른 상담원이 섞이면 교차방지를 위해 본인만 허용)
+          const callerEmail = hist.calledTodayByAgent.toLowerCase();
+          if (!selectedSet.has(callerEmail)) {
+            stats.crossAgent++;
+            return false;
+          }
+          // 오늘 발신자와 리드 현재 담당자가 다른 경우 교차 발신 위험이 있으므로, 선택 인원이 2명 이상이면 제외해 안전 보장
+          if (selectedSet.size > 1) {
+            const ownerMember = activeMembers.find(m => m.userId === c.assignedUserId);
+            if (!ownerMember || ownerMember.email.toLowerCase() !== callerEmail) {
+              stats.crossAgent++;
+              return false;
+            }
+          }
+        }
       }
 
       return true;
     });
-  }, [cases, selectedBatches, selectedStatuses, excludeRecentHours, excludeDnc, dncPhones]);
+
+    return { candidateCases: filtered, filterStats: stats };
+  }, [cases, selectedBatches, selectedStatuses, excludeRecentHours, cooldownPolicy, excludeDnc, dncPhones, activeLockedLeads, recentHistory, unfinishedCampaigns.length, rolloverMode, selectedAgentIds, activeMembers]);
 
   // 상담원별 배정 건수 계산
   const agentQuotas = useMemo(() => {
@@ -205,6 +305,15 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
 
     setIsSubmitting(true);
     try {
+      // 미완료 캠페인 이월 통합 선택 시 기존 미완료 캠페인들을 먼저 마감 처리
+      let rolledOverCount = 0;
+      if (unfinishedCampaigns.length > 0 && rolloverMode === 'rollover') {
+        for (const oldCamp of unfinishedCampaigns) {
+          const ids = await rolloverCampaign(oldCamp.id);
+          rolledOverCount += ids.length;
+        }
+      }
+
       const allocations = selectedAgentIds.map(email => {
         const member = activeMembers.find(m => m.email === email);
         return {
@@ -224,6 +333,7 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
           statuses: selectedStatuses,
           excludeRecentHours,
           excludeDnc,
+          cooldownPolicy,
         },
         pacing,
         allocations,
@@ -233,6 +343,7 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
 
       showToast(
         `캠페인이 생성되었습니다! (총 ${res.totalAssigned}건 배정` +
+        (rolledOverCount > 0 ? ` · 기존 미발신 ${rolledOverCount}건 이월 통합` : '') +
         (res.reassignedCount > 0 ? ` · ${res.reassignedCount}건 담당을 발신 상담원으로 변경` : '') +
         (res.excludedCount > 0 ? ` · 다른 상담원 담당 ${res.excludedCount}건 제외` : '') + ')',
         'success'
@@ -279,6 +390,47 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
 
         {/* 본문 스크롤 영역 */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6 custom-scrollbar text-xs">
+          {/* 0. 미완료 캠페인 감지 & 이월 안내 배너 */}
+          {unfinishedCampaigns.length > 0 && (
+            <div className="p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-300/60 dark:border-amber-700/50 space-y-2.5">
+              <div className="flex items-start gap-2.5">
+                <AlertCircle size={16} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <p className="text-xs font-bold text-foreground">
+                    아직 완료되지 않은 기존 캠페인이 {unfinishedCampaigns.length}건 있습니다
+                    <span className="ml-1.5 font-normal text-muted-foreground">
+                      ({unfinishedCampaigns.map(c => `${c.name} ${c.completedLeads}/${c.totalLeads}`).join(', ')})
+                    </span>
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setRolloverMode('rollover')}
+                      className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
+                        rolloverMode === 'rollover'
+                          ? 'bg-primary text-primary-foreground border-primary shadow-2xs'
+                          : 'bg-card text-muted-foreground border-border hover:text-foreground'
+                      }`}
+                    >
+                      ✓ 기존 캠페인 마감 + 잔여 DB 이월 통합 (추천)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRolloverMode('separate')}
+                      className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
+                        rolloverMode === 'separate'
+                          ? 'bg-primary text-primary-foreground border-primary shadow-2xs'
+                          : 'bg-card text-muted-foreground border-border hover:text-foreground'
+                      }`}
+                    >
+                      기존 유지 + 겹치지 않는 DB로 별도 생성
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* 1. 캠페인 기본명 */}
           <div>
             <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-2">
@@ -295,14 +447,21 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
 
           {/* 2. 대상 리드 필터링 & 추출 미리보기 */}
           <div className="p-5 sm:p-6 bg-muted/30 rounded-2xl border border-border space-y-5">
-            <div className="flex items-center justify-between pb-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
               <span className="text-xs font-semibold text-foreground uppercase tracking-wider flex items-center gap-1.5">
                 <Filter size={14} className="text-primary" />
                 2. 타깃 리드 필터링 (Target DB)
               </span>
-              <span className="text-xs font-semibold font-mono px-3 py-1 bg-primary/10 text-primary border border-primary/20 rounded-full shadow-2xs">
-                추출 대상: 총 {candidateCases.length.toLocaleString()}건
-              </span>
+              <div className="flex items-center gap-2 flex-wrap">
+                {(filterStats.locked > 0 || filterStats.cooldown > 0 || filterStats.crossAgent > 0 || filterStats.dnc > 0) && (
+                  <span className="text-[11px] font-mono text-muted-foreground">
+                    제외: 타캠페인 {filterStats.locked} · 쿨타임 {filterStats.cooldown} · 교차발신 {filterStats.crossAgent} · DNC/종결 {filterStats.dnc}
+                  </span>
+                )}
+                <span className="text-xs font-semibold font-mono px-3 py-1 bg-primary/10 text-primary border border-primary/20 rounded-full shadow-2xs">
+                  추출 대상: 총 {candidateCases.length.toLocaleString()}건
+                </span>
+              </div>
             </div>
 
             {/* 상태 선택 */}
@@ -377,8 +536,30 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
               </div>
             )}
 
-            {/* 제외 조건 */}
-            <div className="pt-4 mt-1 border-t border-border flex flex-wrap items-center gap-6 text-xs text-muted-foreground">
+            {/* 스팸 방지 쿨타임 & 제외 조건 */}
+            <div className="pt-4 mt-1 border-t border-border space-y-3 text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold text-foreground mr-1">스팸 방지 보호:</span>
+                {([
+                  { id: 'standard', label: '표준 (당일 타 상담원 교차 차단 + 쿨타임)' },
+                  { id: 'strict', label: '엄격 (오늘 발신 건 전부 제외)' },
+                  { id: 'free', label: '자유 (시간 쿨타임만 적용)' },
+                ] as const).map(opt => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setCooldownPolicy(opt.id)}
+                    className={`px-2.5 py-1 rounded-md border text-[11px] font-semibold transition-all cursor-pointer ${
+                      cooldownPolicy === opt.id
+                        ? 'bg-primary text-primary-foreground border-primary'
+                        : 'bg-card text-muted-foreground border-border hover:text-foreground'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-6">
               <label className="flex items-center gap-2 cursor-pointer select-none hover:text-foreground transition-colors py-0.5">
                 <input
                   type="checkbox"
@@ -408,6 +589,7 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
                 />
                 <span>다른 상담원 담당 리드 제외 (본인 담당 + 미배정 리드만)</span>
               </label>
+              </div>
             </div>
           </div>
 
@@ -466,6 +648,7 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
                         >
                           {isSelected && <Check size={12} />}
                         </div>
+                        <MemberAvatar src={member.avatarUrl} name={member.displayName} size="sm" />
                         <span className="font-semibold text-sm text-foreground">
                           {member.displayName}
                         </span>
