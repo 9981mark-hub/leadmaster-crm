@@ -17,6 +17,7 @@ import { getStandardRoleInfo, StandardRoleInfo } from '../../services/org';
 import { AgentPayrollModal } from './AgentPayrollModal';
 import { AgentPayslipModal } from './AgentPayslipModal';
 import { useToast } from '../../contexts/ToastContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { exportToExcel } from '../../utils/xlsxExport';
 import { MemberAvatar } from '../common/MemberAvatar';
 
@@ -32,6 +33,19 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
     isDark = false
 }) => {
     const { showToast } = useToast();
+    const { org, isPlatformAdmin } = useAuth();
+    const isOwnerOrExec = isPlatformAdmin || org?.role === 'owner' || (org?.role === 'admin' && (org?.adminPermissions?.tier || 1) >= 3);
+
+    // 팀장(Tier 1/2)에게는 대표이사(owner) 및 총괄(Tier 3)의 근태·실적·급여를 숨김
+    const visibleMembers = useMemo(() => {
+        if (isOwnerOrExec) return members;
+        return members.filter(m => {
+            if (m.role === 'owner') return false;
+            if (m.role === 'admin' && (m.adminPermissions?.tier || 1) >= 3) return false;
+            return true;
+        });
+    }, [members, isOwnerOrExec]);
+
     const [loading, setLoading] = useState(true);
     const [attendanceList, setAttendanceList] = useState<AttendanceItem[]>([]);
     const [payrollProfiles, setPayrollProfiles] = useState<Record<string, AgentPayrollProfile>>({});
@@ -85,7 +99,7 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
 
     // 상담원별 급여 및 실적 계산 매트릭스 생성
     const agentCalculations = useMemo(() => {
-        return members
+        return visibleMembers
             .map(m => {
                 // 해당 상담원에게 배정된 케이스 (선택된 월 기준)
                 const agentCases = cases.filter(c => {
@@ -143,7 +157,7 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
                 if (aActive !== bActive) return aActive - bActive;
                 return b.calc.netPay - a.calc.netPay;
             });
-    }, [members, cases, attendanceList, payrollProfiles, selectedMonth, statusFilter, attendanceDaysMap, callStatsMap]);
+    }, [visibleMembers, cases, attendanceList, payrollProfiles, selectedMonth, statusFilter, attendanceDaysMap, callStatsMap]);
 
     // 전체 KPI 합계
     const summaryKPI = useMemo(() => {
@@ -157,7 +171,7 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
         let mealCount = 0;
         let offCount = 0;
 
-        const activeOnly = members.filter(m => m.status === 'active');
+        const activeOnly = visibleMembers.filter(m => m.status === 'active');
         activeOnly.forEach(m => {
             const att = attendanceList.find(a => a.userId === m.userId);
             const st = att?.currentStatus || 'off';
@@ -187,7 +201,7 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
             offCount,
             totalMembers: activeOnly.length
         };
-    }, [members, attendanceList, agentCalculations]);
+    }, [visibleMembers, attendanceList, agentCalculations]);
 
     // 전직원 급여대장 엑셀 다운로드
     const handleDownloadPayrollRegister = () => {
