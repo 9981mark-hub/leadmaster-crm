@@ -938,10 +938,13 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
                 {/* 통화 타이머 카운터 */}
                 <div className="font-mono text-2xl font-black text-white flex items-center gap-2">
                   <Clock size={20} className="text-indigo-600 dark:text-indigo-400" />
-                  {hudState === 'talking' ? (
+                  {/* 2026-12-08 [KIRO]: PC 원격 모드는 폰에서 통화가 시작된 뒤부터만 시간을 센다 (대기 시간은 표시 안 함) */}
+                  {hudState === 'talking' || (isRemoteMode && hudState === 'wrapup') ? (
                     <span>{String(Math.floor(talkSeconds / 60)).padStart(2, '0')}:{String(talkSeconds % 60).padStart(2, '0')}</span>
+                  ) : isRemoteMode ? (
+                    <span className="text-sm font-bold text-gray-500">통화 전</span>
                   ) : (
-                    <span>00:{String(isRemoteMode ? Math.min(remoteWaitSec, 99) : ringSeconds).padStart(2, '0')}</span>
+                    <span>00:{String(ringSeconds).padStart(2, '0')}</span>
                   )}
                 </div>
               </div>
@@ -962,7 +965,9 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
                   </div>
                   <div className="text-sm font-mono text-indigo-300 mt-1 flex items-center gap-2">
                     <span>{currentQueueItem.phone}</span>
-                    <span className="text-xs text-gray-500">· 010 스마트폰 자동 발신</span>
+                    <span className="text-xs text-gray-500">
+                      · {isRemoteMode ? (phoneAutoPlace ? '폰에서 자동 발신' : '폰에서 통화 버튼으로 발신') : '스마트폰 자동 발신'}
+                    </span>
                   </div>
                 </div>
 
