@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Layout, AlertTriangle } from 'lucide-react';
 import { Case, CaseStatus, ReminderItem, MemoItem, RecordingItem } from '../types';
 import { useCase, usePartners, useInboundPaths, useStatuses, useSecondaryStatuses, useTertiaryStatuses, useUpdateCaseMutation, UPDATE_CASE_MUTATION_KEY } from '../services/queries';
@@ -45,7 +45,14 @@ export default function CaseDetail() {
     const { confirm } = useConfirmDialog();
 
     // UI State
-    const [activeTab, setActiveTab] = useState<'info' | 'summary' | 'settlement' | 'timeline' | 'calls_sms' | 'recordings'>('info');
+    // ?tab=recordings 로 들어오면 그 탭부터 (AI 요약 완료 알림의 [요약 보기])
+    const [searchParams] = useSearchParams();
+    const [activeTab, setActiveTab] = useState<'info' | 'summary' | 'settlement' | 'timeline' | 'calls_sms' | 'recordings'>(
+        () => (searchParams.get('tab') === 'recordings' ? 'recordings' : 'info')
+    );
+    useEffect(() => {
+        if (searchParams.get('tab') === 'recordings') setActiveTab('recordings');
+    }, [caseId, searchParams]);
     const [toast, setToast] = useState<{ msg: string, type: 'success' | 'error' } | null>(null);
     const [isCmdPaletteOpen, setIsCmdPaletteOpen] = useState(false);
     const [isDeliverOpen, setIsDeliverOpen] = useState(false);

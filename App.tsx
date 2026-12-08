@@ -35,6 +35,7 @@ import { CommandPalette } from './components/CommandPalette';
 import { NoticeBanner } from './components/NoticeBanner';
 import ExpiringRecordingsBanner from './components/recordings/ExpiringRecordingsBanner';
 import TrialEndingBanner from './components/billing/TrialEndingBanner';
+import RecordingAiWatcher from './components/recordings/RecordingAiWatcher';
 import RecordingBackupCenterModal from './components/recordings/RecordingBackupCenterModal';
 import { ConsultationQuickDesk } from './components/quick-tool/ConsultationQuickDesk';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -214,6 +215,9 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         />
 
         <NoticeBanner />
+
+        {/* 내 통화 녹음 AI 정리 진행 알림 (정리 중 → 완료/실패) */}
+        <RecordingAiWatcher userId={org?.userId} />
 
         {/* 무료 체험 종료 3일 전 안내 (대표·총괄) */}
         <TrialEndingBanner orgId={org?.orgId || ''} canSee={isOwnerOrTier3(org, isPlatformAdmin) && !isPlatformAdmin} />
