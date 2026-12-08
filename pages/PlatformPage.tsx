@@ -976,20 +976,18 @@ export default function PlatformPage() {
           })}
         </div>
 
-        {/* 데스크톱 테이블 */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-sm min-w-[1150px]">
+        {/* 데스크톱 테이블 (좌우 스크롤 없이 한눈에 들어오도록 컴팩트 구성) */}
+        <div className="hidden md:block">
+          <table className="w-full text-xs table-auto">
             <thead className="bg-muted/40 text-muted-foreground text-left border-b border-border text-2xs font-mono select-none">
               <tr>
-                <th className="p-3.5 whitespace-nowrap min-w-[180px]">회사명</th>
-                <th className="p-3.5 whitespace-nowrap min-w-[105px]">상태</th>
-                <th className="p-3.5 whitespace-nowrap min-w-[180px]">대표 계정 (초대)</th>
-                <th className="p-3.5 text-right whitespace-nowrap min-w-[115px]">활성 / 전체 멤버</th>
-                <th className="p-3.5 text-right whitespace-nowrap min-w-[130px]">당월 청구 예정액</th>
-                <th className="p-3.5 text-right whitespace-nowrap min-w-[95px]">보유 리드</th>
-                <th className="p-3.5 whitespace-nowrap min-w-[100px]">텔레그램 봇</th>
-                <th className="p-3.5 whitespace-nowrap min-w-[110px]">등록일</th>
-                <th className="p-3.5 text-right whitespace-nowrap min-w-[280px]">액션</th>
+                <th className="px-3 py-2.5 whitespace-nowrap">회사명</th>
+                <th className="px-2.5 py-2.5 whitespace-nowrap">상태</th>
+                <th className="px-2.5 py-2.5 whitespace-nowrap">대표 계정</th>
+                <th className="px-2.5 py-2.5 text-right whitespace-nowrap">멤버 · 리드</th>
+                <th className="px-2.5 py-2.5 text-right whitespace-nowrap">당월 청구</th>
+                <th className="px-2.5 py-2.5 whitespace-nowrap">봇 · 등록일</th>
+                <th className="px-3 py-2.5 text-right whitespace-nowrap">관리</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -1000,68 +998,65 @@ export default function PlatformPage() {
 
                 return (
                   <tr key={o.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-750/30 transition-colors">
-                    <td className="p-3.5 font-medium text-gray-900 dark:text-white whitespace-nowrap">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold">{o.name}</span>
+                    <td className="px-3 py-3 font-medium text-gray-900 dark:text-white">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-bold text-sm">{o.name}</span>
                         {isHq && (
-                          <span className="px-1.5 py-0.5 text-xs font-bold text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/40 rounded">
+                          <span className="px-1.5 py-0.5 text-[10px] font-bold text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/40 rounded">
                             본사(면제)
                           </span>
                         )}
                       </div>
                       {/* 권한 요약 칩 표시 */}
                       {!isHq && permissionsMap[o.id] && (
-                        <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-                          <span className={`text-xs px-1.5 py-0.2 rounded font-semibold ${
+                        <div className="flex items-center gap-1 mt-1 flex-wrap">
+                          <span className={`text-[10px] px-1.5 py-0.2 rounded font-semibold ${
                             permissionsMap[o.id].settlementEnabled
                               ? 'bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-800'
                               : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 line-through'
                           }`}>
-                            광고비·정산 {permissionsMap[o.id].settlementEnabled ? 'ON' : 'OFF'}
+                            정산 {permissionsMap[o.id].settlementEnabled ? 'ON' : 'OFF'}
                           </span>
-                          <span className={`text-xs px-1.5 py-0.2 rounded font-semibold ${
+                          <span className={`text-[10px] px-1.5 py-0.2 rounded font-semibold ${
                             permissionsMap[o.id].autoDialEnabled
                               ? 'bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-300 dark:border-blue-800'
                               : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 line-through'
                           }`}>
                             오토콜 {permissionsMap[o.id].autoDialEnabled ? 'ON' : 'OFF'}
                           </span>
-                          <span className={`text-xs px-1.5 py-0.2 rounded font-semibold ${
+                          <span className={`text-[10px] px-1.5 py-0.2 rounded font-semibold ${
                             permissionsMap[o.id].aiTrainingEnabled
                               ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
                               : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 line-through'
                           }`}>
                             AI교육 {permissionsMap[o.id].aiTrainingEnabled ? 'ON' : 'OFF'}
                           </span>
-                          <span className="text-2xs text-muted-foreground" title="기능 스위치는 현재 저장·표시만 됩니다. 실제로 막으려면 사용 중지를 쓰세요.">
-                            (표시만)
-                          </span>
                         </div>
                       )}
                     </td>
-                    <td className="p-3.5 whitespace-nowrap">
+                    <td className="px-2.5 py-3 whitespace-nowrap">
                       {o.status === 'active' ? (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-md border border-emerald-200/60 dark:border-emerald-800/40 whitespace-nowrap">
-                          <CheckCircle2 size={12} className="shrink-0" /> 정상 가동
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md border border-emerald-200/60 dark:border-emerald-800/40 whitespace-nowrap">
+                          <CheckCircle2 size={11} className="shrink-0" /> 정상 가동
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 px-2.5 py-1 rounded-md border border-red-200/60 dark:border-red-800/40 whitespace-nowrap">
-                          <Ban size={12} className="shrink-0" /> {(permissionsMap[o.id] as any)?.suspendedReason === 'trial_expired' ? '체험 만료 중지' : '사용 중지'}
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 px-2 py-0.5 rounded-md border border-red-200/60 dark:border-red-800/40 whitespace-nowrap">
+                          <Ban size={11} className="shrink-0" /> {(permissionsMap[o.id] as any)?.suspendedReason === 'trial_expired' ? '체험 만료 중지' : '사용 중지'}
                         </span>
                       )}
                       {/* 무료 체험 (14일, 만료 시 자동 중지) · HOST 1주 연장 */}
                       {!isHq && permissionsMap[o.id]?.trialExpiresAt && (() => {
                         const left = Math.ceil((new Date(permissionsMap[o.id].trialExpiresAt!).getTime() - Date.now()) / 86400000);
                         return (
-                          <div className="mt-1 flex items-center gap-1.5 whitespace-nowrap">
-                            <span className={`text-2xs font-semibold ${left > 3 ? 'text-amber-600' : 'text-red-600'}`}>
+                          <div className="mt-1 flex items-center gap-1 whitespace-nowrap">
+                            <span className={`text-[11px] font-semibold ${left > 3 ? 'text-amber-600' : 'text-red-600'}`}>
                               {left > 0 ? `체험 ${left}일 남음` : '체험 만료'}
                             </span>
                             <button
                               type="button"
                               onClick={() => extendTrial(o)}
                               disabled={busy}
-                              className="px-1.5 py-0.5 text-2xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-md hover:bg-amber-100 disabled:opacity-50 cursor-pointer"
+                              className="px-1.5 py-0.2 text-[10px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded hover:bg-amber-100 disabled:opacity-50 cursor-pointer"
                               title="무료 체험 1주 연장 (만료됐으면 지금부터 7일, 체험 만료로 중지된 회사는 즉시 다시 사용 가능)"
                             >
                               +1주
@@ -1070,128 +1065,126 @@ export default function PlatformPage() {
                         );
                       })()}
                     </td>
-                    <td className="p-3.5 text-xs text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                    <td className="px-2.5 py-3 text-xs text-gray-600 dark:text-gray-300">
                       {o.ownerInviteEmail ? (
-                        <div className="flex flex-col gap-1">
-                          <div 
-                            className="font-mono text-xs text-gray-900 dark:text-gray-100 select-all truncate max-w-[240px] whitespace-nowrap" 
+                        <div className="flex flex-col gap-0.5">
+                          <div
+                            className="font-mono text-xs text-gray-900 dark:text-gray-100 select-all truncate max-w-[170px]"
                             title={o.ownerInviteEmail}
                           >
                             {o.ownerInviteEmail}
                           </div>
-                          <div className="flex items-center gap-1.5 text-xs whitespace-nowrap">
+                          <div className="flex items-center gap-1 text-[11px] whitespace-nowrap">
                             {o.ownerInviteAccepted ? (
-                              <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold whitespace-nowrap">
+                              <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
                                 가입 완료
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-semibold whitespace-nowrap">
+                              <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-semibold">
                                 <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
-                                초대 수락 대기
+                                초대 대기
                               </span>
                             )}
                           </div>
                         </div>
                       ) : (
-                        <span className="text-gray-500 dark:text-gray-400 whitespace-nowrap">-</span>
+                        <span className="text-gray-500 dark:text-gray-400">-</span>
                       )}
                     </td>
-                    <td className="p-3.5 text-right font-mono tabular-nums text-gray-900 dark:text-gray-100 whitespace-nowrap">
-                      <span className="font-bold text-blue-600 dark:text-blue-400">{o.activeMembers}</span> / {o.members}명
+                    <td className="px-2.5 py-3 text-right font-mono tabular-nums whitespace-nowrap">
+                      <div className="text-gray-900 dark:text-gray-100">
+                        <span className="font-bold text-blue-600 dark:text-blue-400">{o.activeMembers}</span> / {o.members}명
+                      </div>
+                      <div className="text-[11px] text-gray-500 dark:text-gray-400">
+                        {o.cases.toLocaleString()}건
+                      </div>
                     </td>
-                    <td className="p-3.5 text-right font-mono tabular-nums font-bold whitespace-nowrap">
+                    <td className="px-2.5 py-3 text-right font-mono tabular-nums font-bold whitespace-nowrap">
                       {isHq ? (
-                        <span className="text-gray-500 dark:text-gray-400 text-xs font-normal whitespace-nowrap">본사 운영</span>
+                        <span className="text-gray-500 dark:text-gray-400 text-xs font-normal">본사 운영</span>
                       ) : (
-                        <div className="whitespace-nowrap">
-                          <span className="text-gray-900 dark:text-white font-mono">
-                            ₩ {monthlyBill.toLocaleString()} 원
+                        <div>
+                          <span className="text-gray-900 dark:text-white">
+                            ₩{monthlyBill.toLocaleString()}
                           </span>
-                          <div className="text-xs text-gray-500 dark:text-gray-400 font-normal whitespace-nowrap font-mono">
-                            (₩ {bill.unitPrice.toLocaleString()}원/석 • {bill.tierName})
+                          <div className="text-[10px] text-gray-500 dark:text-gray-400 font-normal">
+                            ₩{bill.unitPrice.toLocaleString()}/석 · {bill.tierName}
                           </div>
                         </div>
                       )}
                     </td>
-                    <td className="p-3.5 text-right font-mono tabular-nums text-gray-700 dark:text-gray-300 whitespace-nowrap">
-                      {o.cases.toLocaleString()}건
+                    <td className="px-2.5 py-3 text-xs whitespace-nowrap">
+                      <div>
+                        {isHq ? (
+                          <span className="text-blue-600 font-medium">본사 봇</span>
+                        ) : o.hasTelegramBot ? (
+                          <span className="text-emerald-600 font-medium">연동 완료</span>
+                        ) : (
+                          <span className="text-gray-500 dark:text-gray-400">미등록</span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-gray-500 font-mono tabular-nums mt-0.5">
+                        {fmtDate(o.createdAt)}
+                      </div>
                     </td>
-                    <td className="p-3.5 text-xs whitespace-nowrap">
-                      {isHq ? (
-                        <span className="text-blue-600 font-medium whitespace-nowrap">본사 봇</span>
-                      ) : o.hasTelegramBot ? (
-                        <span className="text-emerald-600 font-medium whitespace-nowrap">연동 완료</span>
-                      ) : (
-                        <span className="text-gray-500 dark:text-gray-400 whitespace-nowrap">미등록</span>
-                      )}
-                    </td>
-                    <td className="p-3.5 text-xs text-gray-500 font-mono tabular-nums whitespace-nowrap">
-                      {fmtDate(o.createdAt)}
-                    </td>
-                    <td className="p-3.5 text-right whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                    <td className="px-3 py-3 text-right">
+                      <div className="flex flex-wrap items-center justify-end gap-1 max-w-[230px] ml-auto">
                         {!isHq && o.ownerInviteEmail && (
-                          o.ownerInviteAccepted ? (
-                            <button
-                              onClick={() => handleSendApprovalEmail(o.name, o.ownerInviteEmail!)}
-                              className="px-2.5 py-1 text-xs text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg inline-flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer whitespace-nowrap shrink-0"
-                              title="이미 가입 완료된 테넌트입니다. 필요 시 접속 주소 및 안내 메일을 재발송합니다."
-                            >
-                              <Mail size={12} className="shrink-0" /> 재안내
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => handleSendApprovalEmail(o.name, o.ownerInviteEmail!)}
-                              className="px-2.5 py-1 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/60 rounded-lg inline-flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer whitespace-nowrap shrink-0"
-                              title="대표자 이메일로 14일 무료체험 승인 안내 메일 발송 및 클립보드 복사"
-                            >
-                              <Mail size={12} className="shrink-0" /> 승인 메일
-                            </button>
-                          )
+                          <button
+                            onClick={() => handleSendApprovalEmail(o.name, o.ownerInviteEmail!)}
+                            className={`px-2 py-1 text-[11px] rounded-md inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap border ${
+                              o.ownerInviteAccepted
+                                ? 'text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-800/80 border-gray-200 dark:border-gray-700 hover:bg-gray-100'
+                                : 'font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800 hover:bg-blue-100'
+                            }`}
+                            title={o.ownerInviteAccepted ? '접속 주소 및 안내 메일 재발송' : '14일 무료체험 승인 안내 메일 발송'}
+                          >
+                            <Mail size={11} className="shrink-0" /> {o.ownerInviteAccepted ? '재안내' : '승인메일'}
+                          </button>
                         )}
                         {!isHq && (
                           <button
                             onClick={() => setSelectedOrgForPerm(o)}
-                            className="px-2.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 rounded-lg inline-flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer whitespace-nowrap shrink-0"
-                            title="광고비/정산 등 5대 기능 권한 및 라이선스 설정"
+                            className="px-2 py-1 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 rounded-md inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                            title="5대 기능 권한 및 라이선스 설정"
                           >
-                            <Settings size={12} className="shrink-0" /> 권한 설정
+                            <Settings size={11} className="shrink-0" /> 권한
                           </button>
                         )}
                         {!isHq && (
                           <button
                             onClick={() => applyPresets(o)}
                             disabled={busy}
-                            className="px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-lg inline-flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer whitespace-nowrap shrink-0"
-                            title="빠진 기본 설정(상태 단계·녹음 자동 업로드·AI 상한)만 채웁니다"
+                            className="px-2 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 rounded-md inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                            title="빠진 기본 설정만 채웁니다"
                           >
-                            <RotateCcw size={12} className="shrink-0" /> 기본 설정
+                            <RotateCcw size={11} className="shrink-0" /> 기본설정
                           </button>
                         )}
                         {!isHq && (
                           <button
                             onClick={() => copyInvoice(o)}
-                            className="px-2.5 py-1 text-xs font-semibold text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg inline-flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer whitespace-nowrap shrink-0"
+                            className="px-2 py-1 text-[11px] font-semibold text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-100 rounded-md inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                             title="공식 청구서 마크다운 복사"
                           >
-                            <FileText size={12} className="shrink-0" /> 청구서 복사
+                            <FileText size={11} className="shrink-0" /> 청구서
                           </button>
                         )}
                         {!isHq && (
                           <button
                             onClick={() => toggleStatus(o)}
                             disabled={busy}
-                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer whitespace-nowrap shrink-0 ${
+                            className={`px-2 py-1 rounded-md text-[11px] font-semibold border inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
                               o.status === 'active'
-                                ? 'text-red-600 dark:text-red-400 border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/50'
-                                : 'text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
+                                ? 'text-red-600 dark:text-red-400 border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 hover:bg-red-100'
+                                : 'text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 hover:bg-emerald-100'
                             }`}
                           >
                             {o.status === 'active' ? (
-                              <><Ban size={12} className="shrink-0" /> 중지</>
+                              <><Ban size={11} className="shrink-0" /> 중지</>
                             ) : (
-                              <><RotateCcw size={12} className="shrink-0" /> 재개</>
+                              <><RotateCcw size={11} className="shrink-0" /> 재개</>
                             )}
                           </button>
                         )}
@@ -1202,7 +1195,7 @@ export default function PlatformPage() {
               })}
               {!loading && orgs.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="p-8 text-center text-gray-500 dark:text-gray-400">
+                  <td colSpan={7} className="p-8 text-center text-gray-500 dark:text-gray-400">
                     등록된 고객 회사가 없습니다.
                   </td>
                 </tr>
