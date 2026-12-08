@@ -67,8 +67,33 @@ export const ConfirmDialogProvider: React.FC<{ children: ReactNode }> = ({ child
         showInput: false,
       });
     };
+    const handleSystemConfirm = (e: Event) => {
+      const detail = (e as CustomEvent<{
+        title?: string;
+        message: string;
+        type?: AlertType;
+        confirmText?: string;
+        cancelText?: string;
+        resolve?: (ok: boolean) => void;
+      }>).detail;
+      if (!detail?.message || !detail.resolve) return;
+      setDialogState({
+        isOpen: true,
+        title: detail.title || '확인 요청',
+        message: detail.message,
+        type: detail.type || 'warning',
+        confirmText: detail.confirmText || '확인',
+        cancelText: detail.cancelText || '취소',
+        showInput: false,
+        resolve: detail.resolve,
+      });
+    };
     window.addEventListener('lm:system-alert', handleSystemAlert);
-    return () => window.removeEventListener('lm:system-alert', handleSystemAlert);
+    window.addEventListener('lm:system-confirm', handleSystemConfirm);
+    return () => {
+      window.removeEventListener('lm:system-alert', handleSystemAlert);
+      window.removeEventListener('lm:system-confirm', handleSystemConfirm);
+    };
   }, []);
 
   const confirm = useCallback((options: ConfirmDialogOptions | string): Promise<boolean> => {

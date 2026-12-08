@@ -253,14 +253,14 @@ export const CaseListTable: React.FC<CaseListTableProps> = ({
         logAccess('case_view', { caseId, detail: { unmasked_list_view: true } });
     };
 
-    const handlePhoneClick = (e: React.MouseEvent, customerName: string, phone: string, caseId?: string) => {
+    const handlePhoneClick = async (e: React.MouseEvent, customerName: string, phone: string, caseId?: string) => {
         e.preventDefault();
         e.stopPropagation();
         if (caseId) setUnmaskedCases(prev => new Set(prev).add(caseId));
         // 모바일에서는 팝업 없이 바로 전화 연결 (Android 앱 WebView에서 tel: 처리)
         const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
         if (isMobile) {
-            if (!confirmNightManualCall()) return;
+            if (!(await confirmNightManualCall())) return;
             window.location.href = `tel:${phone.replace(/[^0-9+]/g, '')}`;
             return;
         }

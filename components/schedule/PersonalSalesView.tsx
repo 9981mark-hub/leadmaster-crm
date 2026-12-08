@@ -241,12 +241,12 @@ export const PersonalSalesView: React.FC<PersonalSalesViewProps> = ({
   }, [scopedCases, selectedDate]);
 
   // 연락처 클릭
-  const handlePhoneClick = (e: React.MouseEvent, customerName: string, phone: string) => {
+  const handlePhoneClick = async (e: React.MouseEvent, customerName: string, phone: string) => {
     e.preventDefault();
     e.stopPropagation();
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     if (isMobile) {
-      if (!confirmNightManualCall()) return;
+      if (!(await confirmNightManualCall())) return;
       window.location.href = `tel:${phone.replace(/[^0-9+]/g, '')}`;
       return;
     }

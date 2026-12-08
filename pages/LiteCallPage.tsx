@@ -312,7 +312,7 @@ export default function LiteCallPage() {
   // 전화 걸기 핸들러 (모바일/PC 환경 자동 감지 분기)
   const handleDial = async (target: Case) => {
     const cleanPhone = String(target.phone || '').replace(/[^0-9]/g, '');
-    if (!confirmNightManualCall()) return;
+    if (!(await confirmNightManualCall())) return;
     setActiveCase(target);
     setCallElapsed(0);
     setCallStartAt(null);
@@ -608,7 +608,7 @@ export default function LiteCallPage() {
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="font-semibold text-xs md:text-sm tracking-tight text-foreground">오늘 배정된 스마트 오토콜</span>
                 <span className="text-[10px] font-semibold px-2 py-0.2 rounded-full bg-primary/10 text-primary border border-primary/20">
-                  {Math.max(0, myAllocation.allocation.allocatedCount - myAllocation.allocation.completedCount)}건 대기
+                  {Math.max(0, (myAllocation.allocation.targetCount || 0) - (myAllocation.allocation.completedCount || 0))}건 대기
                 </span>
               </div>
               <p className="text-[11px] text-muted-foreground truncate mt-0.5">

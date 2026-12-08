@@ -65,20 +65,50 @@ const WARN_KEY = 'lm_night_manual_call_ok_until';
 
 /**
  * 직접 거는 전화 전에 부르는 야간 경고. 낮이면 바로 true.
- * 야간이면 확인 창을 띄우고, [확인]하면 10분 동안은 다시 묻지 않는다.
+ * 야간이면 우리 스타일 커스텀 확인 모달(lm:system-confirm)을 띄우고, [전화 걸기]하면 10분 동안 다시 묻지 않는다.
  */
-export const confirmNightManualCall = (): boolean => {
+export const confirmNightManualCall = async (): Promise<boolean> => {
   if (!isNightCallTime()) return true;
   try {
     const until = Number(sessionStorage.getItem(WARN_KEY) || 0);
     if (until > Date.now()) return true;
   } catch { /* ignore */ }
-  const ok = window.confirm(
+
+  const message =
     '지금은 야간(오후 9시~오전 8시)입니다.\n\n' +
     '정보통신망법상 이 시간의 광고성 연락은 고객의 별도 동의가 필요합니다.\n' +
     '고객이 이 시간 통화를 먼저 요청한 경우에만 거세요.\n\n' +
-    '전화를 거시겠습니까?'
-  );
+    '전화를 거시겠습니까?';
+
+  const ok = await new Promise<boolean>((resolve) => {
+    if (typeof window === 'undefined') {
+      resolve(true);
+      return;
+    }
+    let handled = false;
+    window.dispatchEvent(
+      new CustomEvent('lm:system-confirm', {
+        detail: {
+          title: '야간 발신 안내 (오후 9시 ~ 오전 8시)',
+          message,
+          type: 'warning',
+          confirmText: '전화 걸기',
+          cancelText: '취소',
+          resolve: (res: boolean) => {
+            handled = true;
+            resolve(res);
+          },
+        },
+      })
+    );
+    // ConfirmDialogProvider 미마운트 예외 폴백
+    setTimeout(() => {
+      if (!handled && !document.querySelector('[role="dialog"]')) {
+        resolve(window.confirm(message));
+      }
+    }, 80);
+  });
+
   if (ok) {
     try { sessionStorage.setItem(WARN_KEY, String(Date.now() + 10 * 60 * 1000)); } catch { /* ignore */ }
   }

@@ -124,8 +124,8 @@ export const CaseDetailHeader: React.FC<CaseDetailHeaderProps> = ({
         return () => document.removeEventListener('mousedown', h);
     }, [menu]);
 
-    const call = () => {
-        if (isMobileUA() && !confirmNightManualCall()) return; // PC는 전화 확인 창에서 묻는다
+    const call = async () => {
+        if (isMobileUA() && !(await confirmNightManualCall())) return; // PC는 전화 확인 창에서 묻는다
         onEngage?.();
         if (isMobileUA()) { window.location.href = `tel:${phoneDigits}`; return; }
         setShowCallPopup(true);

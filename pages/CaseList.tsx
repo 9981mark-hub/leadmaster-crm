@@ -458,13 +458,13 @@ export default function CaseList() {
     const handleNextDrawer = () => {
         if (hasNextDrawer) setDrawerCase(sortedCases[drawerIndex + 1]);
     };
-    const handleDrawerDial = (target: Case) => {
+    const handleDrawerDial = async (target: Case) => {
         const clean = String(target.phone || '').replace(/[^0-9]/g, '');
         if (!clean) {
             showToast('전화번호가 없습니다.', 'error');
             return;
         }
-        if (!confirmNightManualCall()) return;
+        if (!(await confirmNightManualCall())) return;
         startCall(clean, target.customerName, target.caseId);
         try {
             if (typeof (window as any).AndroidBridge?.makeCall === 'function') {

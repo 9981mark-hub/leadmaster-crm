@@ -445,7 +445,11 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
                       <>
                         <a
                           href={`tel:${item.caseData.phone}`}
-                          onClick={(e) => { if (!confirmNightManualCall()) e.preventDefault(); }}
+                          onClick={async (e) => {
+                            e.preventDefault();
+                            if (!(await confirmNightManualCall())) return;
+                            window.location.href = `tel:${item.caseData.phone}`;
+                          }}
                           className="px-3 py-1 bg-primary hover:bg-primary/90 text-primary-foreground rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs"
                         >
                           <Phone size={12} strokeWidth={1.75} /> 전화걸기
