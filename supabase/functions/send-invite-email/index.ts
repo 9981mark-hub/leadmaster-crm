@@ -379,6 +379,93 @@ serve(async (req: Request) => {
     return json({ ok: true, messageId: sent?.messageId });
   }
 
+  // ── 2026-12-09 [KIRO] 이용료 청구서 메일 (플랫폼 HOST 전용, DB 073 org_invoices) ─────────
+  // 받는 사람은 그 회사의 가입 신청 메일·세금계산서 메일·대표/관리자 계정 메일만 허용.
+  if (body?.action === 'invoice') {
+    const adminSvc = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+    const { data: profile } = await adminSvc.from('user_profiles').select('is_platform_admin').eq('user_id', user.id).maybeSingle();
+    if (!profile?.is_platform_admin) return json({ ok: false, error: '플랫폼 관리자만 보낼 수 있습니다' }, 403);
+
+    const invoiceId = String(body?.invoiceId || '');
+    const toEmail = String(body?.toEmail || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(toEmail)) return json({ ok: false, error: '받는 사람 주소가 올바르지 않습니다' }, 400);
+    const { data: inv } = await adminSvc.from('org_invoices').select('*').eq('id', invoiceId).maybeSingle();
+    if (!inv || inv.status === 'void') return json({ ok: false, error: '청구서를 찾을 수 없습니다' }, 404);
+    const { data: orgRow } = await adminSvc.from('organizations').select('name').eq('id', inv.org_id).maybeSingle();
+
+    // 허용 주소 모으기
+    const allowed = new Set<string>();
+    const { data: apps } = await adminSvc.from('org_applications').select('owner_email, tax_invoice_email').eq('created_org_id', inv.org_id);
+    for (const a of apps || []) { if (a.owner_email) allowed.add(String(a.owner_email).toLowerCase()); if (a.tax_invoice_email) allowed.add(String(a.tax_invoice_email).toLowerCase()); }
+    const { data: tax } = await adminSvc.from('settings').select('value').eq('org_id', inv.org_id).eq('key', 'orgTaxInfo').maybeSingle();
+    const taxMail = (tax?.value as any)?.taxInvoiceEmail;
+    if (taxMail) allowed.add(String(taxMail).toLowerCase());
+    const { data: mems } = await adminSvc.from('org_members').select('user_id').eq('org_id', inv.org_id).in('role', ['owner', 'admin']).eq('status', 'active');
+    for (const m of mems || []) {
+      const { data: u } = await adminSvc.auth.admin.getUserById(m.user_id);
+      if (u?.user?.email) allowed.add(u.user.email.toLowerCase());
+    }
+    if (!allowed.has(toEmail)) return json({ ok: false, error: '이 회사의 대표·관리자·세금계산서 메일로만 보낼 수 있습니다' }, 400);
+
+    const won = (v: number) => `₩${Number(v || 0).toLocaleString('ko-KR')}`;
+    const [yy, mm] = String(inv.billing_month).split('-');
+    const monthLabel = `${yy}년 ${Number(mm)}월`;
+    const remain = Number(inv.total) - Number(inv.paid_amount || 0);
+    const due = String(inv.due_date);
+    const orgName = String(orgRow?.name || '고객사');
+    const lines = (Array.isArray(inv.lines) ? inv.lines : []) as Array<{ label?: string; amount?: number }>;
+    const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const subject = `[리드마스터] ${orgName} ${monthLabel} 이용료 청구서 (${won(inv.total)})`;
+    const textContent = [
+      `${orgName} 대표님, 리드마스터 ${monthLabel} 이용료를 안내드립니다.`,
+      '',
+      `요금제: ${inv.tier_name || '-'} · ${inv.seats}석`,
+      ...lines.map((l) => `- ${l.label || ''}: ${won(Number(l.amount || 0))}`),
+      `공급가 ${won(inv.supply)} · 부가세 ${won(inv.vat)} · 합계 ${won(inv.total)}`,
+      inv.paid_amount ? `입금 확인 ${won(inv.paid_amount)} · 남은 금액 ${won(remain)}` : '',
+      `납부 기한: ${due}`,
+      '',
+      '입금 계좌: 카카오뱅크 3333-35-6862273 (예금주 진성호(몬스터랩))',
+      `입금자명: ${orgName}`,
+      '입금 확인 후 세금계산서(영수)를 발행해 드립니다.',
+      '청구서·입금 내역: https://www.lmaster.xyz/billing',
+      '문의: support@lmaster.xyz',
+    ].filter((s) => s !== '').join('\n');
+    const htmlContent = `<div style="font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;max-width:560px;margin:0 auto;color:#111;line-height:1.6">
+<h2 style="font-size:18px;margin:0 0 12px">${esc(orgName)} ${esc(monthLabel)} 이용료 청구서</h2>
+<table style="width:100%;border-collapse:collapse;font-size:14px">
+<tr><td style="padding:6px 0;color:#555">요금제</td><td style="text-align:right">${esc(inv.tier_name || '-')} · ${esc(inv.seats)}석</td></tr>
+${lines.map((l) => `<tr><td style="padding:4px 0;color:#555">${esc(l.label)}</td><td style="text-align:right">${esc(won(Number(l.amount || 0)))}</td></tr>`).join('')}
+<tr><td style="padding:6px 0;color:#555">공급가 / 부가세</td><td style="text-align:right">${esc(won(inv.supply))} / ${esc(won(inv.vat))}</td></tr>
+<tr><td style="padding:8px 0;font-weight:bold">합계</td><td style="text-align:right;font-weight:bold;font-size:16px">${esc(won(inv.total))}</td></tr>
+${inv.paid_amount ? `<tr><td style="padding:4px 0;color:#555">입금 확인 / 남은 금액</td><td style="text-align:right">${esc(won(inv.paid_amount))} / ${esc(won(remain))}</td></tr>` : ''}
+<tr><td style="padding:6px 0;color:#555">납부 기한</td><td style="text-align:right;font-weight:bold">${esc(due)}</td></tr>
+</table>
+<div style="margin:16px 0;padding:12px;border-radius:8px;background:#f4f6fb;font-size:14px">
+입금 계좌: <b>카카오뱅크 3333-35-6862273</b> (예금주 진성호(몬스터랩))<br>입금자명: ${esc(orgName)}<br>입금 확인 후 세금계산서(영수)를 발행해 드립니다.
+</div>
+<p style="font-size:13px"><a href="https://www.lmaster.xyz/billing">청구서·입금 내역 보기</a> · 문의 support@lmaster.xyz</p>
+</div>`;
+
+    const res = await fetch(BREVO_API_URL, {
+      method: 'POST',
+      headers: { 'accept': 'application/json', 'api-key': brevoApiKey, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        sender: { name: '리드마스터 CRM', email: 'support@lmaster.xyz' },
+        to: [{ email: toEmail }],
+        replyTo: { name: '리드마스터 고객지원팀', email: 'support@lmaster.xyz' },
+        subject, textContent, htmlContent,
+      }),
+    });
+    if (!res.ok) {
+      let reason = `HTTP ${res.status}`;
+      try { const err = await res.json(); reason = err?.message || reason; } catch {}
+      return json({ ok: false, error: `메일 발송 실패: ${reason}` }, 200);
+    }
+    await adminSvc.from('org_billing_events').insert({ org_id: inv.org_id, event: 'invoice_mailed', detail: { invoice_id: inv.id, to: toEmail }, by_user: user.id });
+    return json({ ok: true });
+  }
+
   const [{ data: orgId }, { data: isAdmin }] = await Promise.all([
     userClient.rpc('current_org_id'),
     userClient.rpc('is_org_admin'),

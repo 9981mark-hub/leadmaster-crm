@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import {
   Building2, Plus, RefreshCw, Ban, RotateCcw, Copy,
   DollarSign, Users, TrendingUp, Server, FileText, CheckCircle2, Sparkles, ShieldCheck, Settings, Shield, Mail,
@@ -30,6 +31,24 @@ import {
   subscribeToSupportAlerts,
   SupportInquiry,
 } from '../services/supportInquiryService';
+import { fetchOpsBadge } from '../services/opsMonitor';
+import { TodayTab, PlatformTabKey, OpsBadge } from '../components/platform/tabs/TodayTab';
+import { OpsTab } from '../components/platform/tabs/OpsTab';
+import { DevicesTab } from '../components/platform/tabs/DevicesTab';
+import { ReportsTab } from '../components/platform/tabs/ReportsTab';
+import { BillingLedgerTab } from '../components/platform/tabs/BillingLedgerTab';
+
+/** 화면 탭 (주소 ?tab= 과 같은 이름) */
+const PLATFORM_TABS: Array<{ key: PlatformTabKey; label: string }> = [
+  { key: 'today', label: '🏠 오늘' },
+  { key: 'tenants', label: '🏢 고객사' },
+  { key: 'ops', label: '🚨 운영 상태' },
+  { key: 'devices', label: '📱 앱·기기' },
+  { key: 'billing', label: '💳 청구·입금' },
+  { key: 'reports', label: '📨 보고·알림' },
+  { key: 'support', label: '💬 고객지원' },
+];
+const isPlatformTab = (v: string | null): v is PlatformTabKey => !!v && PLATFORM_TABS.some(t => t.key === v);
 
 const fmtDate = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('ko-KR') : '-');
 
@@ -60,6 +79,33 @@ export default function PlatformPage() {
   const [name, setName] = useState('');
   const [ownerEmail, setOwnerEmail] = useState('');
   const [applyTmPreset, setApplyTmPreset] = useState(true);
+
+  // 탭 (주소 ?tab= 과 맞춤, 없으면 '오늘')
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const activeTab: PlatformTabKey = isPlatformTab(tabParam) ? tabParam : 'today';
+  const goTab = useCallback((t: PlatformTabKey) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('tab', t);
+    setSearchParams(next);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [searchParams, setSearchParams]);
+
+  // 운영 상태 숫자 (작은 조회 1번)
+  const [opsBadge, setOpsBadge] = useState<OpsBadge | null>(null);
+  const [opsBadgeError, setOpsBadgeError] = useState<string | null>(null);
+  const loadOpsBadge = useCallback(async () => {
+    try {
+      const b = await fetchOpsBadge();
+      setOpsBadge({ critical: Number(b?.critical || 0), warn: Number(b?.warn || 0), errors: Number(b?.errors || 0) });
+      setOpsBadgeError(null);
+    } catch (e: any) {
+      setOpsBadgeError(e?.message || String(e));
+    }
+  }, []);
+  useEffect(() => { loadOpsBadge(); }, [loadOpsBadge]);
+  const [todayCount, setTodayCount] = useState<number | null>(null);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -113,13 +159,16 @@ export default function PlatformPage() {
     };
   }, [reload, showToast]);
 
+  // 예전 주소 '/platform#inquiries' (상단 알림 등) → 고객지원 탭
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (window.location.hash === '#inquiries') {
-      const el = document.getElementById('platform-inquiries-section');
-      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const hash = location.hash || (typeof window !== 'undefined' ? window.location.hash : '');
+    if (hash === '#inquiries') {
+      const next = new URLSearchParams(searchParams);
+      next.set('tab', 'support');
+      setSearchParams(next, { replace: true });
     }
-  }, [loading]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.hash]);
 
   // 전역 알림 모니터에서 승인/반려 처리 시 목록 즉시 동기화 (자동 팝업은 GlobalPlatformAlertMonitor가 전담)
   useEffect(() => {
@@ -135,6 +184,18 @@ export default function PlatformPage() {
   const animatedTotalSeats = useCountUp(billingSummary.totalSeats);
   const animatedRevenue = useCountUp(billingSummary.totalMonthlyRevenue);
   const animatedNetMargin = useCountUp(billingSummary.netMargin);
+
+  // 탭 숫자
+  const pendingAppCount = applications.filter(a => a.status === 'pending').length;
+  const pendingSeatCount = seatRequests.filter(r => r.status === 'pending').length;
+  const openInquiryCount = inquiries.filter(i => i.status === 'open' || i.status === 'in_progress').length;
+  const opsAlertCount = (opsBadge?.critical || 0) + (opsBadge?.warn || 0);
+  const tabBadges: Partial<Record<PlatformTabKey, number>> = {
+    today: todayCount ?? (pendingAppCount + pendingSeatCount + openInquiryCount + opsAlertCount),
+    tenants: pendingAppCount + pendingSeatCount,
+    ops: opsAlertCount,
+    support: openInquiryCount,
+  };
 
   if (!isPlatformAdmin) {
     return <div className="p-6 text-gray-500">플랫폼 관리자만 볼 수 있는 화면입니다.</div>;
@@ -327,7 +388,7 @@ export default function PlatformPage() {
             </span>
           </h1>
           <p className="hidden sm:block text-sm text-gray-500 dark:text-gray-400 mt-1.5">
-            고객사별 활성 상담원 과금(₩ 48,000/인) 현황, 서버 원가 마진율 및 테넌트 라이프사이클을 총괄합니다.
+            고객사 요금제별 좌석 과금, 장애·앱·청구·보고를 한 곳에서 관리합니다.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -349,13 +410,45 @@ export default function PlatformPage() {
             )}
           </button>
           <button
-            onClick={reload}
+            onClick={() => { reload(); loadOpsBadge(); }}
             className="px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors shadow-xs cursor-pointer whitespace-nowrap"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> 새로고침
           </button>
         </div>
       </div>
+
+      {/* 탭 (모바일은 옆으로 밀어서 보기) */}
+      <div className="-mx-1 px-1 overflow-x-auto">
+        <div role="tablist" className="flex items-center gap-1 bg-muted/60 p-1 rounded-xl border border-border w-max min-w-full">
+          {PLATFORM_TABS.map(t => {
+            const on = activeTab === t.key;
+            const n = tabBadges[t.key] || 0;
+            const urgent = (t.key === 'ops' && (opsBadge?.critical || 0) > 0) || (t.key === 'today' && n > 0);
+            return (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => goTab(t.key)}
+                className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  on ? 'bg-card text-foreground shadow-xs border border-border' : 'text-muted-foreground hover:text-foreground border border-transparent'
+                }`}
+              >
+                <span>{t.label}</span>
+                {n > 0 && (
+                  <span className={`px-1.5 min-w-[18px] text-center rounded-full text-2xs font-bold font-mono ${urgent ? 'bg-destructive text-white' : 'bg-amber-500 text-white'}`}>
+                    {n}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {activeTab === 'today' && (<>
 
       {/* 🚨 긴급 미처리 중요 요청 알림 배너 */}
       {(seatRequests.filter(r => r.status === 'pending').length > 0 || applications.filter(a => a.status === 'pending').length > 0) && (
@@ -427,7 +520,7 @@ export default function PlatformPage() {
             <span className="text-2xs text-muted-foreground font-mono whitespace-nowrap">석 (활성)</span>
           </div>
           <div className="mt-2 text-2xs text-muted-foreground font-mono break-keep">
-            좌석당 단가: <span className="font-semibold text-foreground whitespace-nowrap">₩ 48,000/월</span>
+            <span className="font-semibold text-foreground whitespace-nowrap">요금제별 좌석 단가</span>
           </div>
         </div>
 
@@ -472,6 +565,20 @@ export default function PlatformPage() {
         </div>
       </div>
 
+      <TodayTab
+        orgs={orgs}
+        permissionsMap={permissionsMap}
+        applications={applications}
+        seatRequests={seatRequests}
+        inquiries={inquiries}
+        onGoTab={goTab}
+        opsBadge={opsBadge}
+        opsBadgeError={opsBadgeError}
+        onCount={setTodayCount}
+      />
+      </>)}
+
+      {activeTab === 'tenants' && (<>
       {/* ⚡ 1. 라이선스 좌석(Seat) 증설 신청 대기열 */}
       <section className="bg-card rounded-xl border border-border p-4 space-y-3.5 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -782,7 +889,10 @@ export default function PlatformPage() {
         )}
       </section>
 
+      </>)}
+
       {/* 💬 3. 전 직급 고객사 1:1 문의 실시간 관제 및 답변 */}
+      {activeTab === 'support' && (
       <SupportInquiriesPanel
         inquiries={inquiries}
         adminEmail={user?.email || 'platform-admin'}
@@ -793,7 +903,9 @@ export default function PlatformPage() {
         }
         showToast={showToast}
       />
+      )}
 
+      {activeTab === 'tenants' && (<>
       {/* 새 고객 회사 등록 폼 (TM 표준 프리셋 원클릭 지원) */}
       <section className="bg-card rounded-xl border border-border p-4 space-y-4 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1041,7 +1153,11 @@ export default function PlatformPage() {
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 px-2 py-0.5 rounded-md border border-red-200/60 dark:border-red-800/40 whitespace-nowrap">
-                          <Ban size={11} className="shrink-0" /> {(permissionsMap[o.id] as any)?.suspendedReason === 'trial_expired' ? '체험 만료 중지' : '사용 중지'}
+                          <Ban size={11} className="shrink-0" /> {(permissionsMap[o.id] as any)?.suspendedReason === 'trial_expired'
+                            ? '체험 만료 중지'
+                            : (permissionsMap[o.id] as any)?.suspendedReason === 'unpaid'
+                            ? '미납 중지'
+                            : '사용 중지'}
                         </span>
                       )}
                       {/* 무료 체험 (14일, 만료 시 자동 중지) · HOST 1주 연장 */}
@@ -1204,6 +1320,14 @@ export default function PlatformPage() {
           </table>
         </div>
       </section>
+      </>)}
+
+      {activeTab === 'ops' && <OpsTab orgs={orgs} onChanged={loadOpsBadge} />}
+      {activeTab === 'devices' && <DevicesTab />}
+      {activeTab === 'billing' && (
+        <BillingLedgerTab orgs={orgs} permissionsMap={permissionsMap} onChanged={reload} />
+      )}
+      {activeTab === 'reports' && <ReportsTab />}
 
       {/* ⚙️ 테넌트별 5대 기능 권한 설정 모달 (광고비·정산 등) */}
       {selectedOrgForPerm && (

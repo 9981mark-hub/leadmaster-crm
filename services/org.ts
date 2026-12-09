@@ -4,6 +4,7 @@
 //     RPC: accept_my_invites(), current_org_id(), current_org_role()
 // ============================================
 import { supabase } from './supabase';
+import { BANK_ACCOUNT } from './billingLedger';
 
 export type OrgRole = 'owner' | 'admin' | 'agent';
 
@@ -462,7 +463,7 @@ export const saveCachedOrg = (info: OrgInfo | null) => {
  */
 export interface OrgBlockReason {
   orgName: string;
-  reason: 'trial_expired' | 'org_suspended' | 'member_disabled';
+  reason: 'trial_expired' | 'org_suspended' | 'member_disabled' | 'unpaid';
   trialExpiresAt?: string | null;
 }
 
@@ -484,6 +485,12 @@ export const blockReasonNotice = (b: OrgBlockReason): { title: string; message: 
     return {
       title: '무료 체험 기간이 끝났습니다',
       message: `'${b.orgName}'의 무료 체험 기간이 끝나 사용이 잠시 중지되었습니다.\n입력하신 데이터는 그대로 보관되어 있습니다.\n\n대표님은 이용료 입금 또는 체험 연장을 요청해 주세요 (support@lmaster.xyz).\n직원분은 회사 대표님께 문의해 주세요.`,
+    };
+  }
+  if (b.reason === 'unpaid') {
+    return {
+      title: '이용료 미납으로 사용이 중지되었습니다',
+      message: `'${b.orgName}'의 이용료가 입금되지 않아 사용이 잠시 중지되었습니다.\n입력하신 데이터는 그대로 보관되어 있습니다.\n\n입금 계좌: ${BANK_ACCOUNT.bank} ${BANK_ACCOUNT.number} (예금주 ${BANK_ACCOUNT.holder})\n입금이 확인되면 바로 다시 사용하실 수 있습니다.\n\n문의: support@lmaster.xyz\n직원분은 회사 대표님께 문의해 주세요.`,
     };
   }
   if (b.reason === 'member_disabled') {

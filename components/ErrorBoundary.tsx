@@ -1,5 +1,6 @@
 // @ts-nocheck
 import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { reportError } from '../utils/errorReporter';
 
 interface Props {
     children: ReactNode;
@@ -52,6 +53,7 @@ export class ErrorBoundary extends Component<Props, State> {
         }
 
         console.error("Uncaught error:", error, errorInfo);
+        if (!isChunkError) reportError(error, { componentStack: errorInfo?.componentStack || '' });
         this.setState({ error, errorInfo, isChunkError });
     }
 

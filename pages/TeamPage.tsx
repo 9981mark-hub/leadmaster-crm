@@ -17,7 +17,8 @@ import {
   DEFAULT_TIER3_PERMISSIONS,
   OWNER_FULL_PERMISSIONS,
   getStandardRoleInfo,
-  StandardRoleKey
+  StandardRoleKey,
+  isOwnerOrTier3
 } from '../services/org';
 import {
   TeamMember, TeamInvite, fetchTeamMembers, updateTeamMember, updateMemberTeam, fetchPendingInvites,
@@ -32,6 +33,8 @@ import DistributionPanel from '../components/team/DistributionPanel';
 import ImportModal from '../components/ImportModal';
 import RecordingSettingsPanel from '../components/team/RecordingSettingsPanel';
 import AccessLogPanel from '../components/team/AccessLogPanel';
+import DeviceStatusPanel from '../components/team/DeviceStatusPanel';
+import DailyReportSettingsCard from '../components/team/DailyReportSettingsCard';
 import BulkDistributionSection from '../components/team/BulkDistributionSection';
 import BatchQualityPanel from '../components/team/BatchQualityPanel';
 import DncManagementPanel from '../components/team/DncManagementPanel';
@@ -89,7 +92,7 @@ const TeamLockedView: React.FC<{ title: string; desc: string }> = ({ title, desc
 );
 
 export default function TeamPage() {
-  const { org, user, isPlatformAdmin } = useAuth();
+  const { org, user, isAdmin, isPlatformAdmin } = useAuth();
   const { showToast } = useToast();
   const { confirm } = useConfirmDialog();
   const queryClient = useQueryClient();
@@ -1586,6 +1589,12 @@ export default function TeamPage() {
 
           {/* 통화 녹음 · AI 정리 */}
           <RecordingSettingsPanel orgId={org.orgId} />
+
+          {/* 상담원 폰 상태 (072, 관리자) */}
+          {(isAdmin || isPlatformAdmin) && <DeviceStatusPanel />}
+
+          {/* 일일 보고 텔레그램 설정 (072, 대표·총괄) */}
+          {isOwnerOrTier3(org, isPlatformAdmin) && <DailyReportSettingsCard />}
 
           {/* 접근 기록 (015) */}
           <AccessLogPanel orgId={org.orgId} members={members} cases={cases} />

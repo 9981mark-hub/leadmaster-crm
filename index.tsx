@@ -1,6 +1,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { initErrorReporter } from './utils/errorReporter';
+// 2026-12-09 [KIRO]: 웹 오류 자동 보고 (개인정보 가린 뒤 운영 상태 화면으로)
+initErrorReporter();
 
 // Vite 신규 배포 청크 누락(404) 전역 감지 및 자동 새로고침 복구
 window.addEventListener('vite:preloadError', (event) => {

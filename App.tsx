@@ -35,6 +35,8 @@ import { CommandPalette } from './components/CommandPalette';
 import { NoticeBanner } from './components/NoticeBanner';
 import ExpiringRecordingsBanner from './components/recordings/ExpiringRecordingsBanner';
 import TrialEndingBanner from './components/billing/TrialEndingBanner';
+import UnpaidInvoiceBanner from './components/billing/UnpaidInvoiceBanner';
+import AppVersionGate from './components/AppVersionGate';
 import RecordingAiWatcher from './components/recordings/RecordingAiWatcher';
 import RecordingBackupCenterModal from './components/recordings/RecordingBackupCenterModal';
 import { ConsultationQuickDesk } from './components/quick-tool/ConsultationQuickDesk';
@@ -222,6 +224,12 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         {/* 무료 체험 종료 3일 전 안내 (대표·총괄) */}
         <TrialEndingBanner orgId={org?.orgId || ''} canSee={isOwnerOrTier3(org, isPlatformAdmin) && !isPlatformAdmin} />
 
+        {/* 이용료 청구·미납 안내 (대표·총괄) */}
+        <UnpaidInvoiceBanner canSee={isOwnerOrTier3(org, isPlatformAdmin) && !isPlatformAdmin} />
+
+        {/* 안드로이드 앱 최소 버전 막기 (앱 안에서만) */}
+        <AppVersionGate />
+
         {/* 녹음 보관 만료 D-30 사전 경고 배너 */}
         <ExpiringRecordingsBanner
           orgId={org?.orgId || ''}
@@ -336,6 +344,8 @@ const ProtectedRoutes = () => {
         }>
           <LiteCallPage />
         </Suspense>
+        {/* 간편 콜 화면은 Layout 밖이라 여기서도 앱 최소 버전 확인 */}
+        <AppVersionGate />
       </ErrorBoundary>
     );
   }

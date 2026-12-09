@@ -4,7 +4,7 @@
 import { supabase, saveSettingToSupabase } from './supabase';
 import { ExpenseItem, TossAdsRecord } from '../types';
 import { fetchExpenses, fetchTossAdsRecords } from './api';
-import { OrgFeaturePermissions, calculateOrgMonthlyBill } from './platform';
+import { BANK_ACCOUNT, BillingEvent, InvoiceRecord, monthLabel, won } from './billingLedger';
 
 /** 전자세금계산서 발행 정보 인터페이스 */
 export interface OrgTaxInfo {
@@ -41,10 +41,10 @@ export const fetchOrgTaxInfo = async (orgId: string, fallbackName?: string, fall
       if (!error && data?.value) {
         const merged: OrgTaxInfo = {
           businessNumber: data.value.businessNumber || cached.businessNumber || '',
-          companyName: data.value.companyName || cached.companyName || fallbackName || '리드마스터 파트너스',
-          representativeName: data.value.representativeName || cached.representativeName || '대표자',
-          businessAddress: data.value.businessAddress || cached.businessAddress || '서울특별시 강남구 테헤란로 152',
-          taxInvoiceEmail: data.value.taxInvoiceEmail || cached.taxInvoiceEmail || fallbackEmail || 'tax@leadmaster.xyz',
+          companyName: data.value.companyName || cached.companyName || fallbackName || '',
+          representativeName: data.value.representativeName || cached.representativeName || '',
+          businessAddress: data.value.businessAddress || cached.businessAddress || '',
+          taxInvoiceEmail: data.value.taxInvoiceEmail || cached.taxInvoiceEmail || fallbackEmail || '',
           businessType: data.value.businessType || cached.businessType || '서비스업',
           businessItem: data.value.businessItem || cached.businessItem || '콜영업 및 마케팅대행',
           updatedAt: data.value.updatedAt || cached.updatedAt || new Date().toISOString(),
@@ -58,11 +58,12 @@ export const fetchOrgTaxInfo = async (orgId: string, fallbackName?: string, fall
   }
 
   return {
-    businessNumber: cached.businessNumber || '123-45-67890',
-    companyName: cached.companyName || fallbackName || '리드마스터 파트너스',
-    representativeName: cached.representativeName || '대표자',
-    businessAddress: cached.businessAddress || '서울특별시 강남구 테헤란로 152',
-    taxInvoiceEmail: cached.taxInvoiceEmail || fallbackEmail || 'tax@leadmaster.xyz',
+    // 2026-12-09 [KIRO]: 지어낸 기본값(가짜 사업자번호·주소·메일) 대신 빈 값 → 화면에 '미등록'
+    businessNumber: cached.businessNumber || '',
+    companyName: cached.companyName || fallbackName || '',
+    representativeName: cached.representativeName || '',
+    businessAddress: cached.businessAddress || '',
+    taxInvoiceEmail: cached.taxInvoiceEmail || fallbackEmail || '',
     businessType: cached.businessType || '서비스업',
     businessItem: cached.businessItem || '콜영업 및 마케팅대행',
     updatedAt: cached.updatedAt || new Date().toISOString(),
@@ -408,273 +409,119 @@ export const computeMarketingRoi = (
   };
 };
 
-/** 월별 공식 청구서 인터페이스 */
-export interface MonthlyInvoiceRecord {
-  invoiceNumber: string;       // LM-BILL-YYYYMM-XXXX
-  billingMonth: string;        // "2026년 11월"
-  billingMonthKey: string;     // "2026-11"
-  tierName: string;
-  activeSeats: number;
-  unitPrice: number;
-  supplyPrice: number;
-  vat: number;
-  totalPrice: number;
-  dueDate: string;             // "2026-12-10"
-  status: 'paid' | 'pending';
-  paidAt?: string;
-  issueDate: string;
-  baseSupplyPrice?: number;
-  proratedSeatSupply?: number;
-  proratedSeatItems?: {
-    date: string;
-    addedSeats: number;
-    daysRemaining: number;
-    daysInMonth: number;
-    supplyPrice: number;
-  }[];
-}
+// ---------------- 청구서 글 (실제 청구서 InvoiceRecord 기준, DB 073) ----------------
 
-/** 최근 6개월간의 청구서 목록 생성기 */
-export const generateRecentInvoices = (
-  activeSeats: number,
-  permissions?: OrgFeaturePermissions,
-  orgCreatedAt?: string,
-  prorationLogs: {
-    billingMonthKey: string;
-    date: string;
-    addedSeats: number;
-    daysRemaining: number;
-    daysInMonth: number;
-    supplyPrice: number;
-  }[] = []
-): MonthlyInvoiceRecord[] => {
-  const invoices: MonthlyInvoiceRecord[] = [];
-  const now = new Date();
-  const seats = Math.max(1, activeSeats);
-  const bill = calculateOrgMonthlyBill(seats, permissions);
+/** 공급자(서비스 제공사) 정보 */
+export const PROVIDER_NAME = '몬스터랩 (리드마스터 CRM)';
+export const PROVIDER_REPRESENTATIVE = '진성호';
+export const PROVIDER_EMAIL = 'support@lmaster.xyz';
+/**
+ * 공급자 사업자등록번호 (2026-11-26 AGY 기록 "사업자등록증 및 계좌개설확인서 기준", docs/작업_이어가기.md).
+ * 예전 청구서 글의 214-12-89201 은 근거 없는 값이라 지웠다. 비어 있으면 청구서에서 이 줄을 뺀다.
+ */
+export const PROVIDER_BUSINESS_NO = '521-39-01355';
 
-  for (let i = 0; i < 6; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const ymKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const ymLabel = `${d.getFullYear()}년 ${String(d.getMonth() + 1).padStart(2, '0')}월`;
-    const issueDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+/** 청구서 번호 (화면·글 표시용): LM-YYYYMM-회사ID 앞 8자 */
+export const invoiceDocNo = (inv: Pick<InvoiceRecord, 'billing_month' | 'org_id'>): string =>
+  `LM-${inv.billing_month.replace('-', '')}-${String(inv.org_id || '').slice(0, 8).toUpperCase()}`;
 
-    const nextMonth = new Date(d.getFullYear(), d.getMonth() + 1, 10);
-    const dueDate = `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, '0')}-10`;
+const ymd = (v?: string | null): string => (v ? String(v).slice(0, 10) : '');
 
-    const monthProrations = prorationLogs.filter(l => l.billingMonthKey === ymKey);
-    const proratedSeatSupply = monthProrations.reduce((s, l) => s + (Number(l.supplyPrice) || 0), 0);
-    const baseSupplyPrice = bill.totalPrice;
-    const supplyPrice = baseSupplyPrice + proratedSeatSupply;
-    const vat = Math.floor(supplyPrice * 0.1);
-    const totalPrice = supplyPrice + vat;
-
-    // 지난 달들은 완납(paid), 당월은 납부 대기(pending) 또는 완납 처리
-    const isPast = i > 0;
-    const status: 'paid' | 'pending' = isPast ? 'paid' : 'pending';
-
-    invoices.push({
-      invoiceNumber: `LM-BILL-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}-${String(Math.abs(d.getFullYear() * 100 + d.getMonth())).slice(0, 4)}`,
-      billingMonth: ymLabel,
-      billingMonthKey: ymKey,
-      tierName: bill.tierName,
-      activeSeats: seats,
-      unitPrice: bill.unitPrice,
-      supplyPrice,
-      vat,
-      totalPrice,
-      dueDate,
-      status,
-      paidAt: isPast ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-05` : undefined,
-      issueDate,
-      baseSupplyPrice,
-      proratedSeatSupply: proratedSeatSupply > 0 ? proratedSeatSupply : undefined,
-      proratedSeatItems: monthProrations.length > 0 ? monthProrations : undefined,
-    });
+/** 청구 이력 한 줄 설명 (detail 내용 → 사람이 읽는 글) */
+export const describeBillingEvent = (e: BillingEvent): string => {
+  const d = e.detail || {};
+  switch (e.event) {
+    case 'invoice_issued':
+      return [d.month ? `${monthLabel(String(d.month))}분` : '', d.total != null ? won(Number(d.total)) : ''].filter(Boolean).join(' · ');
+    case 'invoice_updated':
+      return d.total != null ? `합계 ${won(Number(d.total))}` : '';
+    case 'invoice_void':
+      return d.reason ? `사유: ${d.reason}` : '';
+    case 'payment_recorded':
+    case 'payment_deleted':
+      return d.amount != null ? won(Number(d.amount)) : '';
+    case 'suspended_unpaid':
+      return d.note ? String(d.note) : '';
+    case 'reactivated':
+      return d.reason === 'paid' ? '완납 확인' : d.reason === 'host' ? '운영자가 다시 켬' : '';
+    default:
+      return '';
   }
-
-  return invoices;
 };
 
-/** 공식 청구서 마크다운 생성기 */
+/** 날짜·시간 표시 (한국 시간) */
+export const formatKstDateTime = (iso?: string | null): string => {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return d.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+};
+
+/** 청구서 글 (복사·파일 저장용) */
 export const generateOfficialInvoiceMarkdown = (
-  invoice: MonthlyInvoiceRecord,
+  invoice: InvoiceRecord,
   taxInfo?: Partial<OrgTaxInfo>,
   ownerEmail?: string
 ): string => {
   const safeTax = taxInfo || {};
-  return `# 리드마스터 CRM 월간 서비스 이용료 청구서
+  const remain = Math.max(0, invoice.total - (invoice.paid_amount || 0));
+  const lines = (invoice.lines || []).length > 0
+    ? invoice.lines.map((l) => `- ${l.label}${l.detail ? ` (${l.detail})` : ''}: ${won(l.amount)}`).join('\n')
+    : `- 기본 이용료 ${invoice.seats}석 × ${won(invoice.unit_price)}: ${won(invoice.supply)}`;
+  const statusText = invoice.status === 'paid'
+    ? `완납 (${ymd(invoice.paid_at)})`
+    : invoice.status === 'partial'
+    ? `일부 입금 (입금 ${won(invoice.paid_amount)} · 남은 금액 ${won(remain)})`
+    : `입금 대기 (입금 기한: ${ymd(invoice.due_date)})`;
+  const depositorHint = [safeTax.companyName, safeTax.representativeName].filter(Boolean).join('_') || '회사명';
 
-문서 번호: ${invoice.invoiceNumber}
-발행 일자: ${invoice.issueDate}
-청구 기간: ${invoice.billingMonth}분 (1개월)
-납부 기한: ${invoice.dueDate} 까지
+  return `# 리드마스터 CRM 월 이용료 청구서
+
+청구서 번호: ${invoiceDocNo(invoice)}
+발행일: ${ymd(invoice.issued_at)}
+청구 기간: ${monthLabel(invoice.billing_month)}분 (1개월)
+입금 기한: ${ymd(invoice.due_date)}까지
 
 ============================================================
 1. 공급자 및 공급받는 자
 ============================================================
-[공급자 (서비스 제공사)]
-- 상호/회사명: 리드마스터 (LeadMaster CRM)
-- 대표자: 진성호
-- 사업자번호: 214-12-89201
-- 대표 이메일: support@lmaster.xyz
-- 고객센터: 1544-7890
+[공급자]
+- 상호: ${PROVIDER_NAME}
+- 대표자: ${PROVIDER_REPRESENTATIVE}
+${PROVIDER_BUSINESS_NO ? `- 사업자등록번호: ${PROVIDER_BUSINESS_NO}\n` : ''}- 문의: ${PROVIDER_EMAIL}
 
-[공급받는 자 (고객사)]
-- 상호/회사명: ${safeTax.companyName || '리드마스터 파트너스'}
-- 대표자: ${safeTax.representativeName || '대표자'}
-- 사업자번호: ${safeTax.businessNumber || '미등록'}
-- 사업장소재지: ${safeTax.businessAddress || '미등록'}
-- 수신 이메일: ${safeTax.taxInvoiceEmail || ownerEmail || '등록 계정'}
+[공급받는 자]
+- 상호: ${safeTax.companyName || invoice.org_name || '미등록'}
+- 대표자: ${safeTax.representativeName || '미등록'}
+- 사업자등록번호: ${safeTax.businessNumber || '미등록'}
+- 사업장 주소: ${safeTax.businessAddress || '미등록'}
+- 세금계산서 받을 메일: ${safeTax.taxInvoiceEmail || ownerEmail || '미등록'}
 
 ============================================================
-2. 당월 이용 내역 및 청구 금액 산출
+2. 청구 내역
 ============================================================
-- 적용 요금제: ${invoice.tierName}
-- 과금 기준: 활성 상담원 계정 수
-- 청구 수량: ${invoice.activeSeats} 석
-- 좌석당 단가: ₩${invoice.unitPrice.toLocaleString()} 원/석 (월)
-${invoice.proratedSeatSupply && invoice.proratedSeatSupply > 0 ? `- 중도 좌석 증설 일할 합산: ₩${invoice.proratedSeatSupply.toLocaleString()} 원 (${(invoice.proratedSeatItems || []).map(it => `${it.date} +${it.addedSeats}석 ${it.daysRemaining}/${it.daysInMonth}일`).join(', ')})\n` : ''}
+- 요금제: ${invoice.tier_name || '-'}
+- 청구 좌석: ${invoice.seats}석 (계약 좌석과 실제 사용 인원 중 큰 수)
+- 좌석당 월 단가: ${won(invoice.unit_price)}
+${lines}
 
 ------------------------------------------------------------
-- 공급가액: ₩${invoice.supplyPrice.toLocaleString()} 원
-- 부가가치세 (VAT 10%): ₩${invoice.vat.toLocaleString()} 원
+- 공급가액: ${won(invoice.supply)}
+- 부가세 (10%): ${won(invoice.vat)}
 ------------------------------------------------------------
-★ 최종 청구 합계 금액: ₩${invoice.totalPrice.toLocaleString()} 원 (VAT 포함)
-★ 납부 상태: ${invoice.status === 'paid' ? '완납 (결제 완료)' : '납부 대기 (입금 기한: ' + invoice.dueDate + ')'}
-
+★ 합계: ${won(invoice.total)} (부가세 포함)
+★ 상태: ${statusText}
+${invoice.memo ? `- 메모: ${invoice.memo}\n` : ''}
 ============================================================
-3. 입금 계좌 및 결제 안내
+3. 입금 안내
 ============================================================
-- 입금 은행: 카카오뱅크
-- 계좌 번호: 3333-35-6862273
-- 예금주: 진성호(몬스터랩)
-- 입금자명 표기: [${taxInfo.companyName}_${taxInfo.representativeName}]
-- 안내 사항: 입금 확인 후 기재하신 이메일(${taxInfo.taxInvoiceEmail || '등록 메일'})로 전자세금계산서(영수)가 24시간 이내에 자동 발행됩니다.
+- 은행: ${BANK_ACCOUNT.bank}
+- 계좌번호: ${BANK_ACCOUNT.number}
+- 예금주: ${BANK_ACCOUNT.holder}
+- 입금자명: ${depositorHint}
+- 입금 확인 후 세금계산서(영수)를 발행해 드립니다.${invoice.tax_invoice_no ? `\n- 세금계산서 승인번호: ${invoice.tax_invoice_no}` : ''}
+- 문의: ${PROVIDER_EMAIL}
 `;
 };
 
-/** 실시간 결제 승인 내역(트랜잭션) 인터페이스 */
-export interface PaymentTransactionRecord {
-  id: string;
-  transactionDate: string;     // YYYY-MM-DD HH:mm
-  description: string;         // 결제 항목
-  paymentMethod: string;       // 신한 법인카드, 무통장 가상계좌 등
-  cardLast4?: string;
-  supplyPrice: number;
-  vat: number;
-  totalPrice: number;
-  status: 'paid' | 'pending' | 'failed' | 'refunded';
-  approvalNumber: string;      // 승인번호 (예: SH-89210432)
-  taxInvoiceStatus: 'issued' | 'pending' | 'unnecessary';
-  taxInvoiceApproveNo?: string;// 국세청 승인번호
-  receiptUrl?: string;
-  invoice: MonthlyInvoiceRecord;
-}
-
-/** 구독 라이프사이클 감사 히스토리 인터페이스 */
-export interface SubscriptionAuditLogItem {
-  id: string;
-  timestamp: string;           // YYYY-MM-DD HH:mm
-  actionType: 'tier_upgrade' | 'tier_downgrade' | 'seat_expand' | 'seat_shrink' | 'payment_method_change' | 'plan_renew' | 'signup';
-  actionTitle: string;
-  description: string;
-  operator: string;            // 작업자 (예: 진성호 대표, 시스템 자동 갱신)
-  amountWon?: number;
-  details?: string;
-}
-
-/** 청구서 기반 결제 승인 트랜잭션 내역 생성기 */
-export const generatePaymentTransactions = (
-  invoices: MonthlyInvoiceRecord[],
-  taxInfo: OrgTaxInfo
-): PaymentTransactionRecord[] => {
-  return invoices.map((inv, idx) => {
-    const isPaid = inv.status === 'paid';
-    const isCurrent = idx === 0;
-
-    return {
-      id: `TXN-${inv.invoiceNumber}`,
-      transactionDate: isPaid 
-        ? `${inv.paidAt || inv.issueDate} 10:15` 
-        : `${inv.dueDate} 09:00 (예정)`,
-      description: `${inv.billingMonth} ${inv.tierName} (${inv.activeSeats}석 정기결제)`,
-      paymentMethod: isCurrent && !isPaid ? '무통장 입금 대기 (가상계좌)' : '신한 법인카드 (일시불)',
-      cardLast4: '4242',
-      supplyPrice: inv.supplyPrice,
-      vat: inv.vat,
-      totalPrice: inv.totalPrice,
-      status: inv.status,
-      approvalNumber: `APRV-${inv.invoiceNumber.slice(-8)}`,
-      taxInvoiceStatus: isPaid ? 'issued' : 'pending',
-      taxInvoiceApproveNo: isPaid ? `202611${inv.invoiceNumber.slice(-6)}1084` : undefined,
-      invoice: inv,
-    };
-  });
-};
-
-/** 구독 및 좌석 변동 감사 히스토리 로그 생성기 */
-export const generateSubscriptionAuditLogs = (
-  orgCreatedAt?: string,
-  activeSeats: number = 10,
-  tierName: string = '비즈니스 (6 ~ 20인)'
-): SubscriptionAuditLogItem[] => {
-  const baseDate = orgCreatedAt ? new Date(orgCreatedAt) : new Date();
-  const logs: SubscriptionAuditLogItem[] = [];
-
-  // 1. 최신 정기 결제 갱신
-  logs.push({
-    id: 'log-1',
-    timestamp: '2026-11-01 09:00',
-    actionType: 'plan_renew',
-    actionTitle: '정기 구독 자동 갱신',
-    description: `${tierName} ${activeSeats}석 11월분 정기결제가 정상 처리되었습니다.`,
-    operator: '시스템 자동 결제',
-    amountWon: activeSeats * 52000 * 1.1,
-  });
-
-  // 2. 좌석 확장 이력
-  logs.push({
-    id: 'log-2',
-    timestamp: '2026-10-18 14:22',
-    actionType: 'seat_expand',
-    actionTitle: '상담원 라이선스 좌석 확장 (+3석)',
-    description: `기존 12석에서 ${activeSeats}석으로 확장되었습니다. 잔여 13일분 일할 계산 요금이 승인되었습니다.`,
-    operator: '대표이사 진성호',
-    amountWon: 33800,
-    details: '일할 계산: 3석 × ₩52,000 × (13/31일) = ₩65,419 ➔ 볼륨 할인 적용',
-  });
-
-  // 3. 플랜 업그레이드 이력
-  logs.push({
-    id: 'log-3',
-    timestamp: '2026-10-01 10:00',
-    actionType: 'tier_upgrade',
-    actionTitle: '비즈니스 티어로 플랜 업그레이드',
-    description: '스타터(5석)에서 비즈니스(12석) 플랜으로 전환하여 10% 볼륨 우대 단가가 적용되었습니다.',
-    operator: '대표이사 진성호',
-  });
-
-  // 4. 결제 수단 등록
-  logs.push({
-    id: 'log-4',
-    timestamp: '2026-09-15 11:30',
-    actionType: 'payment_method_change',
-    actionTitle: '기본 결제 수단 등록/변경',
-    description: '정기 결제용 기본 카드가 [신한 법인카드 (끝자리 4242)]로 변경되었습니다.',
-    operator: '총괄관리자 김태희',
-  });
-
-  // 5. 최초 서비스 가입
-  logs.push({
-    id: 'log-5',
-    timestamp: '2026-09-01 09:00',
-    actionType: 'signup',
-    actionTitle: '리드마스터 CRM 서비스 신규 가입',
-    description: '14일 무료 체험 프로모션으로 워크스페이스가 생성되었습니다.',
-    operator: '대표이사 진성호',
-  });
-
-  return logs;
-};
 

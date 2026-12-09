@@ -9,13 +9,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { getOrgFeaturePermissions, OrgFeaturePermissions } from '../services/platform';
 import { fetchTeamMembers } from '../services/team';
-import { fetchOrgSeatProrations, SeatProrationLog } from '../services/seatExpansionService';
-import { 
-  fetchOrgTaxInfo, saveOrgTaxInfo, OrgTaxInfo, 
-  generateRecentInvoices, MonthlyInvoiceRecord,
-  generatePaymentTransactions, generateSubscriptionAuditLogs,
-  PaymentTransactionRecord, SubscriptionAuditLogItem
-} from '../services/billingService';
+import { fetchOrgTaxInfo, saveOrgTaxInfo, OrgTaxInfo } from '../services/billingService';
+import { fetchMyBilling, InvoiceRecord, BillingEvent } from '../services/billingLedger';
 
 // Subcomponents & Modals
 import { SubscriptionStatusCard } from '../components/billing/SubscriptionStatusCard';
@@ -41,11 +36,10 @@ export const BillingPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [permissions, setPermissions] = useState<OrgFeaturePermissions | undefined>(undefined);
   const [activeSeats, setActiveSeats] = useState<number>(1);
-  const [prorationLogs, setProrationLogs] = useState<SeatProrationLog[]>([]);
   const [taxInfo, setTaxInfo] = useState<OrgTaxInfo>({
     businessNumber: '',
     companyName: orgName,
-    representativeName: '대표자',
+    representativeName: '',
     businessAddress: '',
     taxInvoiceEmail: ownerEmail || '',
   });
@@ -54,28 +48,59 @@ export const BillingPage: React.FC = () => {
   const [isSeatModalOpen, setIsSeatModalOpen] = useState(false);
   const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
   const [isTaxInfoModalOpen, setIsTaxInfoModalOpen] = useState(false);
-  const [activeInvoiceForModal, setActiveInvoiceForModal] = useState<MonthlyInvoiceRecord | null>(null);
+  const [activeInvoiceForModal, setActiveInvoiceForModal] = useState<InvoiceRecord | null>(null);
+
+  // 실제 청구서·청구 이력 (DB 073 get_my_billing, 대표·총괄만)
+  const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
+  const [billingEvents, setBillingEvents] = useState<BillingEvent[]>([]);
+  const [billingLoading, setBillingLoading] = useState(true);
+  const [billingError, setBillingError] = useState<string | null>(null);
+
+  const loadBilling = useCallback(async () => {
+    setBillingLoading(true);
+    setBillingError(null);
+    try {
+      const r = await fetchMyBilling();
+      const list = Array.isArray(r?.invoices) ? [...r.invoices] : [];
+      list.sort((a, b) => b.billing_month.localeCompare(a.billing_month));
+      setInvoices(list);
+      setBillingEvents(Array.isArray(r?.events) ? r.events : []);
+    } catch (err: any) {
+      console.error('[BillingPage] 청구서 조회 실패:', err);
+      setBillingError(err?.message || '알 수 없는 오류');
+    } finally {
+      setBillingLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadBilling();
+  }, [loadBilling]);
+
+  // 가장 최근 청구서 (입금이 남은 것 우선)
+  const currentInvoice = useMemo(
+    () => invoices.find((i) => i.status === 'issued' || i.status === 'partial') || invoices[0] || null,
+    [invoices]
+  );
 
   // Load essential billing data
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
-      const [perms, members, tInfo, pLogs] = await Promise.all([
+      const [perms, members, tInfo] = await Promise.all([
         getOrgFeaturePermissions(orgId),
         fetchTeamMembers(),
         fetchOrgTaxInfo(orgId, orgName, ownerEmail),
-        fetchOrgSeatProrations(orgId).catch(() => [] as SeatProrationLog[]),
       ]);
 
       setPermissions(perms);
-      setProrationLogs(pLogs);
       // 활성 상담원 수 카운트 (기본 최소 1)
       const activeCount = members && members.length > 0 ? members.length : 1;
       setActiveSeats(activeCount);
       setTaxInfo(tInfo || {
         businessNumber: '',
         companyName: orgName,
-        representativeName: '대표자',
+        representativeName: '',
         businessAddress: '',
         taxInvoiceEmail: ownerEmail || '',
         businessType: '서비스업',
@@ -92,22 +117,6 @@ export const BillingPage: React.FC = () => {
   useEffect(() => {
     loadData();
   }, [loadData]);
-
-  // Recent Invoices
-  const invoices = useMemo(() => {
-    return generateRecentInvoices(activeSeats, permissions, (org as any)?.createdAt, prorationLogs);
-  }, [activeSeats, permissions, org, prorationLogs]);
-
-  // Payment Transactions
-  const transactions: PaymentTransactionRecord[] = useMemo(() => {
-    return generatePaymentTransactions(invoices, taxInfo);
-  }, [invoices, taxInfo]);
-
-  // Subscription Lifecycle Audit Logs
-  const auditLogs: SubscriptionAuditLogItem[] = useMemo(() => {
-    const tier = invoices[0]?.tierName || '비즈니스 (6 ~ 20인)';
-    return generateSubscriptionAuditLogs((org as any)?.createdAt, activeSeats, tier);
-  }, [org, activeSeats, invoices]);
 
   // Save Tax Invoice Information
   const handleSaveTaxInfo = async (updatedInfo: OrgTaxInfo) => {
@@ -154,7 +163,7 @@ export const BillingPage: React.FC = () => {
                 구독 & 플랜 관제 센터
               </h1>
               <p className="hidden sm:block text-xs sm:text-sm text-muted-foreground mt-0.5">
-                조직 규모에 최적화된 리드마스터 요금제를 선택하고, 좌석 라이선스 및 결제 영수증을 통합 관리합니다.
+                조직 규모에 최적화된 리드마스터 요금제를 선택하고, 좌석과 매달 청구서·입금 내역을 한곳에서 봅니다.
               </p>
             </div>
           </div>
@@ -163,7 +172,10 @@ export const BillingPage: React.FC = () => {
         {/* Header Action Buttons */}
         <div className="grid grid-cols-2 sm:flex items-center gap-1.5 sm:gap-2 w-full md:w-auto">
           <button
-            onClick={() => setActiveInvoiceForModal(invoices[0])}
+            onClick={() => {
+              if (currentInvoice) setActiveInvoiceForModal(currentInvoice);
+              else showToast('아직 발행된 청구서가 없습니다 (무료 체험 중이거나 첫 청구 전)', 'error');
+            }}
             className="px-2.5 sm:px-3 py-2 text-xs font-semibold text-foreground bg-card border border-border hover:bg-muted rounded-xl transition-colors shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <FileText size={14} strokeWidth={1.75} className="text-primary shrink-0" />
@@ -179,7 +191,7 @@ export const BillingPage: React.FC = () => {
             <span className="hidden sm:inline">세금계산서 설정</span>
           </button>
           <button
-            onClick={loadData}
+            onClick={() => { loadData(); loadBilling(); }}
             className="col-span-2 sm:col-span-1 p-2 text-muted-foreground hover:text-foreground bg-card border border-border hover:bg-muted rounded-xl transition-colors shadow-2xs cursor-pointer flex items-center justify-center gap-1.5 text-xs"
             title="데이터 새로고침"
           >
@@ -239,8 +251,10 @@ export const BillingPage: React.FC = () => {
       {/* 7. [Zone 5] 결제 수단, 결제 승인 내역 및 구독 라이프사이클 감사 히스토리 */}
       <BillingHistorySection
         invoices={invoices}
-        transactions={transactions}
-        auditLogs={auditLogs}
+        events={billingEvents}
+        loading={billingLoading}
+        error={billingError}
+        onReload={loadBilling}
         taxInfo={taxInfo}
         onOpenInvoiceModal={(inv) => setActiveInvoiceForModal(inv)}
         onOpenTaxInfoModal={() => setIsTaxInfoModalOpen(true)}
@@ -280,7 +294,7 @@ export const BillingPage: React.FC = () => {
               Q. 전자세금계산서는 언제 발행되나요?
             </h4>
             <p className="text-muted-foreground leading-relaxed">
-              카드 자동 결제 또는 무통장 입금 확인 즉시, 등록해주신 세금계산서 수신 이메일로 국세청 정식 전자세금계산서(영수)가 24시간 이내에 자동 발행됩니다.
+              이용료는 계좌 입금으로만 받습니다. 입금 확인 후 세금계산서(영수)를 발행해 드리며, 발행되면 아래 청구서 표에 승인번호가 나옵니다.
             </p>
           </div>
 

@@ -13,6 +13,9 @@ import { ROLE_LABEL, getStandardRoleInfo, isOwnerOrTier3 } from '../../services/
 import { APP_VERSION } from '../../utils/appVersion';
 import { CompanyProfileModal } from './CompanyProfileModal';
 import { fetchMyInquiries, subscribeToSupportAlerts } from '../../services/supportInquiryService';
+import { fetchOpsBadge } from '../../services/opsMonitor';
+
+const OPS_BADGE_POLL_MS = 5 * 60 * 1000;
 
 interface SidebarProps {
   collapsed: boolean;
@@ -25,6 +28,8 @@ interface NavItemDef {
   icon: React.ComponentType<{ size?: number; className?: string }>;
   label: string;
   badge?: number | string;
+  /** 배지 색 (기본 빨강) */
+  badgeTone?: 'red' | 'amber';
   adminOnly?: boolean;
   platformAdminOnly?: boolean;
 }
@@ -55,6 +60,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // TM대표 전용 회사 프로필/로고 설정 모달 상태
   const [isCompanyModalOpen, setIsCompanyModalOpen] = useState(false);
   const [unreadReplyCount, setUnreadReplyCount] = useState(0);
+  // HOST: 운영 문제 수 (빨강 = 급함, 주황 = 주의)
+  const [opsBadge, setOpsBadge] = useState<{ critical: number; warn: number }>({ critical: 0, warn: 0 });
+
+  useEffect(() => {
+    if (!isPlatformAdmin) { setOpsBadge({ critical: 0, warn: 0 }); return; }
+    let alive = true;
+    let lastAt = 0;
+    const load = async () => {
+      if (document.visibilityState !== 'visible') return;
+      lastAt = Date.now();
+      try {
+        const b = await fetchOpsBadge();
+        if (alive) setOpsBadge({ critical: Number(b?.critical) || 0, warn: Number(b?.warn) || 0 });
+      } catch { /* ignore */ }
+    };
+    void load();
+    const timer = window.setInterval(() => { void load(); }, OPS_BADGE_POLL_MS);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastAt >= OPS_BADGE_POLL_MS) void load();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [isPlatformAdmin]);
 
   useEffect(() => {
     if (!org?.userId) return;
@@ -130,7 +162,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'admin',
       label: '시스템 관리',
       items: [
-        { to: '/platform', icon: Crown, label: '👑 플랫폼 운영자 관리', platformAdminOnly: true },
+        {
+          to: '/platform',
+          icon: Crown,
+          label: '👑 플랫폼 운영자 관리',
+          platformAdminOnly: true,
+          badge: opsBadge.critical > 0 ? opsBadge.critical : opsBadge.warn > 0 ? opsBadge.warn : undefined,
+          badgeTone: opsBadge.critical > 0 ? 'red' : 'amber',
+        },
         { to: '/settings', icon: Settings, label: '시스템 설정', adminOnly: true },
         { to: '/mypage', icon: User, label: '마이페이지' },
       ],
@@ -371,12 +410,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                     {/* Badge */}
                     {item.badge && !collapsed && (
-                      <span className="bg-[#df2f4a] text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full animate-pulse shadow-2xs">
+                      <span
+                        className={`${item.badgeTone === 'amber' ? 'bg-amber-500' : 'bg-[#df2f4a] animate-pulse'} text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full shadow-2xs`}
+                        title={item.to === '/platform' ? (item.badgeTone === 'amber' ? '주의할 운영 문제' : '급한 운영 문제') : undefined}
+                      >
                         {item.badge}
                       </span>
                     )}
                     {item.badge && collapsed && (
-                      <span className="absolute top-1 right-1 w-2 h-2 bg-[#df2f4a] rounded-full animate-ping" />
+                      <span className={`absolute top-1 right-1 w-2 h-2 rounded-full ${item.badgeTone === 'amber' ? 'bg-amber-500' : 'bg-[#df2f4a] animate-ping'}`} />
                     )}
                   </Link>
                 );

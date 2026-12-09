@@ -44,6 +44,7 @@ import {
     SoundType
 } from '../services/userPrefs';
 import { LeadSelect } from '../components/common/LeadSelect';
+import NotifyLinkCard from '../components/notify/NotifyLinkCard';
 
 interface PopupTemplate {
     name: string;
@@ -1056,6 +1057,9 @@ export default function MyPage() {
                                 <LogOut size={15} /> 안전하게 로그아웃
                             </Button>
                         </Card>
+
+                        {/* 3-2b. 텔레그램 알림 연결 (대표·관리자, 상담원 제외) */}
+                        {(org?.role === 'owner' || org?.role === 'admin' || isAdmin || isPlatformAdmin) && <NotifyLinkCard />}
 
                         {/* 3-3. (대표 전용) 관리자 로그인 허용 Google 계정 관리 */}
                         {isOwner && (
