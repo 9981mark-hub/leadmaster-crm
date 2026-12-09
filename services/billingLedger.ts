@@ -20,6 +20,13 @@ export interface InvoiceRecord {
   supply: number; vat: number; total: number; due_date: string; issued_at: string;
   paid_amount: number; paid_at: string | null; tax_invoice_no: string | null; tax_invoice_issued_at: string | null;
   memo: string | null; overdue_days: number; payments: PaymentRecord[];
+  /** 메일 발송 기록 (DB 075). 최신순 */
+  mail_log?: Array<{ at: string; to: string | null; ok: boolean; error: string | null }>;
+  mail_count?: number;
+  last_mailed_at?: string | null;
+  last_mailed_to?: string | null;
+  /** 마지막으로 보낸 뒤 청구서를 수정함 → 다시 보내야 함 */
+  changed_after_mail?: boolean;
 }
 export interface BillingEvent {
   id?: number; org_id?: string; org_name?: string; event: string; detail: Record<string, any>; created_at: string;
@@ -33,6 +40,7 @@ export const BILLING_EVENT_LABELS: Record<string, string> = {
   payment_deleted: '입금 기록 삭제',
   tax_invoice_set: '세금계산서 발행',
   invoice_mailed: '청구서 메일 발송',
+  invoice_mail_failed: '청구서 메일 실패',
   suspended_unpaid: '미납으로 사용 중지',
   reactivated: '사용 재개',
   trial_converted: '무료 체험 → 정기 구독 전환',

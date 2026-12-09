@@ -460,9 +460,11 @@ ${inv.paid_amount ? `<tr><td style="padding:4px 0;color:#555">입금 확인 / �
     if (!res.ok) {
       let reason = `HTTP ${res.status}`;
       try { const err = await res.json(); reason = err?.message || reason; } catch {}
+      // 실패도 기록 (화면 "메일 기록"에 빨간 줄로 보임, DB 075)
+      await adminSvc.from('org_billing_events').insert({ org_id: inv.org_id, event: 'invoice_mail_failed', detail: { invoice_id: inv.id, to: toEmail, error: String(reason).slice(0, 200) }, by_user: user.id });
       return json({ ok: false, error: `메일 발송 실패: ${reason}` }, 200);
     }
-    await adminSvc.from('org_billing_events').insert({ org_id: inv.org_id, event: 'invoice_mailed', detail: { invoice_id: inv.id, to: toEmail }, by_user: user.id });
+    await adminSvc.from('org_billing_events').insert({ org_id: inv.org_id, event: 'invoice_mailed', detail: { invoice_id: inv.id, to: toEmail, total: inv.total }, by_user: user.id });
     return json({ ok: true });
   }
 

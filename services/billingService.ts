@@ -444,6 +444,10 @@ export const describeBillingEvent = (e: BillingEvent): string => {
       return d.note ? String(d.note) : '';
     case 'reactivated':
       return d.reason === 'paid' ? '완납 확인' : d.reason === 'host' ? '운영자가 다시 켬' : '';
+    case 'invoice_mailed':
+      return [d.to ? `받는 사람 ${d.to}` : '', d.total != null ? won(Number(d.total)) : ''].filter(Boolean).join(' · ');
+    case 'invoice_mail_failed':
+      return [d.to ? `받는 사람 ${d.to}` : '', d.error ? String(d.error) : ''].filter(Boolean).join(' · ');
     default:
       return '';
   }

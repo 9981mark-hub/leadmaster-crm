@@ -350,6 +350,7 @@ export const BillingLedgerTab: React.FC<BillingLedgerTabProps> = ({ orgs, permis
   const [editInv, setEditInv] = useState<InvoiceRecord | null>(null);
   const [payInv, setPayInv] = useState<InvoiceRecord | null>(null);
   const [openPays, setOpenPays] = useState<string | null>(null);
+  const [openMails, setOpenMails] = useState<string | null>(null);
   const [showAllEvents, setShowAllEvents] = useState(false);
 
   const load = useCallback(async (m: string) => {
@@ -488,20 +489,31 @@ export const BillingLedgerTab: React.FC<BillingLedgerTabProps> = ({ orgs, permis
   };
 
   const handleEmail = async (inv: InvoiceRecord) => {
+    const sentBefore = (inv.mail_count || 0) > 0;
     const v = await prompt({
-      title: '청구서 메일 보내기',
-      message: `${inv.org_name || '회사'} ${monthLabel(inv.billing_month)} 청구서 (${won(inv.total)})를 아래 주소로 보냅니다. 주소를 확인해 주세요.`,
-      defaultValue: defaultEmailFor(inv.org_id),
+      title: sentBefore ? '청구서 메일 다시 보내기' : '청구서 메일 보내기',
+      message:
+        `${inv.org_name || '회사'} ${monthLabel(inv.billing_month)} 청구서 (${won(inv.total)})를 아래 주소로 보냅니다. 주소를 확인해 주세요.` +
+        (sentBefore
+          ? `\n\n이미 ${inv.mail_count}번 보냈습니다 (마지막 ${formatKstDateTime(inv.last_mailed_at)} · ${inv.last_mailed_to || '-'}).` +
+            (inv.changed_after_mail ? '\n보낸 뒤 청구서를 수정했으니 다시 보내는 것이 맞습니다.' : '')
+          : ''),
+      defaultValue: inv.last_mailed_to || defaultEmailFor(inv.org_id),
       placeholder: 'tax@example.com',
-      confirmText: '보내기',
+      confirmText: sentBefore ? '다시 보내기' : '보내기',
     });
     if (v === null) return;
     const to = v.trim().toLowerCase();
     if (!EMAIL_RE.test(to)) { showToast('메일 주소를 확인해 주세요.', 'error'); return; }
     await run(async () => {
-      const r = await sendInvoiceEmail(inv.id, to);
-      if (r && r.ok === false) throw new Error(r.error || '메일을 보내지 못했습니다');
-      showToast(`${to}로 청구서 메일을 보냈습니다.`, 'success');
+      try {
+        const r = await sendInvoiceEmail(inv.id, to);
+        if (r && r.ok === false) throw new Error(r.error || '메일을 보내지 못했습니다');
+        showToast(`${to}로 청구서 메일을 보냈습니다.`, 'success');
+      } finally {
+        // 성공·실패 모두 서버에 기록되므로 다시 불러와 "메일 기록"을 갱신한다
+        await load(month);
+      }
     });
   };
 
@@ -565,9 +577,22 @@ export const BillingLedgerTab: React.FC<BillingLedgerTabProps> = ({ orgs, permis
         <button type="button" disabled={busy} onClick={() => handleTaxNo(inv)} className={btnPlain} title="홈택스 승인번호 넣기">
           <FileText size={11} /> {inv.tax_invoice_no ? '세금계산서 번호 수정' : '세금계산서 번호'}
         </button>
-        <button type="button" disabled={busy} onClick={() => handleEmail(inv)} className={btnPlain}>
-          <Mail size={11} /> 청구서 메일
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => handleEmail(inv)}
+          className={inv.changed_after_mail
+            ? `${btn} bg-amber-500 text-white border-amber-500 hover:bg-amber-600`
+            : btnPlain}
+          title={inv.changed_after_mail ? '보낸 뒤 청구서를 수정했습니다. 다시 보내 주세요.' : undefined}
+        >
+          <Mail size={11} /> {(inv.mail_count || 0) > 0 ? '메일 다시 보내기' : '청구서 메일'}
         </button>
+        {(inv.mail_log || []).length > 0 && (
+          <button type="button" onClick={() => setOpenMails(openMails === inv.id ? null : inv.id)} className={btnPlain}>
+            메일 기록 {(inv.mail_log || []).length}건 {openMails === inv.id ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
+          </button>
+        )}
         <button type="button" disabled={busy} onClick={() => setEditInv(inv)} className={btnPlain}>
           <Pencil size={11} /> 수정
         </button>
@@ -633,9 +658,51 @@ export const BillingLedgerTab: React.FC<BillingLedgerTabProps> = ({ orgs, permis
           {inv.tax_invoice_no ? ` · 세금계산서 ${inv.tax_invoice_no}` : ''}
         </div>
         <div className="text-[11px] text-muted-foreground">{inv.tier_name || '-'} · {inv.seats}석</div>
+        {renderMailLine(inv)}
       </div>
     );
   };
+
+  // 메일 보냈는지 한 줄 (DB 075 mail_log)
+  const renderMailLine = (inv: InvoiceRecord) => {
+    const last = (inv.mail_log || [])[0];
+    if (!inv.mail_count && !last) {
+      return <div className="text-[11px] text-muted-foreground">✉️ 메일 아직 안 보냄</div>;
+    }
+    return (
+      <div className="text-[11px] space-y-0.5">
+        {(inv.mail_count || 0) > 0 && (
+          <div className="text-emerald-600 dark:text-emerald-400 font-semibold">
+            ✅ 메일 보냄 {formatKstDateTime(inv.last_mailed_at)} · {inv.last_mailed_to || '-'}
+            {(inv.mail_count || 0) > 1 ? ` (총 ${inv.mail_count}번)` : ''}
+          </div>
+        )}
+        {inv.changed_after_mail && (
+          <div className="text-amber-600 dark:text-amber-400 font-semibold">⚠️ 보낸 뒤 청구서를 수정했습니다 → [메일 다시 보내기]</div>
+        )}
+        {last && !last.ok && (
+          <div className="text-red-600 dark:text-red-400 font-semibold">
+            ❌ 마지막 발송 실패 {formatKstDateTime(last.at)} · {last.to || '-'}{last.error ? ` · ${last.error}` : ''}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderMails = (inv: InvoiceRecord) => (
+    <div className="mt-2 border border-border rounded-lg divide-y divide-border/60 bg-muted/20">
+      {(inv.mail_log || []).map((m, idx) => (
+        <div key={`${m.at}-${idx}`} className="px-2.5 py-1.5 flex items-center gap-3 text-[11px]">
+          <span className="font-mono text-muted-foreground">{formatKstDateTime(m.at)}</span>
+          <span className={m.ok ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-red-600 dark:text-red-400 font-semibold'}>
+            {m.ok ? '보냄' : '실패'}
+          </span>
+          <span className="text-foreground">{m.to || '-'}</span>
+          {m.error && <span className="text-muted-foreground truncate">{m.error}</span>}
+        </div>
+      ))}
+    </div>
+  );
 
   const editOrg = editInv ? orgById.get(editInv.org_id) : null;
   const shownEvents = showAllEvents ? events : events.slice(0, 20);
@@ -728,6 +795,7 @@ export const BillingLedgerTab: React.FC<BillingLedgerTabProps> = ({ orgs, permis
                           <>
                             {renderInvoiceCell(inv)}
                             {openPays === inv.id && (inv.payments || []).length > 0 && renderPayments(inv)}
+                            {openMails === inv.id && (inv.mail_log || []).length > 0 && renderMails(inv)}
                           </>
                         ) : (
                           <span className="text-muted-foreground">
@@ -770,6 +838,7 @@ export const BillingLedgerTab: React.FC<BillingLedgerTabProps> = ({ orgs, permis
                   </div>
                   {renderInvoiceCell(inv)}
                   {openPays === inv.id && (inv.payments || []).length > 0 && renderPayments(inv)}
+                  {openMails === inv.id && (inv.mail_log || []).length > 0 && renderMails(inv)}
                 </div>
                 {renderActions(inv)}
               </div>
