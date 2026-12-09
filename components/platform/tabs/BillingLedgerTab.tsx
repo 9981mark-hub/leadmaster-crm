@@ -1,5 +1,5 @@
 // 2026-12-09 [KIRO]: 플랫폼 운영자 관리 → 💳 청구·입금 탭 (HOST 전용, DB 073)
-// 규칙: 매달 1일 청구서 발행 · 입금 기한 그 달 10일 · 청구 좌석 = max(계약 좌석, 실제 사용 인원)
+// 규칙: 매달 1일 청구서 발행 · 입금 기한 그 달 10일 · 청구 좌석 = 지금 사용 중인 활성 계정 수 (고객사 /billing 과 같은 기준)
 //       부가세 = floor(공급가 × 0.1) · 계좌 입금만 · 입금은 HOST가 직접 기록
 //       미납 사용 중지는 HOST 버튼으로만 (D+7부터 권장) · 세금계산서는 홈택스에서 직접 발행 후 승인번호 입력
 // 금액 계산은 services/platform.ts calculateOrgMonthlyBill 한 곳만 쓴다.
@@ -39,9 +39,13 @@ const shiftMonth = (key: string, diff: number) => {
 };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** 청구 좌석 = max(계약 좌석, 실제 사용 인원), 최소 1 (계약 좌석 0 = 무제한 → 실제 인원) */
-const billedSeats = (org: PlatformOrg, perm?: OrgFeaturePermissions) =>
-  Math.max(1, Number(perm?.maxSeats || 0), Number(org.activeMembers || 0));
+/**
+ * 청구 좌석 = 지금 사용 중인 활성 계정 수 (최소 1).
+ * 2026-12-09 [KIRO]: maxSeats 는 "좌석 한도"(기본 20)일 뿐 계약 좌석이 아니다.
+ * 고객사 /billing 화면·플랫폼 매출 카드와 같은 기준으로 맞춘다 (테스트 tm 3명인데 20석으로 청구된 문제 수정).
+ */
+const billedSeats = (org: PlatformOrg, _perm?: OrgFeaturePermissions) =>
+  Math.max(1, Number(org.activeMembers || 0));
 
 const trialInfo = (perm?: OrgFeaturePermissions): { onTrial: boolean; daysLeft: number } => {
   if (!perm?.trialExpiresAt) return { onTrial: false, daysLeft: 0 };
@@ -184,7 +188,7 @@ const InvoiceEditor: React.FC<EditorProps> = ({ mode, org, perm, month, invoice,
             className={inputCls}
           />
           <div className="text-[11px] text-muted-foreground mt-1">
-            계약 {perm?.maxSeats ? `${perm.maxSeats}석` : '무제한'} · 사용 {org.activeMembers}명
+            지금 사용 {org.activeMembers}명 (청구 기준) · 좌석 한도 {perm?.maxSeats ? `${perm.maxSeats}석` : '무제한'}
           </div>
         </div>
         <div>
@@ -706,7 +710,7 @@ export const BillingLedgerTab: React.FC<BillingLedgerTabProps> = ({ orgs, permis
                       <td className="p-3">
                         <div className="font-semibold text-foreground">{o.name}</div>
                         <div className="text-[11px] text-muted-foreground">
-                          사용 {o.activeMembers}명 · 계약 {perm?.maxSeats ? `${perm.maxSeats}석` : '무제한'}
+                          사용 {o.activeMembers}명 · 좌석 한도 {perm?.maxSeats ? `${perm.maxSeats}석` : '무제한'}
                           {o.status === 'suspended' && <span className="ml-1 text-red-600 dark:text-red-400 font-semibold">· 사용 중지</span>}
                         </div>
                       </td>
