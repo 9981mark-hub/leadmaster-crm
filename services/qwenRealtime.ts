@@ -54,6 +54,7 @@ export interface QwenDiag {
   connStates: string[];
   errors: string[];
   endReason: string;
+  firstEvents: string[];
 }
 
 export interface QwenStartOptions {
@@ -117,11 +118,12 @@ export class QwenRealtimeCall {
   private usage: QwenUsage = { textIn: 0, audioIn: 0, textOut: 0, audioOut: 0 };
   private sessionReady = false;
   private updated = false;
+  private greetPending = false;
   private voiceRetry = false;
   private opts: QwenStartOptions | null = null;
   private closed = false;
   private phoneFilter = false;
-  private diag: QwenDiag = { interruptions: 0, cancelled: 0, connStates: [], errors: [], endReason: '' };
+  private diag: QwenDiag = { interruptions: 0, cancelled: 0, connStates: [], errors: [], endReason: '', firstEvents: [] };
   private responding = false;
 
   constructor(private cb: QwenCallbacks = {}) {}
@@ -258,21 +260,52 @@ export class QwenRealtimeCall {
     try { ev = JSON.parse(data); } catch { return; }
     const type: string = String(ev?.type || '');
     this.cb.onEvent?.(type, ev);
+    // 진단용: 처음 받은 이벤트 이름 15개 (시범 중 업체 이벤트 이름 확인)
+    if (this.diag.firstEvents.length < 15) this.diag.firstEvents.push(`${type}@${this.durationSec}s`);
 
     if (type === 'session.created' && !this.sessionReady) {
       this.sessionReady = true;
       this.sendCh = ch;
-      this.localStream?.getAudioTracks().forEach((t) => { t.enabled = true; });
       this.startedAt = Date.now();
       this.send(this.sessionUpdatePayload(false));
-      // session.updated가 안 와도 1.5초 뒤 시작
-      setTimeout(() => this.afterUpdated(), 1500);
+      // 12-12: 1.5초 만에 시작했더니 설정(고객 역할 지시)이 아직 안 붙어
+      // "Cannot create response without input, history, or instructions" 오류 → 설정 적용(session.updated)을 기다린다.
+      setTimeout(() => {
+        if (this.updated || this.closed) return;
+        this.diag.connStates.push(`update-resend@${this.durationSec}s`);
+        this.send(this.sessionUpdatePayload(this.voiceRetry));
+        setTimeout(() => {
+          if (this.updated || this.closed) return;
+          this.diag.connStates.push(`update-timeout@${this.durationSec}s`);
+          this.emitDiag();
+          // 설정 확인을 못 받았어도 마이크는 연다. 첫마디는 "전화 연결됨" 글을 대화에 넣고 요청한다.
+          this.beginCall(false);
+          if (this.opts?.customerSpeaksFirst) {
+            this.send({
+              type: 'conversation.item.create',
+              item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: '(전화가 연결됐습니다. 고객으로서 짧게 전화를 받으세요.)' }] },
+            });
+            this.greet();
+          }
+        }, 4000);
+      }, 4000);
       return;
     }
-    if (type === 'session.updated') { this.afterUpdated(); return; }
+    if (type === 'session.updated') {
+      this.diag.connStates.push(`updated@${this.durationSec}s`);
+      if (!this.updated) this.beginCall(!!this.opts?.customerSpeaksFirst);
+      else if (this.greetPending) this.greet();
+      return;
+    }
 
     if (type === 'error') {
       const msg = String(ev?.error?.message || ev?.message || JSON.stringify(ev).slice(0, 200));
+      if (/without input, history, or instructions/i.test(msg)) {
+        // 설정이 붙기 전에 고객 첫마디를 요청한 경우 → 설정이 붙으면 다시 요청
+        this.greetPending = true;
+        this.diag.connStates.push(`greet-retry@${this.durationSec}s`);
+        return;
+      }
       if (!this.voiceRetry && /voice/i.test(msg)) {
         // 음성 지정 위치가 다르면 한 번 바꿔서 다시 보낸다
         this.voiceRetry = true;
@@ -330,14 +363,20 @@ export class QwenRealtimeCall {
     }
   }
 
-  private afterUpdated() {
+  /** 설정이 붙은 뒤에 마이크를 열고(그 전 소리는 기본 설정으로 답해 버림) 통화를 시작한다 */
+  private beginCall(greet: boolean) {
     if (this.updated || this.closed) return;
     this.updated = true;
+    this.localStream?.getAudioTracks().forEach((t) => { t.enabled = true; });
     this.cb.onStatus?.('통화 중');
-    if (this.opts?.customerSpeaksFirst) {
-      this.speechStoppedAt = performance.now();
-      this.send({ type: 'response.create' });
-    }
+    if (greet) this.greet();
+  }
+
+  private greet() {
+    if (this.closed) return;
+    this.greetPending = false;
+    this.speechStoppedAt = performance.now();
+    this.send({ type: 'response.create' });
   }
 
   /** 수화기 필터(300~3,400Hz) + 소리 크기 측정(응답 지연 계산용) */
@@ -425,6 +464,7 @@ export class QwenRealtimeCall {
         diag: JSON.stringify({
           end: this.diag.endReason || 'user', intr: this.diag.interruptions, cancel: this.diag.cancelled,
           conn: this.diag.connStates.slice(-8), err: this.diag.errors.slice(-3),
+          ev: this.diag.firstEvents.slice(0, 10).map((e) => e.replace(/^(conversation|response|input_audio_buffer|session)\./, '')),
         }).slice(0, 480),
       }).catch(() => { /* 기록 실패는 무시 */ });
     }

@@ -309,7 +309,8 @@ export const RealtimeVoiceLab: React.FC<Props> = ({ onClose }) => {
                 토큰(업체 집계): 텍스트 입력 {usage.textIn.toLocaleString()} · 오디오 입력 {usage.audioIn.toLocaleString()} · 텍스트 출력 {usage.textOut.toLocaleString()} · 오디오 출력 {usage.audioOut.toLocaleString()}
                 <br />응답 지연 {latencies.length}회 측정: {latencies.map((m) => (m / 1000).toFixed(1)).join(' · ') || '-'}초
                 <br />대화 글자 변환(qwen3-asr) 비용은 위 금액에 빠져 있을 수 있습니다.
-                {diag && <><br />진단: 끝난 이유 {diag.endReason || '끊기 버튼'} · 고객 말 끊김 {diag.cancelled}회 · 연결 {diag.connStates.slice(-4).join(', ') || '-'}{diag.errors.length ? ` · 오류 ${diag.errors.slice(-2).join(' / ')}` : ''}</>}
+                {diag && <><br />진단: 끝난 이유 {diag.endReason || '끊기 버튼'} · 고객 말 끊김 {diag.cancelled}회 · 연결 {diag.connStates.slice(-4).join(', ') || '-'}{diag.errors.length ? ` · 오류 ${diag.errors.slice(-2).join(' / ')}` : ''}
+                  <br />받은 신호: {diag.firstEvents.join(', ') || '-'}</>}
               </div>
             )}
 

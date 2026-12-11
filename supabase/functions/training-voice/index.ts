@@ -77,7 +77,8 @@ Deno.serve(async (req: Request) => {
       .update({
         bytes_in: sec, input_tokens: tok(body?.inputTokens), output_tokens: tok(body?.outputTokens),
         // 시범 진단(끊김 원인·끼어들기 횟수 등). 대화 내용은 없음
-        error: typeof body?.diag === 'string' ? `diag ${scrub(body.diag)}`.slice(0, 500) : null,
+        error: typeof body?.diag === 'string'
+          ? `diag ${body.diag.replace(/sk-[A-Za-z0-9_-]{6,}/g, 'sk-***')}`.slice(0, 500) : null,
       })
       .eq('id', logId).eq('user_id', user.id).eq('task', 'training_voice');
     if (error) console.error('[training-voice] log_end', error.message);
