@@ -103,6 +103,9 @@ import { completeOnboardingStep } from '../services/trainingOnboardingService';
 import { LeadSelect } from '../components/common/LeadSelect';
 import { ExamResultsAdminPanel } from '../components/training/ExamResultsAdminPanel';
 
+// 운영자 전용 시험 화면은 열 때만 받는다
+const RealtimeVoiceLab = React.lazy(() => import('../components/training/RealtimeVoiceLab'));
+
 type TabMode = 'onboarding' | 'random' | 'clinic' | 'standard' | 'education' | 'admin';
 
 export default function TrainingCenterPage() {
@@ -172,6 +175,7 @@ export default function TrainingCenterPage() {
   });
   const [trainingConfig, setTrainingConfig] = useState<CompanyTrainingConfig>(() => getCompanyTrainingConfig());
   const [showConfigModal, setShowConfigModal] = useState(false);
+  const [showVoiceLab, setShowVoiceLab] = useState(false);
   const [history, setHistory] = useState<TrainingSessionRecord[]>([]);
 
   // 일반 상담원 전용: 내 훈련 기록 필터링
@@ -1377,6 +1381,31 @@ export default function TrainingCenterPage() {
           </div>
         );
       })()}
+
+      {/* [2026-12-11 KIRO] 실시간 음성 엔진 시범 (Qwen) — 플랫폼 운영자만 */}
+      {isPlatformAdmin && (
+        <div className="p-3 rounded-xl border border-primary/30 bg-primary/5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="text-xs font-bold text-foreground flex items-center gap-1.5">
+              <Radio className="w-4 h-4 text-primary shrink-0" /> 실시간 AI 통화 시험 (Qwen3.8-Omni)
+              <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px]">운영자 전용</span>
+            </div>
+            <p className="text-[11px] text-muted-foreground mt-0.5">새 음성 엔진의 목소리·응답 속도·비용을 직접 걸어 보고 비교합니다. 상담원에게는 안 보입니다.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowVoiceLab(true)}
+            className="px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold shrink-0 hover:opacity-90"
+          >
+            시험실 열기
+          </button>
+        </div>
+      )}
+      {showVoiceLab && (
+        <React.Suspense fallback={null}>
+          <RealtimeVoiceLab onClose={() => setShowVoiceLab(false)} />
+        </React.Suspense>
+      )}
 
       {/* Mode Navigation Tabs (모바일: 한눈에 보이는 2열 큰 버튼 / PC: 가로 1줄 탭) */}
       <div className="grid grid-cols-2 md:flex items-center gap-1.5 p-1.5 rounded-xl bg-card border border-border md:overflow-x-auto shadow-xs">

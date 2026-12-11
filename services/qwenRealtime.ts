@@ -1,0 +1,378 @@
+/**
+ * Qwen3.8-Omni-Flash-Realtime 실시간 음성 통화 (모의콜 시범, 2026-12-11 [KIRO])
+ *
+ * 흐름: 마이크 → RTCPeerConnection → 연결 요청(SDP)은 서버 함수 training-voice가 대신 보냄(키는 서버에만)
+ *       → 이후 소리는 브라우저 ↔ Alibaba(싱가포르) 직접. 이벤트는 DataChannel(서버 채널 이름 'txt').
+ * 문서: https://www.alibabacloud.com/help/en/model-studio/realtime
+ * 단가(싱가포르, 100만 토큰): 텍스트 입력 $0.23 · 오디오 입력 $0.93 · 텍스트 출력 $0.70 · 오디오 출력 $1.87
+ */
+import { supabase } from './supabase';
+
+export const QWEN_PRICE_PER_M = { textIn: 0.23, audioIn: 0.93, textOut: 0.7, audioOut: 1.87 };
+
+export interface QwenVoiceOption { id: string; label: string; gender: 'female' | 'male' }
+/** 공식 음성 목록 중 한국어 가능 음성 (한국인 설정은 Sohee 1개, 나머지는 억양 확인용) */
+export const QWEN_VOICES: QwenVoiceOption[] = [
+  { id: 'Sohee', label: 'Sohee (여, 한국인 설정)', gender: 'female' },
+  { id: 'Katerina', label: 'Katerina (여, 성숙한 톤)', gender: 'female' },
+  { id: 'Serena', label: 'Serena (여, 부드러움)', gender: 'female' },
+  { id: 'Tina', label: 'Tina (여, 기본)', gender: 'female' },
+  { id: 'Maia', label: 'Maia (여, 차분)', gender: 'female' },
+  { id: 'Andre', label: 'Andre (남, 차분·안정)', gender: 'male' },
+  { id: 'Raymond', label: 'Raymond (남, 맑은 톤)', gender: 'male' },
+  { id: 'Ryan', label: 'Ryan (남, 힘 있는 톤)', gender: 'male' },
+  { id: 'Theo Calm', label: 'Theo Calm (남, 조용함)', gender: 'male' },
+  { id: 'Li Cassian', label: 'Li Cassian (남, 말수 적음)', gender: 'male' },
+  { id: 'Arda', label: 'Arda (남, 담백)', gender: 'male' },
+  { id: 'Aiden', label: 'Aiden (남, 젊음)', gender: 'male' },
+];
+
+export type QwenVad = 'server_vad' | 'semantic_vad';
+
+export interface QwenUsage { textIn: number; audioIn: number; textOut: number; audioOut: number }
+export interface QwenTranscriptLine { speaker: 'agent' | 'customer'; text: string; at: number }
+
+export interface QwenCallbacks {
+  onStatus?: (s: string) => void;
+  onTranscript?: (line: QwenTranscriptLine) => void;
+  onLatency?: (ms: number) => void;
+  onUsage?: (u: QwenUsage, turns: number) => void;
+  onEvent?: (type: string, raw: any) => void;
+  onError?: (msg: string) => void;
+  onAgentSpeaking?: (speaking: boolean) => void;
+  onCustomerSpeaking?: (speaking: boolean) => void;
+}
+
+export interface QwenStartOptions {
+  instructions: string;
+  voice: string;
+  vad: QwenVad;
+  phoneFilter: boolean;
+  /** 고객이 먼저 "여보세요?" 하고 받게 한다 */
+  customerSpeaksFirst: boolean;
+}
+
+export function estimateQwenCostUsd(u: QwenUsage): number {
+  const p = QWEN_PRICE_PER_M;
+  return (u.textIn * p.textIn + u.audioIn * p.audioIn + u.textOut * p.textOut + u.audioOut * p.audioOut) / 1_000_000;
+}
+
+function normalizeSdp(sdp: string): string {
+  let s = String(sdp).trim().replace(/\r?\n/g, '\r\n');
+  if (!s.endsWith('\r\n')) s += '\r\n';
+  return s;
+}
+
+async function invokeVoice(body: Record<string, unknown>): Promise<any> {
+  if (!supabase) throw new Error('서버 연결이 설정되지 않았습니다');
+  const { data, error } = await supabase.functions.invoke('training-voice', { body });
+  if (error) {
+    let msg = error.message || '서버 함수 오류';
+    try {
+      const ctx: any = (error as any).context;
+      if (ctx && typeof ctx.json === 'function') {
+        const j = await ctx.json();
+        if (j?.error) msg = j.error;
+      }
+    } catch { /* 본문 없음 */ }
+    throw new Error(msg);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
+export class QwenRealtimeCall {
+  private pc: RTCPeerConnection | null = null;
+  private localStream: MediaStream | null = null;
+  private remoteStream: MediaStream | null = null;
+  private audioEl: HTMLAudioElement | null = null;
+  private ctx: AudioContext | null = null;
+  private srcNode: MediaStreamAudioSourceNode | null = null;
+  private hp: BiquadFilterNode | null = null;
+  private lp: BiquadFilterNode | null = null;
+  private analyser: AnalyserNode | null = null;
+  private rafId = 0;
+  private sendCh: RTCDataChannel | null = null;
+  private clientCh: RTCDataChannel | null = null;
+  private logId: string | null = null;
+  private startedAt = 0;
+  private speechStoppedAt = 0;
+  private lastStopWall = 0;
+  private responseStartWall = 0;
+  private customerSpeaking = false;
+  private turns = 0;
+  private usage: QwenUsage = { textIn: 0, audioIn: 0, textOut: 0, audioOut: 0 };
+  private sessionReady = false;
+  private updated = false;
+  private voiceRetry = false;
+  private opts: QwenStartOptions | null = null;
+  private closed = false;
+  private phoneFilter = true;
+
+  constructor(private cb: QwenCallbacks = {}) {}
+
+  get durationSec(): number { return this.startedAt ? Math.round((Date.now() - this.startedAt) / 1000) : 0; }
+  get turnCount(): number { return this.turns; }
+  get currentUsage(): QwenUsage { return { ...this.usage }; }
+
+  async start(opts: QwenStartOptions): Promise<void> {
+    this.opts = opts;
+    this.phoneFilter = opts.phoneFilter;
+    this.cb.onStatus?.('마이크 준비 중…');
+    // 오디오는 사용자 클릭 시점에 만든다 (모바일 자동재생 막힘 방지)
+    const AC = window.AudioContext || (window as any).webkitAudioContext;
+    this.ctx = AC ? new AC() : null;
+    try { await this.ctx?.resume(); } catch { /* 무시 */ }
+
+    try {
+      this.localStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+      });
+    } catch (e: any) {
+      throw new Error(e?.name === 'NotAllowedError' ? '마이크 권한이 꺼져 있습니다. 브라우저(앱) 설정에서 마이크를 허용해 주세요' : `마이크를 열 수 없습니다 (${e?.name || e})`);
+    }
+    const micTrack = this.localStream.getAudioTracks()[0];
+    micTrack.enabled = false; // 세션이 만들어지기 전에는 소리를 보내지 않는다
+
+    const pc = new RTCPeerConnection();
+    this.pc = pc;
+    pc.addTrack(micTrack, this.localStream);
+
+    this.audioEl = new Audio();
+    this.audioEl.autoplay = true;
+    (this.audioEl as any).playsInline = true;
+    pc.ontrack = (ev) => {
+      if (ev.track.kind !== 'audio') return;
+      this.remoteStream = ev.streams[0] || new MediaStream([ev.track]);
+      this.audioEl!.srcObject = this.remoteStream;
+      this.audioEl!.play().catch(() => { /* 다음 사용자 동작에서 다시 시도 */ });
+      this.wireAudioGraph();
+    };
+    pc.onconnectionstatechange = () => {
+      const st = pc.connectionState;
+      if (st === 'failed' || st === 'disconnected') {
+        if (!this.closed) this.cb.onError?.(`연결이 끊겼습니다 (${st})`);
+      }
+    };
+
+    this.clientCh = pc.createDataChannel('oai-events');
+    this.clientCh.onmessage = (e) => this.handleMessage(e.data, this.clientCh!);
+    pc.ondatachannel = (ev) => {
+      const ch = ev.channel;
+      ch.onmessage = (e) => this.handleMessage(e.data, ch);
+    };
+
+    this.cb.onStatus?.('연결 요청 만드는 중…');
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await new Promise<void>((resolve) => {
+      if (pc.iceGatheringState === 'complete') return resolve();
+      const t = setTimeout(resolve, 3000);
+      pc.addEventListener('icegatheringstatechange', () => {
+        if (pc.iceGatheringState === 'complete') { clearTimeout(t); resolve(); }
+      });
+    });
+    if (this.closed) return;
+
+    this.cb.onStatus?.('Qwen 서버에 연결 중…');
+    const res = await invokeVoice({ action: 'qwen_sdp', sdp: pc.localDescription?.sdp || offer.sdp });
+    this.logId = res?.logId || null;
+    if (this.closed) return;
+    await pc.setRemoteDescription({ type: 'answer', sdp: normalizeSdp(res.sdp) });
+    this.cb.onStatus?.('세션 준비 중…');
+  }
+
+  private send(obj: any) {
+    const ch = (this.sendCh && this.sendCh.readyState === 'open') ? this.sendCh
+      : (this.clientCh && this.clientCh.readyState === 'open') ? this.clientCh : null;
+    if (!ch) return false;
+    ch.send(JSON.stringify({ event_id: `ev_${Date.now()}_${Math.floor(Math.random() * 1e4)}`, ...obj }));
+    return true;
+  }
+
+  private sessionUpdatePayload(voiceTopLevel: boolean) {
+    const o = this.opts!;
+    const session: any = {
+      modalities: ['text', 'audio'],
+      instructions: o.instructions,
+      audio: {
+        input: { format: { type: 'pcm', sample_rate: 16000 } },
+        output: voiceTopLevel
+          ? { format: { type: 'pcm', sample_rate: 24000 } }
+          : { format: { type: 'pcm', sample_rate: 24000 }, voice: o.voice },
+      },
+      input_audio_transcription: { model: 'qwen3-asr-flash-realtime' },
+      turn_detection: o.vad === 'semantic_vad'
+        ? { type: 'semantic_vad' }
+        : { type: 'server_vad', threshold: 0.5, prefix_padding_ms: 300, silence_duration_ms: 500 },
+      smooth_output: false,
+      temperature: 0.8,
+    };
+    if (voiceTopLevel) session.voice = o.voice;
+    return { type: 'session.update', session };
+  }
+
+  private handleMessage(data: any, ch: RTCDataChannel) {
+    let ev: any;
+    try { ev = JSON.parse(data); } catch { return; }
+    const type: string = String(ev?.type || '');
+    this.cb.onEvent?.(type, ev);
+
+    if (type === 'session.created' && !this.sessionReady) {
+      this.sessionReady = true;
+      this.sendCh = ch;
+      this.localStream?.getAudioTracks().forEach((t) => { t.enabled = true; });
+      this.startedAt = Date.now();
+      this.send(this.sessionUpdatePayload(false));
+      // session.updated가 안 와도 1.5초 뒤 시작
+      setTimeout(() => this.afterUpdated(), 1500);
+      return;
+    }
+    if (type === 'session.updated') { this.afterUpdated(); return; }
+
+    if (type === 'error') {
+      const msg = String(ev?.error?.message || ev?.message || JSON.stringify(ev).slice(0, 200));
+      if (!this.voiceRetry && /voice/i.test(msg)) {
+        // 음성 지정 위치가 다르면 한 번 바꿔서 다시 보낸다
+        this.voiceRetry = true;
+        this.send(this.sessionUpdatePayload(true));
+        return;
+      }
+      this.cb.onError?.(`Qwen 오류: ${msg}`);
+      return;
+    }
+
+    if (type === 'input_audio_buffer.speech_started') {
+      this.cb.onAgentSpeaking?.(true);
+      return;
+    }
+    if (type === 'input_audio_buffer.speech_stopped') {
+      this.speechStoppedAt = performance.now();
+      this.lastStopWall = Date.now();
+      this.cb.onAgentSpeaking?.(false);
+      return;
+    }
+    if (/input_audio_transcription\.completed$/.test(type)) {
+      const t = String(ev?.transcript || '').trim();
+      if (t) this.cb.onTranscript?.({ speaker: 'agent', text: t, at: this.lastStopWall || Date.now() });
+      return;
+    }
+    if (/^response\.(output_)?audio_transcript\.done$/.test(type) || type === 'response.text.done') {
+      const t = String(ev?.transcript ?? ev?.text ?? '').trim();
+      if (t) this.cb.onTranscript?.({ speaker: 'customer', text: t.replace(/^\s*\[[^\]]{1,6}\]\s*/, ''), at: this.responseStartWall || Date.now() });
+      this.responseStartWall = 0;
+      return;
+    }
+    if (type === 'response.created') { this.responseStartWall = Date.now(); return; }
+    if (type === 'response.done') {
+      this.turns += 1;
+      const u = ev?.response?.usage || {};
+      const inD = u.input_token_details || {};
+      const outD = u.output_token_details || {};
+      const audioIn = Number(inD.audio_tokens || 0);
+      const textIn = Number(inD.text_tokens ?? Math.max(0, Number(u.input_tokens || 0) - audioIn));
+      const audioOut = Number(outD.audio_tokens || 0);
+      const textOut = Number(outD.text_tokens ?? Math.max(0, Number(u.output_tokens || 0) - audioOut));
+      this.usage.textIn += textIn; this.usage.audioIn += audioIn;
+      this.usage.textOut += textOut; this.usage.audioOut += audioOut;
+      this.cb.onUsage?.(this.currentUsage, this.turns);
+    }
+  }
+
+  private afterUpdated() {
+    if (this.updated || this.closed) return;
+    this.updated = true;
+    this.cb.onStatus?.('통화 중');
+    if (this.opts?.customerSpeaksFirst) {
+      this.speechStoppedAt = performance.now();
+      this.send({ type: 'response.create' });
+    }
+  }
+
+  /** 수화기 필터(300~3,400Hz) + 소리 크기 측정(응답 지연 계산용) */
+  private wireAudioGraph() {
+    if (!this.ctx || !this.remoteStream || !this.audioEl) {
+      if (this.audioEl) this.audioEl.muted = false;
+      return;
+    }
+    try {
+      this.srcNode?.disconnect();
+      this.srcNode = this.ctx.createMediaStreamSource(this.remoteStream);
+      this.hp = this.ctx.createBiquadFilter(); this.hp.type = 'highpass'; this.hp.frequency.value = 300;
+      this.lp = this.ctx.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 3400;
+      this.analyser = this.ctx.createAnalyser(); this.analyser.fftSize = 512;
+      this.applyRouting();
+      this.startMeter();
+    } catch {
+      this.audioEl.muted = false;
+    }
+  }
+
+  private applyRouting() {
+    if (!this.ctx || !this.srcNode || !this.hp || !this.lp || !this.analyser || !this.audioEl) return;
+    try { this.srcNode.disconnect(); this.hp.disconnect(); this.lp.disconnect(); this.analyser.disconnect(); } catch { /* 무시 */ }
+    if (this.phoneFilter) {
+      // 크롬은 원격 소리를 <audio>에 붙여 둬야 WebAudio로도 흐른다 → 요소는 음소거
+      this.audioEl.muted = true;
+      this.srcNode.connect(this.hp); this.hp.connect(this.lp); this.lp.connect(this.analyser);
+      this.analyser.connect(this.ctx.destination);
+    } else {
+      this.audioEl.muted = false;
+      this.srcNode.connect(this.analyser); // 측정만, 스피커로는 <audio>가 냄
+    }
+  }
+
+  setPhoneFilter(on: boolean) {
+    this.phoneFilter = on;
+    this.applyRouting();
+  }
+
+  private startMeter() {
+    if (!this.analyser) return;
+    const buf = new Uint8Array(this.analyser.fftSize);
+    let quietFrames = 0;
+    const tick = () => {
+      if (this.closed || !this.analyser) return;
+      this.analyser.getByteTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
+      const rms = Math.sqrt(sum / buf.length);
+      const loud = rms > 0.02;
+      if (loud) {
+        quietFrames = 0;
+        if (!this.customerSpeaking) {
+          this.customerSpeaking = true;
+          this.cb.onCustomerSpeaking?.(true);
+          if (this.speechStoppedAt) {
+            this.cb.onLatency?.(Math.round(performance.now() - this.speechStoppedAt));
+            this.speechStoppedAt = 0;
+          }
+        }
+      } else if (this.customerSpeaking && ++quietFrames > 30) {
+        this.customerSpeaking = false;
+        this.cb.onCustomerSpeaking?.(false);
+      }
+      this.rafId = requestAnimationFrame(tick);
+    };
+    this.rafId = requestAnimationFrame(tick);
+  }
+
+  async stop(): Promise<{ durationSec: number; turns: number; usage: QwenUsage }> {
+    const result = { durationSec: this.durationSec, turns: this.turns, usage: this.currentUsage };
+    if (this.closed) return result;
+    this.closed = true;
+    cancelAnimationFrame(this.rafId);
+    try { this.localStream?.getTracks().forEach((t) => t.stop()); } catch { /* 무시 */ }
+    try { this.pc?.close(); } catch { /* 무시 */ }
+    try { if (this.audioEl) { this.audioEl.pause(); this.audioEl.srcObject = null; } } catch { /* 무시 */ }
+    try { await this.ctx?.close(); } catch { /* 무시 */ }
+    if (this.logId) {
+      const u = result.usage;
+      invokeVoice({
+        action: 'log_end', logId: this.logId, durationSec: result.durationSec,
+        inputTokens: u.textIn + u.audioIn, outputTokens: u.textOut + u.audioOut,
+      }).catch(() => { /* 기록 실패는 무시 */ });
+    }
+    return result;
+  }
+}

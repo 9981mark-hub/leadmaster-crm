@@ -1,0 +1,336 @@
+/**
+ * 실시간 AI 통화 시험실 (Qwen3.8-Omni 실시간) — 2026-12-11 [KIRO]
+ * 플랫폼 운영자(HOST)만 연다. 기존 모의콜과 별개로 음성 엔진 품질·지연·비용을 재는 시험 화면.
+ * 저장: 통화 기록은 training_sessions에 저장하지 않는다(시범). 서버 사용 기록 ai_usage_logs 'training_voice' 1줄만.
+ */
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { PhoneCall, PhoneOff, RefreshCw, X, Radio, Mic, Volume2, Eye, EyeOff, Award, ChevronDown, ChevronUp } from 'lucide-react';
+import {
+  QwenRealtimeCall, QWEN_VOICES, QwenVad, QwenUsage, QwenTranscriptLine, estimateQwenCostUsd,
+} from '../../services/qwenRealtime';
+import {
+  TrainingPersona, TrainingMessage, TrainingReport, TrainingSessionRecord,
+  generateRandomCustomerPersona, evaluateTrainingCall,
+} from '../../services/trainingService';
+import { speechService } from '../../services/speechService';
+import { TrainingReportModal } from './TrainingReportModal';
+
+const MAX_CALL_SEC = 8 * 60;
+const KRW_PER_USD = 1450;
+
+/** 텍스트 파이프라인용 지시(감정 태그 등)를 빼고, 실시간 음성 모델용으로 짧게 다시 쓴다 */
+function buildInstructions(p: TrainingPersona): string {
+  const persona = (p.personaPrompt || '')
+    .split('\n')
+    .filter((l) => !/태그|\[화남\]|\[짜증\]|\[불안\]|\[차분\]|35자|25자/.test(l))
+    .join('\n')
+    .slice(0, 1800);
+  const elder = p.age >= 55 ? '- 50~60대 말투("~했소?", "~하쇼", "그래서 뭐요?")를 자연스럽게 씁니다.\n' : '';
+  return `RESPOND IN KOREAN. YOU MUST RESPOND UNMISTAKABLY IN KOREAN.
+당신은 한국 사람 "${p.customerName}"(${p.age}세, ${p.gender === 'female' ? '여성' : '남성'})입니다. 모르는 번호로 걸려 온 전화를 막 받았습니다. 건 사람은 개인회생·파산 상담 회사의 상담원입니다.
+
+[말하는 방식]
+- 실제 전화처럼 짧게 말합니다. 한 번에 한 문장, 보통 8~25자. 길게 설명하지 않습니다.
+- 질문은 한 번에 하나만 합니다.
+- 감정은 목소리로만 표현합니다. 대괄호 태그([화남] 등), 괄호 지문, 이모지는 절대 말하지 않습니다.
+- 당신은 고객입니다. 상담원·회사 직원 역할을 하지 않고, AI라고 말하지 않습니다.
+- 상담원 말이 한동안 없으면 "여보세요?"라고 합니다.
+${elder}
+[처음]
+- 전화를 받으면 "${(p.initialMessage || '여보세요?').slice(0, 40)}" 정도로 짧게 받습니다.
+- 처음에는 경계합니다. 누군지, 번호를 어떻게 알았는지를 먼저 궁금해합니다.
+
+[내 사정: 상담원이 물어볼 때만, 믿음이 생긴 만큼만 말하기]
+- 직업·소득: ${p.job} / ${p.salary}
+- 빚: ${p.debtSummary}
+- 집·재산: ${p.housing}
+- 상담원이 소속과 연락 이유를 분명히 밝히고 공감해 주면 조금씩 마음을 엽니다. 처음엔 대략만, 콕 집어 물으면 그 항목만 말합니다.
+- 상담원이 무례하거나 밀어붙이면 짜증을 내고, 심하면 "됐어요, 끊을게요"라고 말합니다.
+
+[성격·배경]
+${persona}`;
+}
+
+const fmt = (sec: number) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+
+interface Props { onClose: () => void }
+
+export const RealtimeVoiceLab: React.FC<Props> = ({ onClose }) => {
+  const [persona, setPersona] = useState<TrainingPersona>(() => generateRandomCustomerPersona('all'));
+  const [voice, setVoice] = useState<string>(() => (persona.gender === 'female' ? 'Sohee' : 'Andre'));
+  const [vad, setVad] = useState<QwenVad>('server_vad');
+  const [phoneFilter, setPhoneFilter] = useState(true);
+  const [showText, setShowText] = useState(true);
+  const [customerFirst, setCustomerFirst] = useState(true);
+
+  const [phase, setPhase] = useState<'idle' | 'connecting' | 'live' | 'ended'>('idle');
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState('');
+  const [elapsed, setElapsed] = useState(0);
+  const [lines, setLines] = useState<QwenTranscriptLine[]>([]);
+  const [latencies, setLatencies] = useState<number[]>([]);
+  const [usage, setUsage] = useState<QwenUsage>({ textIn: 0, audioIn: 0, textOut: 0, audioOut: 0 });
+  const [turns, setTurns] = useState(0);
+  const [agentTalking, setAgentTalking] = useState(false);
+  const [customerTalking, setCustomerTalking] = useState(false);
+  const [events, setEvents] = useState<string[]>([]);
+  const [showEvents, setShowEvents] = useState(false);
+  const [evaluating, setEvaluating] = useState(false);
+  const [report, setReport] = useState<TrainingReport | null>(null);
+
+  const callRef = useRef<QwenRealtimeCall | null>(null);
+  const startedRef = useRef(0);
+
+  useEffect(() => () => { callRef.current?.stop(); speechService.stopRingbackTone(); }, []);
+
+  useEffect(() => {
+    if (phase !== 'live') return;
+    const t = setInterval(() => {
+      const sec = Math.round((Date.now() - startedRef.current) / 1000);
+      setElapsed(sec);
+      if (sec >= MAX_CALL_SEC) void handleEnd('통화 시간 상한(8분)에 도달해 끝냈습니다');
+    }, 500);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
+  const sortedLines = useMemo(() => [...lines].sort((a, b) => a.at - b.at), [lines]);
+  const costUsd = estimateQwenCostUsd(usage);
+  const avgLatency = latencies.length ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length) : 0;
+
+  const newPersona = () => {
+    const p = generateRandomCustomerPersona('all');
+    setPersona(p);
+    setVoice(p.gender === 'female' ? 'Sohee' : 'Andre');
+  };
+
+  const handleStart = async () => {
+    setError(''); setLines([]); setLatencies([]); setTurns(0); setEvents([]); setReport(null);
+    setUsage({ textIn: 0, audioIn: 0, textOut: 0, audioOut: 0 });
+    setElapsed(0);
+    setPhase('connecting');
+    const call = new QwenRealtimeCall({
+      onStatus: (s) => {
+        setStatus(s);
+        if (s === '통화 중') { startedRef.current = Date.now(); setPhase('live'); }
+      },
+      onTranscript: (l) => setLines((prev) => [...prev, l]),
+      onLatency: (ms) => setLatencies((prev) => [...prev, ms]),
+      onUsage: (u, t) => { setUsage(u); setTurns(t); },
+      onEvent: (type) => setEvents((prev) => [`${new Date().toLocaleTimeString()} ${type}`, ...prev].slice(0, 80)),
+      onError: (msg) => setError(msg),
+      onAgentSpeaking: setAgentTalking,
+      onCustomerSpeaking: setCustomerTalking,
+    });
+    callRef.current = call;
+    try {
+      // 신호음과 연결을 동시에 진행 → 둘 다 끝나면 고객이 받는다
+      const ring = speechService.playRingbackTone(1).catch(() => undefined);
+      await Promise.all([
+        call.start({ instructions: buildInstructions(persona), voice, vad, phoneFilter, customerSpeaksFirst: customerFirst }),
+        ring,
+      ]);
+    } catch (e: any) {
+      speechService.stopRingbackTone();
+      setError(String(e?.message || e));
+      await call.stop();
+      callRef.current = null;
+      setPhase('idle');
+    }
+  };
+
+  async function handleEnd(reason?: string) {
+    const call = callRef.current;
+    if (!call) return;
+    callRef.current = null;
+    const r = await call.stop();
+    setUsage(r.usage);
+    setElapsed(r.durationSec || elapsed);
+    setPhase('ended');
+    setStatus(reason || '통화 종료');
+  }
+
+  const togglePhoneFilter = () => {
+    const next = !phoneFilter;
+    setPhoneFilter(next);
+    callRef.current?.setPhoneFilter(next);
+  };
+
+  const toMessages = (): TrainingMessage[] =>
+    sortedLines.map((l, i) => ({ id: `q_${i}`, speaker: l.speaker, text: l.text, timestamp: new Date(l.at).toISOString() }));
+
+  const handleEvaluate = async () => {
+    setEvaluating(true);
+    try {
+      const rep = await evaluateTrainingCall(toMessages(), persona);
+      setReport(rep);
+    } catch (e: any) {
+      setError(`평가 실패: ${e?.message || e}`);
+    } finally {
+      setEvaluating(false);
+    }
+  };
+
+  const sessionRecord: TrainingSessionRecord | null = report ? {
+    sessionId: `qwen_${Date.now()}`,
+    personaId: persona.id,
+    personaName: persona.customerName,
+    date: new Date().toISOString(),
+    durationSeconds: elapsed,
+    totalTurns: sortedLines.filter((l) => l.speaker === 'agent').length,
+    report,
+    consultationResult: '실시간 시험',
+    agentMemo: '',
+    fullTranscript: toMessages(),
+  } : null;
+
+  const busy = phase === 'connecting' || phase === 'live';
+  const sel = 'w-full mt-1 px-2.5 py-2 rounded-lg bg-background border border-border text-sm text-foreground disabled:opacity-60';
+
+  return (
+    <div className="fixed inset-0 z-[90] bg-black/60 flex items-stretch md:items-center justify-center p-0 md:p-4" role="dialog" aria-modal="true">
+      <div className="w-full max-w-5xl max-h-full md:max-h-[92vh] overflow-y-auto bg-card border border-border md:rounded-2xl shadow-xl">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-4 py-3 border-b border-border bg-card">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+              <Radio className="w-4 h-4 text-primary shrink-0" />
+              <span className="truncate">실시간 AI 통화 시험 (Qwen3.8-Omni)</span>
+              <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px] font-bold shrink-0">운영자 전용 시범</span>
+            </div>
+            <p className="text-[11px] text-muted-foreground mt-0.5">연습 음성은 Alibaba Cloud(싱가포르)로 보내져 처리됩니다. 통화 기록은 저장하지 않습니다.</p>
+          </div>
+          <button type="button" onClick={async () => { await handleEnd(); onClose(); }} className="p-2 rounded-lg hover:bg-muted text-muted-foreground" aria-label="닫기">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="grid md:grid-cols-[320px_1fr] gap-4 p-4">
+          {/* 설정 */}
+          <div className="space-y-3">
+            <div className="p-3 rounded-xl border border-border bg-background">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-bold text-foreground">가상 고객</div>
+                <button type="button" disabled={busy} onClick={newPersona} className="flex items-center gap-1 text-[11px] font-semibold text-primary disabled:opacity-50">
+                  <RefreshCw className="w-3.5 h-3.5" /> 다시 뽑기
+                </button>
+              </div>
+              <div className="mt-1.5 text-sm font-semibold text-foreground">{persona.customerName} · {persona.age}세 · {persona.gender === 'female' ? '여' : '남'}</div>
+              <div className="mt-1 text-[11px] text-muted-foreground leading-relaxed">
+                {persona.job} / {persona.salary}<br />
+                {showText || phase === 'ended' ? <>빚: {persona.debtSummary}<br />집: {persona.housing}</> : '빚·재산은 통화로 알아내 보세요'}
+              </div>
+            </div>
+
+            <label className="block text-xs font-semibold text-foreground">고객 목소리
+              <select className={sel} disabled={busy} value={voice} onChange={(e) => setVoice(e.target.value)}>
+                {QWEN_VOICES.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+              </select>
+            </label>
+            <label className="block text-xs font-semibold text-foreground">말 끝 판단 방식
+              <select className={sel} disabled={busy} value={vad} onChange={(e) => setVad(e.target.value as QwenVad)}>
+                <option value="server_vad">소리 기준 (침묵 0.5초면 차례 넘김)</option>
+                <option value="semantic_vad">의미 기준 ("네", "음" 같은 맞장구는 무시)</option>
+              </select>
+            </label>
+            <div className="grid grid-cols-1 gap-1.5 text-xs">
+              <label className="flex items-center gap-2"><input type="checkbox" checked={phoneFilter} onChange={togglePhoneFilter} /> 수화기 음질(300~3,400Hz)</label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={showText} onChange={(e) => setShowText(e.target.checked)} /> 통화 중 대화 글자 보기</label>
+              <label className="flex items-center gap-2"><input type="checkbox" disabled={busy} checked={customerFirst} onChange={(e) => setCustomerFirst(e.target.checked)} /> 고객이 먼저 "여보세요" 하고 받기</label>
+            </div>
+
+            {!busy ? (
+              <button type="button" onClick={handleStart} className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">
+                <PhoneCall className="w-4 h-4" /> {phase === 'ended' ? '다시 걸기' : '전화 걸기'}
+              </button>
+            ) : (
+              <button type="button" onClick={() => handleEnd()} className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm">
+                <PhoneOff className="w-4 h-4" /> 끊기
+              </button>
+            )}
+            {phase === 'ended' && sortedLines.some((l) => l.speaker === 'agent') && (
+              <button type="button" disabled={evaluating} onClick={handleEvaluate} className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-primary/40 text-primary font-semibold text-sm hover:bg-primary/10 disabled:opacity-60">
+                <Award className="w-4 h-4" /> {evaluating ? '평가 중…' : 'AI 평가 받기 (지금 채점 기준)'}
+              </button>
+            )}
+            {error && <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-600 dark:text-rose-400 break-words">{error}</div>}
+          </div>
+
+          {/* 통화 */}
+          <div className="space-y-3 min-w-0">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <Stat label="상태" value={status || '대기'} />
+              <Stat label="통화 시간" value={`${fmt(elapsed)} / 08:00`} />
+              <Stat label="응답 지연 (평균·최근)" value={latencies.length ? `${(avgLatency / 1000).toFixed(2)}초 · ${(latencies[latencies.length - 1] / 1000).toFixed(2)}초` : '-'} />
+              <Stat label="추정 비용 (업체 집계)" value={`$${costUsd.toFixed(4)} ≈ ${Math.round(costUsd * KRW_PER_USD)}원`} />
+            </div>
+            <div className="flex items-center gap-3 text-xs">
+              <span className={`flex items-center gap-1 ${agentTalking ? 'text-emerald-500 font-bold' : 'text-muted-foreground'}`}><Mic className="w-3.5 h-3.5" /> 상담원 말하는 중</span>
+              <span className={`flex items-center gap-1 ${customerTalking ? 'text-sky-500 font-bold' : 'text-muted-foreground'}`}><Volume2 className="w-3.5 h-3.5" /> 고객 말하는 중</span>
+              <span className="text-muted-foreground">주고받기 {turns}회</span>
+            </div>
+
+            <div className="min-h-[260px] max-h-[48vh] overflow-y-auto p-3 rounded-xl border border-border bg-background space-y-2">
+              {!showText && phase !== 'ended' ? (
+                <div className="h-[240px] flex flex-col items-center justify-center text-muted-foreground text-sm gap-2">
+                  <EyeOff className="w-6 h-6" /> 귀로만 듣는 연습 중입니다 (끝나면 대화가 보입니다)
+                </div>
+              ) : sortedLines.length === 0 ? (
+                <div className="h-[240px] flex items-center justify-center text-muted-foreground text-sm text-center px-4">
+                  {phase === 'idle' ? '전화 걸기를 누르면 신호음 뒤 고객이 받습니다. 헤드셋이나 이어폰을 권장합니다.' : '대화가 여기에 표시됩니다'}
+                </div>
+              ) : sortedLines.map((l, i) => (
+                <div key={i} className={`flex ${l.speaker === 'agent' ? 'justify-end' : 'justify-start'}`}>
+                  <div className={`max-w-[80%] px-3 py-2 rounded-2xl text-sm ${l.speaker === 'agent' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'}`}>
+                    <div className="text-[10px] opacity-70 mb-0.5">{l.speaker === 'agent' ? '나 (상담원)' : persona.customerName}</div>
+                    {l.text}
+                  </div>
+                </div>
+              ))}
+            </div>
+            {!showText && phase !== 'ended' && (
+              <button type="button" onClick={() => setShowText(true)} className="flex items-center gap-1 text-xs text-primary"><Eye className="w-3.5 h-3.5" /> 대화 글자 보기</button>
+            )}
+
+            {phase === 'ended' && (
+              <div className="p-3 rounded-xl border border-border bg-background text-xs text-muted-foreground leading-relaxed">
+                토큰(업체 집계): 텍스트 입력 {usage.textIn.toLocaleString()} · 오디오 입력 {usage.audioIn.toLocaleString()} · 텍스트 출력 {usage.textOut.toLocaleString()} · 오디오 출력 {usage.audioOut.toLocaleString()}
+                <br />응답 지연 {latencies.length}회 측정: {latencies.map((m) => (m / 1000).toFixed(1)).join(' · ') || '-'}초
+                <br />대화 글자 변환(qwen3-asr) 비용은 위 금액에 빠져 있을 수 있습니다.
+              </div>
+            )}
+
+            <div>
+              <button type="button" onClick={() => setShowEvents((v) => !v)} className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                {showEvents ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />} 연결 기록 (문제 확인용, {events.length})
+              </button>
+              {showEvents && (
+                <pre className="mt-1 max-h-40 overflow-y-auto p-2 rounded-lg bg-background border border-border text-[10px] text-muted-foreground whitespace-pre-wrap">{events.join('\n') || '-'}</pre>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {report && sessionRecord && (
+        <TrainingReportModal
+          report={report}
+          persona={persona}
+          sessionRecord={sessionRecord}
+          onClose={() => setReport(null)}
+          onRetry={() => { setReport(null); void handleStart(); }}
+          hasNextLevel={false}
+          canGrade={false}
+        />
+      )}
+    </div>
+  );
+};
+
+const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
+  <div className="p-2.5 rounded-xl border border-border bg-background min-w-0">
+    <div className="text-[10px] text-muted-foreground">{label}</div>
+    <div className="text-sm font-bold text-foreground truncate">{value}</div>
+  </div>
+);
+
+export default RealtimeVoiceLab;
