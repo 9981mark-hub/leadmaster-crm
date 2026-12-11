@@ -3822,7 +3822,9 @@ export const getTossAdsWeeklySummary = (weekStart: Date): TossAdsWeeklySummary =
 // 토스 애즈 구글 시트 연동 고도화 (CORS 우회 실시간 동기화)
 // ============================================
 
-let localTossAdsSheetUrl = 'https://docs.google.com/spreadsheets/d/1jk6fBnxqdgMHiM7B_3Ohld-1TdD022fJSQkmMRAQ1wo/edit?usp=sharing';
+// 2026-12-11 [KIRO] X-18: 기본 주소 없음. 예전엔 본사 시트 주소가 기본값이라 고객사가 통계를 열면
+// 본사 광고 기록을 자기 회사로 불러왔다. 이제 회사가 직접 저장한 주소(settings tossAdsSheetUrl)만 쓴다.
+let localTossAdsSheetUrl = '';
 let tossAdsSheetUrlInitialized = false;
 
 export const fetchTossAdsSheetUrl = (): string => {

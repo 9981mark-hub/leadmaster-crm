@@ -200,6 +200,8 @@ export default function Statistics() {
             
             // Background sync from Google Sheet
             const runAutoSync = async () => {
+                // X-18: 회사가 연동 주소를 저장하지 않았으면 자동 동기화하지 않는다
+                if (!fetchTossAdsSheetUrl()) return;
                 try {
                     console.log('[Statistics] Running background sync for Toss Ads...');
                     const res = await syncTossAdsLive();
@@ -1982,6 +1984,11 @@ export default function Statistics() {
                                                     </div>
                                                 ) : (
                                                     <div className="flex items-center gap-2 mt-1 flex-wrap">
+                                                        {!sheetUrl ? (
+                                                            <span className="text-xs text-gray-500 dark:text-gray-400">
+                                                                연동한 구글 시트가 없습니다. 우리 회사 토스애즈 성과보고서 시트 주소를 넣어 주세요.
+                                                            </span>
+                                                        ) : (
                                                         <a
                                                             href={sheetUrl}
                                                             target="_blank"
@@ -1991,11 +1998,12 @@ export default function Statistics() {
                                                         >
                                                             {sheetUrl} <ExternalLink size={11} />
                                                         </a>
+                                                        )}
                                                         <button
                                                             onClick={() => setIsEditingUrl(true)}
                                                             className="text-xs text-gray-500 hover:text-gray-800 dark:hover:text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 rounded px-1.5 py-0.5"
                                                         >
-                                                            연동 주소 변경
+                                                            {sheetUrl ? '연동 주소 변경' : '연동 주소 넣기'}
                                                         </button>
                                                     </div>
                                                 )}

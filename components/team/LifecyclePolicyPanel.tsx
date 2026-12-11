@@ -216,6 +216,9 @@ export default function LifecyclePolicyPanel({ cases, onChanged }: LifecyclePoli
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                 계약이 끝나거나 장기간 방치된 리드를 자동으로 상담원 목록에서 숨겨 업무 혼선을 방지합니다.
               </p>
+              <p className="text-xs text-amber-700 dark:text-amber-400 mt-1 font-medium">
+                [정책 저장]을 한 번 하면 매일 새벽 4시 30분에 이 규칙대로 자동 정리됩니다. 저장하기 전에는 [지금 즉시 자동 정리 실행]을 누를 때만 동작합니다.
+              </p>
             </div>
           </div>
 
