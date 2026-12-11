@@ -134,7 +134,9 @@ async function runCheck(force: boolean) {
         title: p.title, detail: p.detail || null, severity: p.severity, last_seen_at: nowIso, occurrences: (s.occurrences || 1) + 1,
       }).eq('alert_key', p.key);
       const last = s.last_sent_at ? Date.parse(s.last_sent_at) : 0;
-      if (canSend && (force || !last || now - last >= repeatMs)) {
+      // 2026-12-11 [KIRO] 대표님 결정: 이용료 미납 알림은 하루 한 번만 다시 보낸다 (다른 알림은 설정 간격)
+      const everyMs = p.category === 'billing' ? 24 * 60 * 60_000 - 5 * 60_000 : repeatMs;
+      if (canSend && (force || !last || now - last >= everyMs)) {
         if (!last) toSendNew.push(p); else toSendRepeat.push({ p, since: s.first_at });
         sentKeys.push(p.key);
       }
