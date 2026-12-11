@@ -74,7 +74,11 @@ Deno.serve(async (req: Request) => {
     const tok = (v: unknown) => Math.max(0, Math.min(50_000_000, Math.round(Number(v) || 0)));
     if (!/^[0-9a-f-]{36}$/i.test(logId)) return fail(400, '기록 번호가 올바르지 않습니다');
     const { error } = await admin.from('ai_usage_logs')
-      .update({ bytes_in: sec, input_tokens: tok(body?.inputTokens), output_tokens: tok(body?.outputTokens) })
+      .update({
+        bytes_in: sec, input_tokens: tok(body?.inputTokens), output_tokens: tok(body?.outputTokens),
+        // 시범 진단(끊김 원인·끼어들기 횟수 등). 대화 내용은 없음
+        error: typeof body?.diag === 'string' ? `diag ${scrub(body.diag)}`.slice(0, 500) : null,
+      })
       .eq('id', logId).eq('user_id', user.id).eq('task', 'training_voice');
     if (error) console.error('[training-voice] log_end', error.message);
     return json({ ok: true });

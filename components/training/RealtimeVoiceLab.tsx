@@ -6,7 +6,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PhoneCall, PhoneOff, RefreshCw, X, Radio, Mic, Volume2, Eye, EyeOff, Award, ChevronDown, ChevronUp } from 'lucide-react';
 import {
-  QwenRealtimeCall, QWEN_VOICES, QwenVad, QwenUsage, QwenTranscriptLine, estimateQwenCostUsd,
+  QwenRealtimeCall, QWEN_VOICES, QwenVad, QwenUsage, QwenTranscriptLine, QwenDiag, estimateQwenCostUsd,
 } from '../../services/qwenRealtime';
 import {
   TrainingPersona, TrainingMessage, TrainingReport, TrainingSessionRecord,
@@ -59,7 +59,9 @@ export const RealtimeVoiceLab: React.FC<Props> = ({ onClose }) => {
   const [persona, setPersona] = useState<TrainingPersona>(() => generateRandomCustomerPersona('all'));
   const [voice, setVoice] = useState<string>(() => (persona.gender === 'female' ? 'Sohee' : 'Andre'));
   const [vad, setVad] = useState<QwenVad>('server_vad');
-  const [phoneFilter, setPhoneFilter] = useState(true);
+  // 켜면 고객 소리가 WebAudio로 나가 크롬 메아리 제거가 약해짐 → 기본 끔 (12-12 끊김 원인 후보)
+  const [phoneFilter, setPhoneFilter] = useState(false);
+  const [diag, setDiag] = useState<QwenDiag | null>(null);
   const [showText, setShowText] = useState(true);
   const [customerFirst, setCustomerFirst] = useState(true);
 
@@ -121,7 +123,10 @@ export const RealtimeVoiceLab: React.FC<Props> = ({ onClose }) => {
       onError: (msg) => setError(msg),
       onAgentSpeaking: setAgentTalking,
       onCustomerSpeaking: setCustomerTalking,
+      onDiag: setDiag,
+      onEnded: (reason) => { setError(`통화가 끊겼습니다: ${reason}`); void handleEnd(reason); },
     });
+    setDiag(null);
     callRef.current = call;
     try {
       // 신호음과 연결을 동시에 진행 → 둘 다 끝나면 고객이 받는다
@@ -233,7 +238,7 @@ export const RealtimeVoiceLab: React.FC<Props> = ({ onClose }) => {
               </select>
             </label>
             <div className="grid grid-cols-1 gap-1.5 text-xs">
-              <label className="flex items-center gap-2"><input type="checkbox" checked={phoneFilter} onChange={togglePhoneFilter} /> 수화기 음질(300~3,400Hz)</label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={phoneFilter} onChange={togglePhoneFilter} /> 수화기 음질(300~3,400Hz) · 켜면 이어폰 필수</label>
               <label className="flex items-center gap-2"><input type="checkbox" checked={showText} onChange={(e) => setShowText(e.target.checked)} /> 통화 중 대화 글자 보기</label>
               <label className="flex items-center gap-2"><input type="checkbox" disabled={busy} checked={customerFirst} onChange={(e) => setCustomerFirst(e.target.checked)} /> 고객이 먼저 "여보세요" 하고 받기</label>
             </div>
@@ -267,7 +272,15 @@ export const RealtimeVoiceLab: React.FC<Props> = ({ onClose }) => {
               <span className={`flex items-center gap-1 ${agentTalking ? 'text-emerald-500 font-bold' : 'text-muted-foreground'}`}><Mic className="w-3.5 h-3.5" /> 상담원 말하는 중</span>
               <span className={`flex items-center gap-1 ${customerTalking ? 'text-sky-500 font-bold' : 'text-muted-foreground'}`}><Volume2 className="w-3.5 h-3.5" /> 고객 말하는 중</span>
               <span className="text-muted-foreground">주고받기 {turns}회</span>
+              {diag && (diag.interruptions > 0 || diag.cancelled > 0) && (
+                <span className="text-amber-600 dark:text-amber-400">고객 말 끊김 {diag.cancelled}회 · 고객 말하는 중 내 쪽 소리 {diag.interruptions}회</span>
+              )}
             </div>
+            {diag && diag.cancelled >= 2 && (
+              <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-700 dark:text-amber-300">
+                고객 말이 자꾸 중간에 끊기면 스피커 소리가 마이크로 다시 들어가는 경우가 많습니다. 이어폰을 쓰거나 "의미 기준"으로 바꿔 보세요.
+              </div>
+            )}
 
             <div className="min-h-[260px] max-h-[48vh] overflow-y-auto p-3 rounded-xl border border-border bg-background space-y-2">
               {!showText && phase !== 'ended' ? (
@@ -296,6 +309,7 @@ export const RealtimeVoiceLab: React.FC<Props> = ({ onClose }) => {
                 토큰(업체 집계): 텍스트 입력 {usage.textIn.toLocaleString()} · 오디오 입력 {usage.audioIn.toLocaleString()} · 텍스트 출력 {usage.textOut.toLocaleString()} · 오디오 출력 {usage.audioOut.toLocaleString()}
                 <br />응답 지연 {latencies.length}회 측정: {latencies.map((m) => (m / 1000).toFixed(1)).join(' · ') || '-'}초
                 <br />대화 글자 변환(qwen3-asr) 비용은 위 금액에 빠져 있을 수 있습니다.
+                {diag && <><br />진단: 끝난 이유 {diag.endReason || '끊기 버튼'} · 고객 말 끊김 {diag.cancelled}회 · 연결 {diag.connStates.slice(-4).join(', ') || '-'}{diag.errors.length ? ` · 오류 ${diag.errors.slice(-2).join(' / ')}` : ''}</>}
               </div>
             )}
 

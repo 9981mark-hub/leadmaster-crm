@@ -41,6 +41,19 @@ export interface QwenCallbacks {
   onError?: (msg: string) => void;
   onAgentSpeaking?: (speaking: boolean) => void;
   onCustomerSpeaking?: (speaking: boolean) => void;
+  /** 통화가 저절로 끝났을 때 (연결 끊김·서버 종료) */
+  onEnded?: (reason: string) => void;
+  onDiag?: (d: QwenDiag) => void;
+}
+
+export interface QwenDiag {
+  /** 고객이 말하는 중에 상담원 쪽 소리가 잡힌 횟수 (메아리·끼어들기) */
+  interruptions: number;
+  /** 고객 답이 중간에 끊긴 횟수 (response.done status ≠ completed) */
+  cancelled: number;
+  connStates: string[];
+  errors: string[];
+  endReason: string;
 }
 
 export interface QwenStartOptions {
@@ -107,7 +120,9 @@ export class QwenRealtimeCall {
   private voiceRetry = false;
   private opts: QwenStartOptions | null = null;
   private closed = false;
-  private phoneFilter = true;
+  private phoneFilter = false;
+  private diag: QwenDiag = { interruptions: 0, cancelled: 0, connStates: [], errors: [], endReason: '' };
+  private responding = false;
 
   constructor(private cb: QwenCallbacks = {}) {}
 
@@ -150,16 +165,26 @@ export class QwenRealtimeCall {
     };
     pc.onconnectionstatechange = () => {
       const st = pc.connectionState;
-      if (st === 'failed' || st === 'disconnected') {
-        if (!this.closed) this.cb.onError?.(`연결이 끊겼습니다 (${st})`);
+      this.diag.connStates.push(`conn:${st}@${this.durationSec}s`);
+      this.emitDiag();
+      if (this.closed) return;
+      if (st === 'failed' || st === 'closed') this.endBy(`인터넷 연결이 끊겼습니다 (${st})`);
+      if (st === 'disconnected') {
+        // 잠깐 끊겼다 다시 붙는 경우가 있어 4초 기다린다
+        setTimeout(() => {
+          if (!this.closed && pc.connectionState === 'disconnected') this.endBy('인터넷 연결이 끊겼습니다 (4초 넘게 끊김)');
+        }, 4000);
       }
     };
+    pc.oniceconnectionstatechange = () => { this.diag.connStates.push(`ice:${pc.iceConnectionState}@${this.durationSec}s`); };
 
     this.clientCh = pc.createDataChannel('oai-events');
     this.clientCh.onmessage = (e) => this.handleMessage(e.data, this.clientCh!);
+    this.clientCh.onclose = () => this.onChannelClosed('oai-events');
     pc.ondatachannel = (ev) => {
       const ch = ev.channel;
       ch.onmessage = (e) => this.handleMessage(e.data, ch);
+      ch.onclose = () => this.onChannelClosed(ch.label);
     };
 
     this.cb.onStatus?.('연결 요청 만드는 중…');
@@ -180,6 +205,22 @@ export class QwenRealtimeCall {
     if (this.closed) return;
     await pc.setRemoteDescription({ type: 'answer', sdp: normalizeSdp(res.sdp) });
     this.cb.onStatus?.('세션 준비 중…');
+  }
+
+  private onChannelClosed(label: string) {
+    this.diag.connStates.push(`dc-closed:${label}@${this.durationSec}s`);
+    if (!this.closed && this.sessionReady) this.endBy(`Qwen 서버가 세션을 닫았습니다 (채널 ${label})`);
+  }
+
+  private endBy(reason: string) {
+    if (this.closed || this.diag.endReason) return;
+    this.diag.endReason = reason;
+    this.emitDiag();
+    this.cb.onEnded?.(reason);
+  }
+
+  private emitDiag() {
+    this.cb.onDiag?.({ ...this.diag, connStates: [...this.diag.connStates], errors: [...this.diag.errors] });
   }
 
   private send(obj: any) {
@@ -238,11 +279,18 @@ export class QwenRealtimeCall {
         this.send(this.sessionUpdatePayload(true));
         return;
       }
+      this.diag.errors.push(`@${this.durationSec}s ${msg.slice(0, 120)}`);
+      this.emitDiag();
       this.cb.onError?.(`Qwen 오류: ${msg}`);
       return;
     }
 
+    if (/^session\.(finished|closed|ended|expired)$/.test(type)) {
+      this.endBy(`Qwen 서버가 세션을 끝냈습니다 (${type})`);
+      return;
+    }
     if (type === 'input_audio_buffer.speech_started') {
+      if (this.customerSpeaking || this.responding) { this.diag.interruptions += 1; this.emitDiag(); }
       this.cb.onAgentSpeaking?.(true);
       return;
     }
@@ -263,8 +311,11 @@ export class QwenRealtimeCall {
       this.responseStartWall = 0;
       return;
     }
-    if (type === 'response.created') { this.responseStartWall = Date.now(); return; }
+    if (type === 'response.created') { this.responseStartWall = Date.now(); this.responding = true; return; }
     if (type === 'response.done') {
+      this.responding = false;
+      const st = String(ev?.response?.status || '');
+      if (st && st !== 'completed') { this.diag.cancelled += 1; this.emitDiag(); }
       this.turns += 1;
       const u = ev?.response?.usage || {};
       const inD = u.input_token_details || {};
@@ -371,6 +422,10 @@ export class QwenRealtimeCall {
       invokeVoice({
         action: 'log_end', logId: this.logId, durationSec: result.durationSec,
         inputTokens: u.textIn + u.audioIn, outputTokens: u.textOut + u.audioOut,
+        diag: JSON.stringify({
+          end: this.diag.endReason || 'user', intr: this.diag.interruptions, cancel: this.diag.cancelled,
+          conn: this.diag.connStates.slice(-8), err: this.diag.errors.slice(-3),
+        }).slice(0, 480),
       }).catch(() => { /* 기록 실패는 무시 */ });
     }
     return result;
