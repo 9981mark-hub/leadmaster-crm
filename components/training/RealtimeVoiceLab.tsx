@@ -11,7 +11,7 @@ import {
 } from '../../services/qwenRealtime';
 import {
   TrainingPersona, TrainingMessage, TrainingReport, TrainingSessionRecord,
-  evaluateTrainingCall,
+  evaluateTrainingCall, getTrainingVocabulary,
 } from '../../services/trainingService';
 import { speechService } from '../../services/speechService';
 import { TrainingReportModal } from './TrainingReportModal';
@@ -128,6 +128,7 @@ export const RealtimeVoiceLab: React.FC<Props> = ({ onClose }) => {
     retrySame.current = false;
     const v = pickVoice(p);
     setUsedVoice(v.label);
+    const vocab = getTrainingVocabulary();
     setError(''); setLines([]); setLatencies([]); setTurns(0); setEvents([]); setReport(null);
     setUsage({ textIn: 0, audioIn: 0, textOut: 0, audioOut: 0 });
     setElapsed(0);
@@ -154,7 +155,7 @@ export const RealtimeVoiceLab: React.FC<Props> = ({ onClose }) => {
       // 신호음과 연결을 동시에 진행 → 둘 다 끝나면 고객이 받는다
       const ring = speechService.playRingbackTone(1).catch(() => undefined);
       await Promise.all([
-        call.start({ instructions: buildRealtimeInstructions(p), voice: v.id, vad, phoneFilter, customerSpeaksFirst: customerFirst, micDeviceId: micId || undefined })
+        call.start({ instructions: buildRealtimeInstructions(p, vocab), vocabulary: vocab, voice: v.id, vad, phoneFilter, customerSpeaksFirst: customerFirst, micDeviceId: micId || undefined })
           .then(() => loadMics()),
         ring,
       ]);

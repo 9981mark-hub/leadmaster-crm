@@ -482,7 +482,7 @@ function familyText(p: CustomerProfile): string {
 // ---------------------------------------------------------------------------
 // 실시간 음성용 지시문 (고객이 아는 것만)
 // ---------------------------------------------------------------------------
-export function buildRealtimeInstructions(p: CustomerProfile): string {
+export function buildRealtimeInstructions(p: CustomerProfile, vocabulary: string[] = []): string {
   const c = p.conversation;
   const assets = p.assets.length ? p.assets.map((a) => `${a.kind} 약 ${won(a.value)}${a.note ? `(${a.note})` : ''}`).join(', ') : '따로 없음';
   return `RESPOND IN KOREAN. YOU MUST RESPOND UNMISTAKABLY IN KOREAN.
@@ -537,7 +537,7 @@ ${debtLines(p).map((l) => `  - ${l}`).join('\n')}
 ${c.secrets.length ? `5. 비밀(상담원이 직접 물을 때만 머뭇거리며 인정): ${c.secrets.join(' / ')}` : ''}
 
 # 기회가 되면 물어볼 것 (순서대로, 한 번에 하나)
-${c.questions.map((q) => `- "${q}"`).join('\n')}`;
+${c.questions.map((q) => `- "${q}"`).join('\n')}${vocabulary.length ? `\n\n# 상담원이 자주 쓰는 말 (이렇게 들리면 이 단어로 알아들음)\n- ${vocabulary.join(', ')}\n- 이 단어들의 뜻을 고객이 먼저 설명하지는 않습니다. 모르면 "그게 뭐예요?" 하고 묻습니다.` : ''}`;
 }
 
 /** 기존 화면·평가(evaluateTrainingCall, 리포트)와 맞추기 위한 TrainingPersona 변환 */

@@ -6,6 +6,7 @@ import {
   PRESETS_CONFIG,
   interpolateOpeningScript,
   DEFAULT_TRAINING_CONFIG,
+  DEFAULT_TRAINING_VOCAB,
 } from '../../services/trainingService';
 import { useToast } from '../../contexts/ToastContext';
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext';
@@ -36,6 +37,7 @@ export const TrainingConfigModal: React.FC<Props> = ({ onClose, onSaved }) => {
   const { showToast } = useToast();
   const { confirm: confirmDialog } = useConfirmDialog();
   const [config, setConfig] = useState<CompanyTrainingConfig>(() => getCompanyTrainingConfig());
+  const [vocabText, setVocabText] = useState<string>(() => { const c = getCompanyTrainingConfig(); return (c.vocabulary && c.vocabulary.length ? c.vocabulary : DEFAULT_TRAINING_VOCAB).join(', '); });
   const [activeTab, setActiveTab] = useState<'outbound' | 'inbound' | 'compliance'>('outbound');
   const [newRequiredKeyword, setNewRequiredKeyword] = useState('');
   const [newBannedKeyword, setNewBannedKeyword] = useState('');
@@ -559,6 +561,28 @@ export const TrainingConfigModal: React.FC<Props> = ({ onClose, onSaved }) => {
                     />
                   </label>
                 ))}
+              </div>
+              {/* [2026-12-12 KIRO] 자주 쓰는 단어 */}
+              <div className="p-4 rounded-2xl bg-sky-50/50 dark:bg-sky-950/20 border border-sky-200 dark:border-sky-900/50 space-y-2.5">
+                <h4 className="font-bold text-sky-900 dark:text-sky-300 text-xs">🗣 자주 쓰는 단어 (회사 이름·거래처·용어)</h4>
+                <p className="text-[11px] text-sky-900/80 dark:text-sky-200/80 leading-relaxed">
+                  AI 고객이 이 단어를 알아듣고, 통화 글자(받아쓰기)도 이 단어로 적도록 힌트를 줍니다. 쉼표나 줄바꿈으로 구분하세요. 비워 두면 기본 단어를 씁니다.
+                </p>
+                <textarea
+                  rows={3}
+                  value={vocabText}
+                  onChange={(e) => {
+                    setVocabText(e.target.value);
+                    const list = e.target.value.split(/[,\n]/).map((s) => s.trim()).filter(Boolean).slice(0, 80);
+                    setConfig(prev => ({ ...prev, vocabulary: list }));
+                  }}
+                  placeholder="예: 법무법인 명율, 개인회생, 변제금, 금지명령"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-background border border-border text-xs text-foreground"
+                />
+                <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                  <span>{(config.vocabulary && config.vocabulary.length ? config.vocabulary : DEFAULT_TRAINING_VOCAB).length}개 (최대 80개) · 소속명은 자동 포함</span>
+                  <button type="button" onClick={() => { setVocabText(DEFAULT_TRAINING_VOCAB.join(', ')); setConfig(prev => ({ ...prev, vocabulary: [...DEFAULT_TRAINING_VOCAB] })); }} className="text-sky-700 dark:text-sky-300 font-semibold">기본 단어로 되돌리기</button>
+                </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* 필수 키워드 */}

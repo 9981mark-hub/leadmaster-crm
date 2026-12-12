@@ -68,6 +68,8 @@ export interface QwenStartOptions {
   customerSpeaksFirst: boolean;
   /** 고른 마이크 장치 (없으면 기본 장치) */
   micDeviceId?: string;
+  /** 자주 쓰는 단어 → 받아쓰기 힌트 (업체가 안 받으면 조용히 빼고 진행) */
+  vocabulary?: string[];
 }
 
 export function estimateQwenCostUsd(u: QwenUsage): number {
@@ -199,6 +201,8 @@ export class QwenRealtimeCall {
   private updated = false;
   private greetPending = false;
   private greetTries = 0;
+  /** 'idle' → 'sent'(받아쓰기 힌트 보냄, 응답 대기) → 'ok' | 'rejected' */
+  private vocabState: 'idle' | 'sent' | 'ok' | 'rejected' = 'idle';
   private voiceRetry = false;
   private opts: QwenStartOptions | null = null;
   private closed = false;
@@ -422,13 +426,25 @@ export class QwenRealtimeCall {
       // 설정이 실제로 붙었는지 확인용: 서버가 돌려준 지시문 길이·목소리
       const s = ev?.session || {};
       this.diag.connStates.push(`updated@${this.durationSec}s ins=${String(s.instructions || '').length} voice=${s.voice || s?.audio?.output?.voice || '?'}`);
-      if (!this.updated) this.beginCall(!!this.opts?.customerSpeaksFirst);
-      else if (this.greetPending) this.greet();
+      if (this.vocabState === 'sent') { this.vocabState = 'ok'; this.diag.connStates.push(`vocab-ok@${this.durationSec}s`); this.emitDiag(); }
+      if (!this.updated) {
+        this.beginCall(!!this.opts?.customerSpeaksFirst);
+        this.sendVocabHint();
+      } else if (this.greetPending) this.greet();
       return;
     }
 
     if (type === 'error') {
       const msg = String(ev?.error?.message || ev?.message || JSON.stringify(ev).slice(0, 200));
+      if (this.vocabState === 'sent' && /corpus|transcription|param|invalid|unknown|unsupported/i.test(msg)) {
+        // 받아쓰기 단어 힌트를 업체가 안 받음 → 힌트 없이 원래 설정 그대로 진행
+        this.vocabState = 'rejected';
+        this.diag.connStates.push(`vocab-rejected@${this.durationSec}s`);
+        this.diag.errors.push(`단어 힌트 거절: ${msg.slice(0, 80)}`);
+        this.emitDiag();
+        this.send(this.sessionUpdatePayload(this.voiceRetry));
+        return;
+      }
       if (/without input, history, or instructions/i.test(msg)) {
         this.diag.connStates.push(`greet-retry@${this.durationSec}s`);
         if (this.updated && this.greetTries < 3) {
@@ -522,6 +538,17 @@ export class QwenRealtimeCall {
    * 12-12: 설정이 적용된 뒤에도 response.create만 보내면 Qwen이 "입력·대화·지시 없음"으로 거절함
    * (이 모델은 대화에 들어온 내용이 있어야 답을 만든다) → "전화 연결됨" 글을 대화에 먼저 넣는다.
    */
+  private sendVocabHint() {
+    const words = (this.opts?.vocabulary || []).map((w) => w.trim()).filter(Boolean).slice(0, 80);
+    if (!words.length || this.vocabState !== 'idle') return;
+    this.vocabState = 'sent';
+    this.diag.connStates.push(`vocab-sent(${words.length})@${this.durationSec}s`);
+    // 일부만 보내면 지시문이 지워질 수 있어 전체 설정 + 단어 힌트를 같이 보낸다
+    const full: any = this.sessionUpdatePayload(this.voiceRetry);
+    full.session.input_audio_transcription = { model: 'qwen3-asr-flash-realtime', language: 'ko', corpus: { text: words.join(' ') } };
+    this.send(full);
+  }
+
   private greet() {
     if (this.closed) return;
     this.greetPending = false;

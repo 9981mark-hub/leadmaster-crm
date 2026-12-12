@@ -183,6 +183,8 @@ export interface CompanyTrainingConfig {
   bannedKeywords: string[];     // 엄격 금지어 (과장광고 방지)
   customQuestions: string[];    // 회사별 추가 문진 항목
   usePhoneFilter?: boolean;     // [대표 전용] 전사 스마트폰 수화기 대역 주파수(300~3400Hz) 필터 강제 적용 (기본 true)
+  /** [2026-12-12 KIRO] 자주 쓰는 단어 (회사 이름·거래처·용어). 실시간 고객이 알아듣고, 받아쓰기에도 힌트로 보냄. 없으면 DEFAULT_TRAINING_VOCAB */
+  vocabulary?: string[];
   /** [2026-12-12 KIRO] 회사가 실제로 안내하는 조건. 비어 있으면 교육·채점은 "사무장 상담에서 안내"로 가르친다 */
   compliance?: {
     refundPolicy?: string;        // 수임료 환불 조건
@@ -1332,6 +1334,15 @@ export const generateRandomCustomerPersona = (themeId: string = 'all'): Training
 // [2026-12-12 KIRO] 준법: 회사가 실제로 정한 조건만 가르친다 (대표님 결정: 회사 설정값)
 // 비어 있으면 "담당 사무장님이 정확히 안내" 문장으로 대신한다.
 // ============================================
+export const DEFAULT_TRAINING_VOCAB = ['개인회생', '개인파산', '면책', '변제금', '변제계획', '금지명령', '중지명령', '개시결정', '신복위', '채무조정', '워크아웃', '카드론', '현금서비스', '대부업', '사무장', '수임료', '부양가족', '생계비', '압류', '연체'];
+
+/** 회사 단어 + (비어 있으면) 기본 단어. 회사 이름·소속명도 자동으로 넣는다 */
+export const getTrainingVocabulary = (config: CompanyTrainingConfig = getCompanyTrainingConfig()): string[] => {
+  const base = config.vocabulary && config.vocabulary.length ? config.vocabulary : DEFAULT_TRAINING_VOCAB;
+  const extra = [config.outbound?.orgName, config.inbound?.companyName, config.companyName].filter((s): s is string => !!s && s.trim().length > 1);
+  return Array.from(new Set([...extra.map((s) => s.trim()), ...base.map((s) => s.trim()).filter(Boolean)])).slice(0, 80);
+};
+
 export const costPolicyText = (config: CompanyTrainingConfig = getCompanyTrainingConfig()): string => {
   const c = config.compliance || {};
   const parts = [c.installmentPolicy && `분납: ${c.installmentPolicy}`, c.refundPolicy && `환불: ${c.refundPolicy}`].filter(Boolean);
