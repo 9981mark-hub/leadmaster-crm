@@ -95,7 +95,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({ cases, statuses, onUpd
                                                         >
                                                             <div className="flex justify-between items-start mb-1.5">
                                                                 <span className="font-bold text-xs sm:text-sm text-[#323338] dark:text-foreground">{c.customerName}</span>
-                                                                {c.isNew && <span className="text-2xs font-extrabold bg-rose-500/15 text-rose-500 border border-rose-500/30 px-1.5 py-0.2 rounded-md">NEW</span>}
+                                                                {c.isNew && <span className="text-xs font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 px-1.5 py-0.5 rounded-md">신규</span>}
                                                             </div>
                                                             <div className="flex items-center text-xs text-[#676879] dark:text-muted-foreground mb-1 font-mono">
                                                                 <Phone size={12} className="mr-1 text-primary shrink-0" /> {c.phone}

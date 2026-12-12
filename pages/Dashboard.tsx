@@ -117,7 +117,7 @@ export default function Dashboard() {
     };
   }, [org?.userId, org?.displayName]);
 
-  // 본인 케이스 목록
+  // 본인 리드 목록
   const myCases = useMemo(() => {
     return cases.filter(isMyCase);
   }, [cases, isMyCase]);
@@ -127,7 +127,7 @@ export default function Dashboard() {
     return cases.filter(c => !c.assignedUserId && c.status !== '휴지통' && !c.deletedAt).length;
   }, [cases]);
 
-  // 차트 표시용 케이스
+  // 차트 표시용 리드
   const chartCases = useMemo(() => {
     if (!isAdmin && !isOwner) return myCases;
     if (selectedMemberId === 'all') return cases;
@@ -135,7 +135,7 @@ export default function Dashboard() {
     return cases.filter(c => c.assignedUserId === selectedMemberId);
   }, [cases, myCases, isAdmin, isOwner, selectedMemberId]);
 
-  // 활성 케이스
+  // 활성 리드
   const activeCases = useMemo(() => {
     return (isAdmin || isOwner ? cases : myCases).filter(c => c.status !== '휴지통' && !c.deletedAt);
   }, [cases, myCases, isAdmin, isOwner]);
@@ -165,7 +165,7 @@ export default function Dashboard() {
     });
   }, [allRemindersWithCase, thirtyDaysAgo]);
 
-  // 경고 케이스 목록 (모달용)
+  // 경고 리드 목록 (모달용)
   const warningCasesWithDetails = useMemo(() => {
     return activeCases.map(c => {
       const partner = partners.find(p => p.partnerId === c.partnerId);
@@ -199,7 +199,7 @@ export default function Dashboard() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <span>대시보드</span>
+            <span>홈</span>
             {isOwner && (
               <span className="text-xs px-2.5 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 font-semibold border border-amber-500/20">
                 TM 대표 계정
@@ -445,14 +445,14 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* 조치 필요 케이스 상세 모달 */}
+      {/* 조치 필요 리드 상세 모달 */}
       {showWarningModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs" onClick={() => setShowWarningModal(false)}>
           <div className="bg-card border border-border rounded-xl shadow-xl w-full max-w-lg mx-4 max-h-[80vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between p-4 border-b border-border bg-amber-500/10">
               <h3 className="font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-2 text-sm">
                 <AlertCircle size={16} strokeWidth={1.75} />
-                조치 필요 케이스 ({warningCasesWithDetails.length}건)
+                조치 필요 리드 ({warningCasesWithDetails.length}건)
               </h3>
               <button onClick={() => setShowWarningModal(false)} className="p-1 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 rounded-lg transition-colors">
                 <X size={16} strokeWidth={1.75} />
@@ -462,7 +462,7 @@ export default function Dashboard() {
             <div className="flex-1 overflow-y-auto p-4">
               {warningCasesWithDetails.length === 0 ? (
                 <div className="text-center text-muted-foreground text-xs py-8">
-                  조치가 필요한 케이스가 없습니다.
+                  조치가 필요한 리드가 없습니다.
                 </div>
               ) : (
                 <div className="space-y-2">

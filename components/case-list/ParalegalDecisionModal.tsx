@@ -45,7 +45,7 @@ export const ParalegalDecisionModal: React.FC<ParalegalDecisionModalProps> = ({
     });
     const [contractMemo, setContractMemo] = useState<string>('사무장 직접 심층 상담 완료 및 사건 수임 약정 체결');
 
-    // 현재 선택된 거래처 및 예상 인센티브 산출
+    // 현재 선택된 사무실 및 예상 인센티브 산출
     const currentPartner = partners.find(p => p.partnerId === selectedPartnerId);
     const incentiveInfo = calculatePartnerIncentive(contractFee, contractType, currentPartner);
 
@@ -137,7 +137,7 @@ export const ParalegalDecisionModal: React.FC<ParalegalDecisionModalProps> = ({
                     changedBy: actor,
                     memo: `[${partnerName}] 수임료 ${contractFee}만원 계약 체결 (${contractType}) / TM인센티브: ${incentiveInfo.amount}만원(${incentiveInfo.rateLabel})`
                 };
-                const memoContent = `[사무장 수임 확정] 거래처: ${partnerName} / 수임료: ${contractFee}만원 / 계약일: ${contractAt} / 종류: ${contractType} / 예상인센티브: ${incentiveInfo.amount}만원(${incentiveInfo.rateLabel})${contractMemo ? `\n비고: ${contractMemo}` : ''}`;
+                const memoContent = `[사무장 수임 확정] 사무실: ${partnerName} / 수임료: ${contractFee}만원 / 계약일: ${contractAt} / 종류: ${contractType} / 예상인센티브: ${incentiveInfo.amount}만원(${incentiveInfo.rateLabel})${contractMemo ? `\n비고: ${contractMemo}` : ''}`;
                 const newMemo: MemoItem = {
                     id: Date.now().toString(),
                     createdAt: nowIso,
@@ -584,7 +584,7 @@ export const ParalegalDecisionModal: React.FC<ParalegalDecisionModalProps> = ({
                                                 {p.name} {p.incentiveRate ? `(${p.incentiveRate}%)` : p.incentiveFixedAmount ? `(건당 ${p.incentiveFixedAmount}만)` : ''}
                                             </option>
                                         ))}
-                                        {partners.length === 0 && <option value="">거래처 없음</option>}
+                                        {partners.length === 0 && <option value="">사무실 없음</option>}
                                     </LeadSelect>
                                 </div>
 

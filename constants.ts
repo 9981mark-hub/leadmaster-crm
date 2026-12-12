@@ -9,19 +9,20 @@ export const DEFAULT_STATUS_LIST: CaseStatus[] = [
   '1차 입금완료', '2차 입금완료'
 ];
 
+// 2026-12-12 [KIRO]: 다크 모드 짝 추가 (전에는 다크 화면에서 밝은 파스텔 배지가 튀었음)
 export const STATUS_COLOR_MAP: Record<string, string> = {
-  '신규접수': 'bg-blue-100 text-blue-800',
-  '광고유입': 'bg-blue-100 text-blue-800', // Assuming similar to New
-  '부재': 'bg-orange-100 text-orange-800',
-  '재통화 예정': 'bg-yellow-100 text-yellow-800',
-  '진행불가': 'bg-gray-200 text-gray-700',
-  '고객취소': 'bg-gray-200 text-gray-700',
-  '장기관리중': 'bg-purple-100 text-purple-800',
-  '상담중': 'bg-indigo-100 text-indigo-800',
-  '사무장 접수': 'bg-teal-100 text-teal-800',
-  '계약 완료': 'bg-green-100 text-green-800',
-  '1차 입금완료': 'bg-green-200 text-green-900',
-  '2차 입금완료': 'bg-green-300 text-green-900'
+  '신규접수': 'bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300',
+  '광고유입': 'bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300', // Assuming similar to New
+  '부재': 'bg-orange-100 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300',
+  '재통화 예정': 'bg-yellow-100 text-yellow-800 dark:bg-yellow-500/15 dark:text-yellow-300',
+  '진행불가': 'bg-gray-200 text-gray-700 dark:bg-zinc-700/60 dark:text-zinc-300',
+  '고객취소': 'bg-gray-200 text-gray-700 dark:bg-zinc-700/60 dark:text-zinc-300',
+  '장기관리중': 'bg-purple-100 text-purple-800 dark:bg-purple-500/15 dark:text-purple-300',
+  '상담중': 'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/15 dark:text-indigo-300',
+  '사무장 접수': 'bg-teal-100 text-teal-800 dark:bg-teal-500/15 dark:text-teal-300',
+  '계약 완료': 'bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-300',
+  '1차 입금완료': 'bg-green-200 text-green-900 dark:bg-green-500/25 dark:text-green-200',
+  '2차 입금완료': 'bg-green-300 text-green-900 dark:bg-green-500/35 dark:text-green-100'
 };
 
 export const MANAGER_NAME = "Mark";

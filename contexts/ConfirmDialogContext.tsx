@@ -8,6 +8,9 @@ export interface ConfirmDialogOptions {
   variant?: 'default' | 'destructive' | 'danger';
   confirmText?: string;
   cancelText?: string;
+  /** 2026-12-12 [KIRO]: 예전 화면들이 쓰던 이름. confirmText/cancelText와 같다 (전에는 무시돼서 '사용 중지' 같은 버튼이 '확인'으로 보였음) */
+  confirmLabel?: string;
+  cancelLabel?: string;
 }
 
 export interface PromptDialogOptions {
@@ -122,8 +125,8 @@ export const ConfirmDialogProvider: React.FC<{ children: ReactNode }> = ({ child
           title: options.title,
           message: options.message,
           type: resolvedType,
-          confirmText: options.confirmText || '확인',
-          cancelText: options.cancelText !== undefined ? options.cancelText : '취소',
+          confirmText: options.confirmText || options.confirmLabel || '확인',
+          cancelText: options.cancelText !== undefined ? options.cancelText : (options.cancelLabel !== undefined ? options.cancelLabel : '취소'),
           showInput: false,
           resolve
         });

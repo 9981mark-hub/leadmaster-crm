@@ -78,7 +78,7 @@ export const AdSpendOverviewSection: React.FC<AdSpendOverviewSectionProps> = ({
             광고비 집행 타임라인 & 상세 지출 장부 (Ad Spend Tracker)
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            대표님이 언제부터 얼마의 광고비를 지출했는지 시간순으로 완벽히 집계하고 채널별 비중을 분석합니다.
+            언제 얼마의 광고비를 썼는지 시간순으로 모으고 광고 채널별 비중을 보여 줍니다.
           </p>
         </div>
 

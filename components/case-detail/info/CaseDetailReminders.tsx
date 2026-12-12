@@ -17,10 +17,10 @@ interface CaseDetailRemindersProps {
 
 // Status color configurations
 const statusColors: Record<string, { bg: string; border: string; text: string; icon: string }> = {
-    '완료': { bg: 'bg-green-50', border: 'border-green-200', text: 'text-green-700', icon: '✓' },
-    '미연결': { bg: 'bg-red-50', border: 'border-red-200', text: 'text-red-600', icon: '✗' },
-    '재예약': { bg: 'bg-blue-50', border: 'border-blue-200', text: 'text-blue-600', icon: '↻' },
-    '취소': { bg: 'bg-gray-50', border: 'border-gray-200', text: 'text-gray-600', icon: '−' },
+    '완료': { bg: 'bg-green-50 dark:bg-green-500/10', border: 'border-green-200 dark:border-green-500/30', text: 'text-green-700 dark:text-green-300', icon: '✓' },
+    '미연결': { bg: 'bg-red-50 dark:bg-red-500/10', border: 'border-red-200 dark:border-red-500/30', text: 'text-red-600 dark:text-red-300', icon: '✗' },
+    '재예약': { bg: 'bg-blue-50 dark:bg-blue-500/10', border: 'border-blue-200 dark:border-blue-500/30', text: 'text-blue-600 dark:text-blue-300', icon: '↻' },
+    '취소': { bg: 'bg-muted', border: 'border-border', text: 'text-muted-foreground', icon: '−' },
 };
 
 export const CaseDetailReminders: React.FC<CaseDetailRemindersProps> = ({
@@ -263,7 +263,7 @@ export const CaseDetailReminders: React.FC<CaseDetailRemindersProps> = ({
                     style={{ backgroundColor: 'rgba(0, 0, 0, 0.5)' }}
                 >
                     <div
-                        className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden animate-in fade-in zoom-in duration-200"
+                        className="bg-card text-foreground rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden animate-in fade-in zoom-in duration-200"
                         onClick={(e) => e.stopPropagation()}
                     >
                         {/* Header */}
@@ -278,21 +278,21 @@ export const CaseDetailReminders: React.FC<CaseDetailRemindersProps> = ({
                                     <h3 className={`text-lg font-bold ${currentStatusColor.text}`}>
                                         {resultModal.status} 처리
                                     </h3>
-                                    <p className="text-xs text-gray-500">일정 결과를 기록합니다</p>
+                                    <p className="text-xs text-muted-foreground">일정 결과를 기록합니다</p>
                                 </div>
                             </div>
                         </div>
 
                         {/* Body */}
                         <div className="p-5">
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                            <label className="block text-sm font-medium text-foreground mb-2">
                                 <MessageSquare size={14} className="inline mr-1.5 text-gray-500 dark:text-gray-400" />
                                 메모 (선택사항)
                             </label>
                             <textarea
-                                className="w-full p-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-none transition-all bg-gray-50 focus:bg-white"
+                                className="w-full p-3 border border-input rounded-xl text-base md:text-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none resize-none bg-muted/40 focus:bg-card text-foreground placeholder:text-muted-foreground"
                                 rows={3}
-                                placeholder="처리에 대한 메모를 남겨주세요..."
+                                placeholder="처리에 대한 메모를 남겨 주세요…"
                                 value={resultModal.note}
                                 onChange={(e) => setResultModal(prev => ({ ...prev, note: e.target.value }))}
                                 autoFocus
@@ -303,7 +303,7 @@ export const CaseDetailReminders: React.FC<CaseDetailRemindersProps> = ({
                         <div className="px-5 pb-5 flex gap-3">
                             <button
                                 onClick={handleResultCancel}
-                                className="flex-1 py-3 px-4 rounded-xl border border-gray-200 text-gray-600 font-medium hover:bg-gray-50 transition-colors"
+                                className="flex-1 py-3 px-4 rounded-xl border border-border text-muted-foreground font-medium hover:bg-muted transition-colors"
                             >
                                 취소
                             </button>
@@ -322,12 +322,13 @@ export const CaseDetailReminders: React.FC<CaseDetailRemindersProps> = ({
                 </div>
             )}
 
-            <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-100">
-                <h3 className="font-bold text-yellow-800 mb-2 flex items-center gap-2">📅 리마인더 및 상담 이력</h3>
+            {/* 2026-12-12 [KIRO]: 다크 모드에서 밝은 노란 상자가 뜨고 안쪽 제목 글자가 안 보이던 문제 → 카드 색 토큰 사용 */}
+            <div className="bg-amber-50/70 dark:bg-card p-4 rounded-lg border border-amber-200/70 dark:border-border">
+                <h3 className="font-bold text-amber-900 dark:text-foreground mb-2 flex items-center gap-2">📅 상담 메모 · 일정</h3>
                 <div className={isStacked ? "flex flex-col gap-4" : "grid md:grid-cols-2 gap-4"}>
                     {/* Reminder Settings */}
-                    <div className="bg-white p-3 rounded-lg border border-yellow-200 shadow-sm">
-                        <label className="block text-xs font-bold text-yellow-800 mb-2">다음 일정 등록 ({sortedReminders.length}/{MAX_REMINDERS})</label>
+                    <div className="bg-card p-3 rounded-lg border border-amber-200 dark:border-border shadow-sm">
+                        <label className="block text-xs font-bold text-amber-800 dark:text-amber-300 mb-2">다음 일정 등록 ({sortedReminders.length}/{MAX_REMINDERS})</label>
                         <div className="flex flex-col md:flex-row gap-2 mb-3">
                             <div className="flex flex-col gap-2 flex-[2]">
                                 <input
@@ -433,7 +434,7 @@ export const CaseDetailReminders: React.FC<CaseDetailRemindersProps> = ({
                                     const dt = latest.datetime || '';
                                     const [, tp] = dt.includes('T') ? dt.split('T') : dt.split(' ');
                                     return (
-                                        <div className="text-xs text-amber-600 mb-2 bg-white rounded px-2 py-1 border border-amber-100">
+                                        <div className="text-xs text-amber-700 dark:text-amber-300 mb-2 bg-amber-50 dark:bg-amber-500/10 rounded px-2 py-1 border border-amber-100 dark:border-amber-500/30">
                                             📋 최근 조건: <span className="font-bold">{tp || '09:00'}</span> · <span className="font-bold">{latest.type || '통화'}</span>
                                             {latest.content && <> · "{latest.content}"</>}
                                         </div>

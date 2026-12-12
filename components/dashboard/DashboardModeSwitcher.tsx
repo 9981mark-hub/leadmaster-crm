@@ -23,28 +23,28 @@ export const DashboardModeSwitcher: React.FC<DashboardModeSwitcherProps> = ({
   }[] = [
     {
       id: 'hybrid',
-      label: '올인원 통합 뷰',
-      subLabel: '경영 + 현장배정 겸직',
+      label: '🧭 전체',
+      subLabel: '경영 + 리드 나누기',
       icon: Zap,
-      badge: '추천 (1~10인)',
+      badge: '추천',
     },
     {
       id: 'owner',
-      label: '경영 총괄 뷰',
-      subLabel: '손익 · DB ROI · 보안',
+      label: '💰 경영',
+      subLabel: '손익 · 광고 효과 · 보안',
       icon: Crown,
     },
     {
       id: 'manager',
-      label: '현장 플로어(팀장) 뷰',
-      subLabel: '플로어 · 리드배분 · 인계',
+      label: '👥 팀',
+      subLabel: '팀 현황 · 리드 나누기 · 전달',
       icon: ShieldCheck,
       badge: unassignedCount > 0 ? `미배정 ${unassignedCount}건` : undefined,
     },
     {
       id: 'agent',
-      label: '내 상담 뷰',
-      subLabel: '대표 직접 통화/일정',
+      label: '🎧 내 리드',
+      subLabel: '내가 직접 상담하는 리드',
       icon: Headphones,
     },
   ];
@@ -53,13 +53,13 @@ export const DashboardModeSwitcher: React.FC<DashboardModeSwitcherProps> = ({
     <div className="bg-card rounded-xl p-2.5 border border-border shadow-xs">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 px-1.5 py-1 border-b border-border mb-2.5">
         <div className="flex items-center gap-2">
-          <span className="flex h-2 w-2 rounded-full bg-primary animate-pulse" />
+          <span className="flex h-2 w-2 rounded-full bg-primary" />
           <span className="text-xs font-semibold text-foreground">
-            TM 대표 스마트 뷰 전환
+            보기 선택
           </span>
         </div>
-        <span className="text-[11px] text-primary font-medium bg-primary/10 px-2 py-0.5 rounded-full">
-          선택한 모드가 자동 기억됩니다
+        <span className="text-xs text-primary font-medium bg-primary/10 px-2 py-0.5 rounded-full">
+          고른 보기를 기억합니다
         </span>
       </div>
 

@@ -10,11 +10,11 @@ import { useToast } from '../contexts/ToastContext';
 import { Case, MemoItem } from '../types';
 import { LeadSelect } from '../components/common/LeadSelect';
 
-const LAST_KEY = 'lm_quicknew_last'; // 마지막에 고른 거래처·유입경로·유형
+const LAST_KEY = 'lm_quicknew_last'; // 마지막에 고른 사무실·유입경로·유형
 
 /**
  * 새 리드 등록 (빠른 접수)
- * [2026-11-01] 번호 → 이름 → 거래처만 넣고 바로 상담 화면으로. 나머지는 상담 화면에서 순서대로 채운다.
+ * [2026-11-01] 번호 → 이름 → 사무실만 넣고 바로 상담 화면으로. 나머지는 상담 화면에서 순서대로 채운다.
  * 예전 전체 입력 화면은 /new/full 에 남겨 둔다.
  * 신규 리드 목록에서 들어오던 /new?leadId= 는 상담 화면으로 보낸다.
  */
@@ -189,7 +189,7 @@ export default function QuickNewCase() {
             <Plus size={16} /> 등록하고 다음 리드
           </button>
         </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400">Ctrl+Enter = 등록하고 상담 시작 · 여러 건은 케이스 목록의 업로드나 팀 관리 → 수신동의 DB 업로드를 쓰세요 · <Link to="/new/full" className="underline">예전 전체 입력 화면</Link></p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">Ctrl+Enter = 등록하고 상담 시작 · 여러 건은 리드 목록의 업로드나 팀 관리 → 수신동의 DB 업로드를 쓰세요 · <Link to="/new/full" className="underline">예전 전체 입력 화면</Link></p>
       </div>
     </div>
   );

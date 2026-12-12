@@ -94,7 +94,7 @@ export default function StatusVisibilityModal({
                                     </div>
                                     <input
                                         type="checkbox"
-                                        className="hidden"
+                                        className="sr-only"
                                         checked={isVisible}
                                         onChange={() => onToggleStatus(status)}
                                     />

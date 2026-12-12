@@ -56,7 +56,7 @@ export default function TeamCallAuditPanel({ members: initialMembers }: TeamCall
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 20;
 
-  // 전체 케이스 데이터 (고객명/상태 매핑)
+  // 전체 리드 데이터 (고객명/상태 매핑)
   const { data: allCases = [] } = useQuery({
     queryKey: ['cases'],
     queryFn: fetchCases,

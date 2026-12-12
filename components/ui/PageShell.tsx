@@ -26,7 +26,7 @@ export interface PageShellProps {
   actions?: React.ReactNode;
   /** 레이아웃 너비 단계 */
   layout?: LayoutWidth;
-  /** 헤더 숨김 (케이스 목록처럼 자체 헤더가 있는 경우) */
+  /** 헤더 숨김 (리드 목록처럼 자체 헤더가 있는 경우) */
   hideHeader?: boolean;
   /** 추가 className */
   className?: string;

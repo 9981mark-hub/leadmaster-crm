@@ -899,7 +899,7 @@ export const PersonalSalesView: React.FC<PersonalSalesViewProps> = ({
       {/* 7. 이탈 사유 입력 모달 */}
       {isDropOffModalOpen && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 w-[440px] shadow-2xl border-t-4 border-red-500 animate-in zoom-in-95 duration-200">
+          <div className="bg-card text-foreground rounded-2xl p-6 w-full max-w-[440px] mx-4 shadow-2xl border-t-4 border-red-500 animate-in zoom-in-95 duration-200">
             <h3 className="text-lg font-bold mb-4 text-red-700 dark:text-red-400 flex items-center gap-2">
               <AlertCircle size={20} />
               상담 중단(이탈) 확인

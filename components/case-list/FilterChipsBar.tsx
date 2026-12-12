@@ -103,7 +103,7 @@ export const FilterChipsBar: React.FC<FilterChipsBarProps> = ({
       {/* Partner */}
       {partnerFilter && (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-white dark:bg-card text-[#323338] dark:text-foreground border border-[#d0d4e4] dark:border-border font-medium shadow-2xs">
-          거래처: {partnerName}
+          사무실: {partnerName}
           {onClearPartnerFilter && (
             <button onClick={onClearPartnerFilter} className="text-[#676879] hover:text-[#323338] dark:hover:text-foreground transition-colors">
               <X size={12} strokeWidth={1.75} />

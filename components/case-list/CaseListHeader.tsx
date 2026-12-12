@@ -82,16 +82,16 @@ export const CaseListHeader: React.FC<CaseListHeaderProps> = ({
     const hasMobileMoreItems = canExport || (canImport && !!onOpenImportModal) || (canManageArchive && !!setViewMode) || !!onToggleCompanyMaskingPolicy || !!onOpenStatusVisibilityModal;
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-3 md:space-y-4">
             {newCaseCount > 0 && (
-                <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between shadow-xs animate-fade-in relative">
-                    <div className="flex items-center gap-3">
-                        <div className="bg-primary/10 border border-primary/20 p-2 rounded-lg text-primary">
-                            <Sparkles size={18} strokeWidth={1.75} />
+                <div className="bg-card border border-border rounded-xl px-3 py-2 md:p-4 flex items-center justify-between gap-2 shadow-xs animate-fade-in relative">
+                    <div className="flex items-center gap-2.5 md:gap-3 min-w-0">
+                        <div className="bg-primary/10 border border-primary/20 p-1.5 md:p-2 rounded-lg text-primary shrink-0">
+                            <Sparkles size={16} strokeWidth={1.75} aria-hidden="true" />
                         </div>
-                        <div>
-                            <h3 className="font-semibold text-sm text-foreground">새로운 접수 건이 {newCaseCount}건 있습니다!</h3>
-                            <p className="text-xs text-muted-foreground">신규 등록된 케이스를 확인하고 상담을 진행해주세요.</p>
+                        <div className="min-w-0">
+                            <h3 className="font-semibold text-sm text-foreground truncate">새로 들어온 리드 {newCaseCount}건</h3>
+                            <p className="hidden md:block text-xs text-muted-foreground">새로 들어온 리드를 확인하고 상담을 시작해 주세요.</p>
                         </div>
                     </div>
                     <button
@@ -99,7 +99,7 @@ export const CaseListHeader: React.FC<CaseListHeaderProps> = ({
                             setShowNewOnly(true);
                             onResetPage();
                         }}
-                        className="px-3.5 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold rounded-lg transition-colors shadow-xs whitespace-nowrap"
+                        className="h-9 px-3.5 bg-primary hover:bg-primary/90 text-primary-foreground text-sm md:text-xs font-semibold rounded-lg transition-colors shadow-xs whitespace-nowrap shrink-0"
                     >
                         확인하기
                     </button>
@@ -115,14 +115,14 @@ export const CaseListHeader: React.FC<CaseListHeaderProps> = ({
             )}
 
             {overdueMissedCallCount > 0 && !showOverdueMissedOnly && (
-                <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between shadow-xs animate-fade-in">
-                    <div className="flex items-center gap-3">
-                        <div className="bg-amber-500/10 border border-amber-500/20 p-2 rounded-lg text-amber-600 dark:text-amber-400">
-                            <Phone size={18} strokeWidth={1.75} />
+                <div className="bg-card border border-border rounded-xl px-3 py-2 md:p-4 flex items-center justify-between gap-2 shadow-xs animate-fade-in">
+                    <div className="flex items-center gap-2.5 md:gap-3 min-w-0">
+                        <div className="bg-amber-500/10 border border-amber-500/20 p-1.5 md:p-2 rounded-lg text-amber-600 dark:text-amber-400 shrink-0">
+                            <Phone size={16} strokeWidth={1.75} aria-hidden="true" />
                         </div>
-                        <div>
-                            <h3 className="font-semibold text-sm text-foreground">재통화 필요 {overdueMissedCallCount}건</h3>
-                            <p className="text-xs text-muted-foreground">구간별 알림 주기가 경과되었습니다.</p>
+                        <div className="min-w-0">
+                            <h3 className="font-semibold text-sm text-foreground truncate">다시 걸 부재 고객 {overdueMissedCallCount}건</h3>
+                            <p className="hidden md:block text-xs text-muted-foreground">정한 간격이 지나 다시 전화할 때입니다.</p>
                         </div>
                     </div>
                     <button
@@ -159,7 +159,7 @@ export const CaseListHeader: React.FC<CaseListHeaderProps> = ({
             <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-2.5 md:gap-3">
                 <div className="flex items-center justify-between gap-2 w-full md:w-auto">
                     <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex flex-wrap items-center gap-2 min-w-0">
-                        <span className="whitespace-nowrap">케이스 관리</span>
+                        <span className="whitespace-nowrap">리드 관리</span>
                         <span className="md:hidden text-xs text-muted-foreground font-medium whitespace-nowrap tabular-nums bg-muted px-2 py-0.5 rounded-full">
                             {totalItems.toLocaleString()}건
                         </span>
@@ -182,7 +182,7 @@ export const CaseListHeader: React.FC<CaseListHeaderProps> = ({
                                 type="button"
                                 onClick={onOpenNewCaseModal}
                                 className="flex items-center gap-1 h-8 px-2.5 bg-[#0073ea] hover:bg-[#0060c0] text-white text-xs font-semibold rounded-md shadow-2xs active:scale-[0.97] transition-all whitespace-nowrap cursor-pointer"
-                                title="새 고객 케이스 빠른 등록"
+                                title="새 리드 빠른 등록"
                             >
                                 <Plus size={14} strokeWidth={2.2} />
                                 <span>신규</span>
@@ -202,7 +202,7 @@ export const CaseListHeader: React.FC<CaseListHeaderProps> = ({
                                     type="button"
                                     onClick={() => setMobileMenuOpen(prev => !prev)}
                                     className="flex items-center justify-center w-8 h-8 bg-white dark:bg-card hover:bg-[#f6f7fb] dark:hover:bg-muted border border-[#d0d4e4] dark:border-border text-[#323338] dark:text-foreground rounded-md shadow-2xs active:scale-[0.97] transition-all cursor-pointer"
-                                    aria-label="케이스 관리 더보기"
+                                    aria-label="리드 관리 더보기"
                                     title="더보기 메뉴"
                                 >
                                     <MoreHorizontal size={16} strokeWidth={1.75} />
@@ -226,7 +226,7 @@ export const CaseListHeader: React.FC<CaseListHeaderProps> = ({
                                                 className="w-full px-3.5 py-2.5 text-left text-foreground hover:bg-muted flex items-center gap-2.5"
                                             >
                                                 <Upload size={14} className="text-primary" />
-                                                <span>케이스 대량 등록</span>
+                                                <span>리드 대량 등록</span>
                                             </button>
                                         )}
                                         {canManageArchive && setViewMode && (
@@ -302,7 +302,7 @@ export const CaseListHeader: React.FC<CaseListHeaderProps> = ({
                             type="button"
                             onClick={onOpenNewCaseModal}
                             className="flex items-center gap-1.5 h-8 px-3.5 bg-[#0073ea] hover:bg-[#0060c0] text-white text-xs font-semibold rounded-[4px] shadow-2xs active:scale-[0.97] transition-all whitespace-nowrap cursor-pointer"
-                            title="새 고객 케이스 빠른 등록 (Alt+N)"
+                            title="새 리드 빠른 등록 (Alt+N)"
                         >
                             <Plus size={14} strokeWidth={2} />
                             <span>신규 등록</span>

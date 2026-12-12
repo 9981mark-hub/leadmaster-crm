@@ -56,8 +56,8 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
     if (!editingPartner) {
         return (
             <SettingsCard
-                title="거래처 관리"
-                description="등록된 거래처를 선택하거나 새 거래처를 등록하세요."
+                title="사무실 관리"
+                description="등록된 사무실을 선택하거나 새 사무실을 등록하세요."
                 icon={<Building size={18} strokeWidth={1.75} />}
                 headerAction={
                     <button
@@ -65,12 +65,12 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
                         className="inline-flex items-center gap-1.5 h-8 px-3.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-medium shadow-2xs transition-colors"
                     >
                         <Plus size={13} strokeWidth={1.75} />
-                        <span>새 거래처 추가</span>
+                        <span>새 사무실 추가</span>
                     </button>
                 }
             >
                 <div className="text-center py-12 text-xs text-muted-foreground">
-                    등록된 거래처가 없거나 선택되지 않았습니다.
+                    등록된 사무실이 없거나 선택되지 않았습니다.
                 </div>
             </SettingsCard>
         );
@@ -131,11 +131,11 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
 
     return (
         <div className="space-y-6">
-            {/* 1. 상단 거래처 선택 바 */}
+            {/* 1. 상단 사무실 선택 바 */}
             <div className="bg-card text-card-foreground p-3.5 sm:p-4 rounded-xl border border-border shadow-xs">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
-                        <span className="text-2xs font-mono font-medium text-muted-foreground uppercase shrink-0">거래처 선택:</span>
+                        <span className="text-2xs font-mono font-medium text-muted-foreground uppercase shrink-0">사무실 선택:</span>
                         <div className="flex items-center gap-1.5">
                             {partners.map(p => (
                                 <button
@@ -160,7 +160,7 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
                             className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-primary bg-primary/10 hover:bg-primary/20 rounded-lg transition-colors"
                         >
                             <Plus size={13} strokeWidth={1.75} />
-                            <span>새 거래처</span>
+                            <span>새 사무실</span>
                         </button>
                         <button
                             onClick={onSavePartner}
@@ -168,7 +168,7 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
                             className="inline-flex items-center gap-1.5 h-8 px-3.5 text-xs font-medium text-primary-foreground bg-primary hover:bg-primary/90 rounded-lg shadow-2xs transition-colors disabled:opacity-50"
                         >
                             <Save size={13} strokeWidth={1.75} />
-                            <span>{isSaving ? '저장 중...' : '거래처 설정 저장'}</span>
+                            <span>{isSaving ? '저장 중...' : '사무실 설정 저장'}</span>
                         </button>
                     </div>
                 </div>
@@ -228,19 +228,19 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
             {subTab === 'basic' && (
                 <div className="space-y-6">
                     <SettingsCard
-                        title="거래처 기본 정보"
-                        description="거래처 상호명, 배정 담당자 및 활성 상태를 관리합니다."
+                        title="사무실 기본 정보"
+                        description="사무실 상호명, 배정 담당자 및 활성 상태를 관리합니다."
                         icon={<Building size={18} strokeWidth={1.75} />}
                         headerAction={
                             <button
                                 onClick={onDeletePartner}
                                 className="text-2xs text-destructive hover:text-destructive/80 font-medium px-2.5 py-1 rounded-md border border-destructive/30 hover:bg-destructive/10 transition-colors"
                             >
-                                거래처 삭제
+                                사무실 삭제
                             </button>
                         }
                     >
-                        <SettingsRow label="거래처명" required description="시스템 전반에 표기되는 정식 상호명입니다.">
+                        <SettingsRow label="사무실명" required description="시스템 전반에 표기되는 정식 상호명입니다.">
                             <input
                                 type="text"
                                 className="w-full sm:max-w-md h-9 px-3 text-xs bg-background text-foreground border border-input rounded-lg outline-none focus:ring-1 focus:ring-ring"
@@ -249,7 +249,7 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
                             />
                         </SettingsRow>
 
-                        <SettingsRow label="사용 여부 (활성화)" description="비활성화 시 신규 케이스 등록 창에서 선택할 수 없습니다.">
+                        <SettingsRow label="사용 여부 (활성화)" description="비활성화 시 새 리드 등록 창에서 선택할 수 없습니다.">
                             <label className="relative inline-flex items-center cursor-pointer">
                                 <input
                                     type="checkbox"
@@ -264,7 +264,7 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
                             </label>
                         </SettingsRow>
 
-                        <SettingsRow label="거래처 담당자" description="해당 거래처의 주요 연락 담당자 이름입니다.">
+                        <SettingsRow label="사무실 담당자" description="해당 사무실의 주요 연락 담당자 이름입니다.">
                             <input
                                 type="text"
                                 placeholder="예: 김실장"
@@ -274,7 +274,7 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
                             />
                         </SettingsRow>
 
-                        <SettingsRow label="거래처 연락처" description="주요 소통용 전화번호입니다.">
+                        <SettingsRow label="사무실 연락처" description="주요 소통용 전화번호입니다.">
                             <input
                                 type="text"
                                 placeholder="예: 010-1234-5678"
@@ -284,10 +284,10 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
                             />
                         </SettingsRow>
 
-                        <SettingsRow label="비고 및 메모" description="내부 참고용 거래처 특이사항입니다.">
+                        <SettingsRow label="비고 및 메모" description="내부 참고용 사무실 특이사항입니다.">
                             <textarea
                                 rows={2}
-                                placeholder="거래처 특이사항을 입력하세요."
+                                placeholder="사무실 특이사항을 입력하세요."
                                 className="w-full p-2.5 text-xs bg-background text-foreground border border-input rounded-lg outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground leading-relaxed"
                                 value={editingPartner.notes || ''}
                                 onChange={e => setEditingPartner({ ...editingPartner, notes: e.target.value })}
@@ -297,7 +297,7 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
 
                     <SettingsCard
                         title="정산 주기 및 일정 정책"
-                        description="거래처와의 정산 마감 요일, 세금계산서 청구 및 수수료 지급 시기를 설정합니다."
+                        description="사무실와의 정산 마감 요일, 세금계산서 청구 및 수수료 지급 시기를 설정합니다."
                         icon={<Calendar size={18} strokeWidth={1.75} />}
                     >
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
@@ -394,8 +394,8 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
 
                     {/* 은행 계좌 정보 */}
                     <SettingsCard
-                        title="거래처 입금 계좌 정보 (세금계산서 청구용)"
-                        description="거래처가 우리 회사로 수임료 수수료를 송금할 때 입금받을 통장 계좌 정보입니다."
+                        title="사무실 입금 계좌 정보 (세금계산서 청구용)"
+                        description="사무실이 우리 회사로 수임료 수수료를 송금할 때 입금받을 통장 계좌 정보입니다."
                         icon={<DollarSign size={18} strokeWidth={1.75} />}
                     >
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
@@ -442,7 +442,7 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
 
                         <SettingsRow
                             label="통장 입금자명 자동 매칭 키워드"
-                            description="은행 입금 내역 엑셀/문자에서 이 키워드가 포함되면 자동으로 해당 거래처 입금으로 매칭됩니다."
+                            description="은행 입금 내역 엑셀/문자에서 이 키워드가 포함되면 자동으로 해당 사무실 입금으로 매칭됩니다."
                         >
                             <div className="space-y-3">
                                 <div className="flex flex-wrap gap-2">
@@ -489,7 +489,7 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
                     {/* 수당·수수료 보낼 계좌 목록 */}
                     <SettingsCard
                         title="수당·수수료 보낼 계좌 목록 (송금 대상)"
-                        description="거래처 정산 후 협력 변호사, 팀장, 소개자 등에게 수당을 보낼 때 빠르게 불러올 계좌를 미리 저장합니다. (TM 사무실 입금 계좌 아님)"
+                        description="사무실 정산 후 협력 변호사, 팀장, 소개자 등에게 수당을 보낼 때 빠르게 불러올 계좌를 미리 저장합니다. (TM 사무실 입금 계좌 아님)"
                         icon={<Users size={18} strokeWidth={1.75} />}
                     >
                         <div className="space-y-4">
@@ -567,10 +567,10 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
                         </div>
                     </SettingsCard>
 
-                    {/* 거래처 전용 텔레그램 연동 방 */}
+                    {/* 사무실 전용 텔레그램 연동 방 */}
                     <SettingsCard
-                        title="거래처 전용 텔레그램 연동 방 (사건 전달 · 피드백 자동수집)"
-                        description="이 거래처(변호사 사무실)의 전용 텔레그램 방입니다. 리드 상세의 [텔레그램 전달]은 이 방으로 전송되고, 이 방에서 수신된 피드백은 해당 거래처 고객과 자동 매칭됩니다."
+                        title="사무실 전용 텔레그램 연동 방 (사건 전달 · 피드백 자동수집)"
+                        description="이 사무실(변호사 사무실)의 전용 텔레그램 방입니다. 리드 상세의 [텔레그램 전달]은 이 방으로 전송되고, 이 방에서 수신된 피드백은 해당 사무실 고객과 자동 매칭됩니다."
                         icon={<MessageCircle size={18} strokeWidth={1.75} />}
                     >
                         <div className="space-y-4">
@@ -584,7 +584,7 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
                             >
                                 <input
                                     type="text"
-                                    placeholder="예: 김대표방 (비워두면 실제 거래처명 표시)"
+                                    placeholder="예: 김대표방 (비워두면 실제 사무실명 표시)"
                                     className="w-full sm:w-72 h-9 px-3 text-xs bg-background text-foreground border border-input rounded-lg outline-none focus:ring-1 focus:ring-ring font-medium"
                                     value={editingPartner.telegramChatTitle || ''}
                                     onChange={e => setEditingPartner({ ...editingPartner, telegramChatTitle: e.target.value })}
@@ -600,7 +600,7 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
                 <div className="space-y-6">
                     <SettingsCard
                         title="기본 수수료 지급 방식"
-                        description="거래처 전체에 기본 적용할 수수료 모델을 선택합니다."
+                        description="사무실 전체에 기본 적용할 수수료 모델을 선택합니다."
                         icon={<DollarSign size={18} strokeWidth={1.75} />}
                     >
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
@@ -768,8 +768,8 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
             {subTab === 'forms' && (
                 <div className="space-y-6">
                     <SettingsCard
-                        title="신규 케이스 접수 폼 필드 설정"
-                        description="해당 거래처 케이스 등록 시 화면에 표시할 입력 항목을 선택합니다."
+                        title="새 리드 접수 폼 필드 설정"
+                        description="해당 사무실 리드 등록 시 화면에 표시할 입력 항목을 선택합니다."
                         icon={<FileText size={18} strokeWidth={1.75} />}
                     >
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -799,7 +799,7 @@ export const PartnerSettingsTab: React.FC<PartnerSettingsTabProps> = ({
 
                     <SettingsCard
                         title="카카오톡 정산 알림 메시지 템플릿"
-                        description="세금계산서 발행 완료 및 수수료 정산 요청 시 거래처에 보낼 기본 메시지 템플릿입니다."
+                        description="세금계산서 발행 완료 및 수수료 정산 요청 시 사무실에 보낼 기본 메시지 템플릿입니다."
                         icon={<MessageCircle size={18} strokeWidth={1.75} />}
                     >
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

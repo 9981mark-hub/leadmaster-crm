@@ -346,7 +346,7 @@ export default function PlatformPage() {
   const applyPresets = async (o: PlatformOrg) => {
     const ok = await confirm({
       title: '기본 설정 적용',
-      message: `'${o.name}'에 빠진 기본 설정(상태 단계, 2차 상태, 거래처 목록, 트레이닝 설정, 통화 녹음 자동 업로드·AI 정리, AI 하루 상한)을 채웁니다.\n이미 있는 설정은 바꾸지 않습니다.`,
+      message: `'${o.name}'에 빠진 기본 설정(상태 단계, 2차 상태, 사무실 목록, 트레이닝 설정, 통화 녹음 자동 업로드·AI 정리, AI 하루 상한)을 채웁니다.\n이미 있는 설정은 바꾸지 않습니다.`,
       confirmLabel: '적용',
       cancelLabel: '취소',
     });
@@ -1134,7 +1134,7 @@ export default function PlatformPage() {
                               ? 'bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-300 dark:border-blue-800'
                               : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 line-through'
                           }`}>
-                            오토콜 {permissionsMap[o.id].autoDialEnabled ? 'ON' : 'OFF'}
+                            자동 전화 {permissionsMap[o.id].autoDialEnabled ? 'ON' : 'OFF'}
                           </span>
                           <span className={`text-[10px] px-1.5 py-0.2 rounded font-semibold ${
                             permissionsMap[o.id].aiTrainingEnabled

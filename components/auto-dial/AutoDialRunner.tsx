@@ -1,6 +1,6 @@
 /**
  * AutoDialRunner.tsx
- * 자동 통화 실행 화면 — 순차 발신, 타이머, 큐 관리
+ * 자동 전화 실행 화면 — 순차 발신, 타이머, 큐 관리
  * 
  * NOTE: 이 파일은 완전히 신규 파일이며 기존 시스템에 영향을 주지 않습니다.
  */
@@ -221,7 +221,7 @@ const AutoDialRunner: React.FC<AutoDialRunnerProps> = ({ batchId, onClose, onCom
   };
 
   const dialNext = async () => {
-    // 야간(21~08시, 서버 시계) 오토콜 차단 — 회사 설정이 켜져 있으면 일시정지
+    // 야간(21~08시, 서버 시계) 자동 전화 차단 — 회사 설정이 켜져 있으면 일시정지
     const night = await fetchNightCallStatus();
     if (night.blocked) {
       await updateBatchStatus(batchId, 'paused');
@@ -347,7 +347,7 @@ const AutoDialRunner: React.FC<AutoDialRunnerProps> = ({ batchId, onClose, onCom
     await updateBatchStatus(batchId, 'cancelled');
     setBatch(prev => prev ? { ...prev, status: 'cancelled' } : null);
     setRunnerState('completed');
-    showToast('자동 통화가 중단되었습니다', 'info');
+    showToast('자동 전화가 중단되었습니다', 'info');
   };
 
   const startGapWait = () => {
@@ -419,7 +419,7 @@ const AutoDialRunner: React.FC<AutoDialRunnerProps> = ({ batchId, onClose, onCom
         className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-600 dark:text-blue-400 transition-colors -mb-2"
       >
         <ArrowLeft size={16} />
-        자동통화 관리
+        자동 전화 관리
       </button>
 
       {/* Header */}
@@ -427,7 +427,7 @@ const AutoDialRunner: React.FC<AutoDialRunnerProps> = ({ batchId, onClose, onCom
         <div>
           <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
             <Phone className="text-blue-500" size={24} />
-            자동 통화 {runnerState === 'completed' ? '완료' : '진행 중'}
+            자동 전화 {runnerState === 'completed' ? '완료' : '진행 중'}
           </h2>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">배치: {batch.name}</p>
         </div>
@@ -599,7 +599,7 @@ const AutoDialRunner: React.FC<AutoDialRunnerProps> = ({ batchId, onClose, onCom
           <div className="w-20 h-20 mx-auto mb-4 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center shadow-lg">
             <PhoneCall size={36} className="text-white" />
           </div>
-          <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">자동 통화 시작</h3>
+          <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">자동 전화 시작</h3>
           <p className="text-gray-500 dark:text-gray-400 mb-4">
             {stats.total}건의 연락처에 순차적으로 전화합니다
           </p>

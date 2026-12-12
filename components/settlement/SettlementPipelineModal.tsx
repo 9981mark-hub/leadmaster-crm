@@ -1,6 +1,6 @@
 /**
  * components/settlement/SettlementPipelineModal.tsx
- * 거래처(로펌)별 상태 기반 3단계 정산 마감 파이프라인 모달
+ * 사무실(로펌)별 상태 기반 3단계 정산 마감 파이프라인 모달
  * - Step 1: 수임 건 대사 & 확정 (Draft -> Confirmed)
  * - Step 2: 세금계산서 역발행 청구 & 수금 확인 (Invoiced -> Collected)
  * - Step 3: 상담원 수당 분배 & 정산 최종 마감 (Payout -> Paid)
@@ -39,7 +39,7 @@ export const SettlementPipelineModal: React.FC<SettlementPipelineModalProps> = (
 }) => {
   const { showToast } = useToast();
 
-  // 현재 거래처에 해당하는 배치 목록
+  // 현재 사무실에 해당하는 배치 목록
   const partnerBatches = useMemo(() => {
     if (!partner) return [];
     return batches
@@ -192,7 +192,7 @@ export const SettlementPipelineModal: React.FC<SettlementPipelineModalProps> = (
       : '지정 법인 계좌';
 
     const text = `[리드마스터 정산 수수료 청구 안내]
-■ 거래처: ${partner.name}
+■ 사무실: ${partner.name}
 ■ 정산 회차: ${currentBatch.weekLabel} (${currentBatch.startDate} ~ ${currentBatch.endDate})
 --------------------------------------
 • 정산 건수: ${currentDeals.length}건
@@ -540,7 +540,7 @@ export const SettlementPipelineModal: React.FC<SettlementPipelineModalProps> = (
               <div className="bg-card p-4 rounded-xl border border-border space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                    📝 거래처 확인 증빙 메모 (카톡/유선 대사 내역)
+                    📝 사무실 확인 증빙 메모 (카톡/유선 대사 내역)
                   </label>
                   {currentBatch.confirmationEvidence?.confirmedAt && (
                     <span className="text-xs text-primary font-bold flex items-center gap-1">
@@ -645,7 +645,7 @@ export const SettlementPipelineModal: React.FC<SettlementPipelineModalProps> = (
               <div className="bg-muted/30 p-4 rounded-xl border border-border flex items-center justify-between">
                 <div>
                   <h5 className="text-xs font-bold text-foreground">
-                    📱 거래처 청구 통보 메시지
+                    📱 사무실 청구 통보 메시지
                   </h5>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     로펌 실무자에게 즉시 전송할 수 있는 청구 안내 템플릿입니다.
@@ -665,7 +665,7 @@ export const SettlementPipelineModal: React.FC<SettlementPipelineModalProps> = (
               <div className="bg-card p-5 rounded-xl border border-border space-y-3">
                 <h4 className="font-bold text-xs text-foreground flex items-center gap-1.5">
                   <DollarSign size={15} className="text-primary" />
-                  거래처 입금(수금) 확인
+                  사무실 입금(수금) 확인
                 </h4>
 
                 {currentBatch.collectionInfo?.collectedAt ? (

@@ -127,7 +127,7 @@ export const LiteQuickSmsModal: React.FC<Props> = ({
             </div>
             <div>
               <h3 className="font-bold text-foreground text-sm">
-                1-Click 안내 문자 발송
+                안내 문자 보내기
               </h3>
               <p className="text-xs text-muted-foreground font-mono">
                 {c.customerName} ({c.phone})

@@ -177,7 +177,7 @@ export const AutoDialFloorMonitor: React.FC<AutoDialFloorMonitorProps> = ({
               }`} />
             </span>
             <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-              {campaign?.name || '오토콜 실시간 플로어 전광판'}
+              {campaign?.name || '자동 전화 실시간 플로어 전광판'}
             </h1>
             <span className={`text-xs px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${
               campaign?.status === 'running'

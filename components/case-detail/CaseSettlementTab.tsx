@@ -221,7 +221,7 @@ export const CaseSettlementTab: React.FC<CaseSettlementTabProps> = ({
                     </div>
                     {commission === 0 && (c.contractFee || 0) > 0 && (
                         <p className="text-xs text-destructive mt-3 bg-destructive/10 p-2.5 rounded-lg border border-destructive/20 flex items-center gap-1.5">
-                            ⚠️ 수당이 0원입니다. 상담 정보 탭에서 거래처를 올바르게 골랐는지, 설정 → 거래처 → 수당 계산 룰을 확인하세요.
+                            ⚠️ 수당이 0원입니다. 상담 정보 탭에서 사무실을 올바르게 골랐는지, 설정 → 사무실 → 수당 계산 룰을 확인하세요.
                         </p>
                     )}
                 </SectionCard>
@@ -229,7 +229,7 @@ export const CaseSettlementTab: React.FC<CaseSettlementTabProps> = ({
                 {/* 이 리드로 사무실에서 받을 수수료 (정산 → 받을 돈과 같은 계산) */}
                 <SectionCard title="받을 수수료" meta={partner ? `${partner.name} · ${VAT_LABEL[vatModeOf(partner)]}` : undefined}>
                     {cc.problem ? (
-                        <p className="text-xs text-muted-foreground bg-muted/40 border border-border rounded-lg p-3">{cc.problem === '수당 룰 없음' ? '수임료에 맞는 수당 룰이 없습니다. 설정 → 거래처 → 수당 계산 룰을 확인하세요.' : cc.problem === '거래처 없음' ? '거래처를 먼저 고르세요.' : '총 수임료를 넣으면 계산합니다.'}</p>
+                        <p className="text-xs text-muted-foreground bg-muted/40 border border-border rounded-lg p-3">{cc.problem === '수당 룰 없음' ? '수임료에 맞는 수당 룰이 없습니다. 설정 → 사무실 → 수당 계산 룰을 확인하세요.' : cc.problem === '거래처 없음' ? '사무실을 먼저 고르세요.' : '총 수임료를 넣으면 계산합니다.'}</p>
                     ) : (
                         <div className="space-y-2 text-sm">
                             <div className="text-muted-foreground text-xs">

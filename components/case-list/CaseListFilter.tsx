@@ -179,7 +179,7 @@ export const CaseListFilter: React.FC<CaseListFilterProps> = ({
                         onOpenImportModal?.();
                     }}
                     className="hidden md:flex xl:hidden items-center justify-center p-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors shadow-2xs shrink-0"
-                    title="케이스 대량/일괄 등록 (관리자 전용)"
+                    title="리드 대량/일괄 등록 (관리자 전용)"
                 >
                     <Upload size={16} strokeWidth={1.75} />
                 </button>}
@@ -245,7 +245,7 @@ export const CaseListFilter: React.FC<CaseListFilterProps> = ({
                             value={partnerFilter}
                             onChange={withReset(setPartnerFilter)}
                         >
-                            <option value="">전체 거래처</option>
+                            <option value="">전체 사무실</option>
                             {partners.map(p => <option key={p.partnerId} value={p.partnerId}>{getPartnerDisplayName(p, showRealPartnerName)}</option>)}
                         </LeadSelect>
                     </div>
@@ -419,7 +419,7 @@ export const CaseListFilter: React.FC<CaseListFilterProps> = ({
                                 onOpenImportModal();
                             }}
                             className="hidden xl:flex items-center justify-center p-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors shadow-2xs shrink-0"
-                            title="케이스 대량/일괄 등록 (관리자 전용)"
+                            title="리드 대량/일괄 등록 (관리자 전용)"
                         >
                             <Upload size={16} strokeWidth={1.75} />
                         </button>}
@@ -546,7 +546,7 @@ export const CaseListFilter: React.FC<CaseListFilterProps> = ({
                             휴지통 모드입니다.
                         </p>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                            삭제된 케이스는 30일 후 자동으로 완전히 삭제됩니다. 복구하거나 영구 삭제할 수 있습니다.
+                            삭제된 리드는 30일 후 자동으로 완전히 삭제됩니다. 복구하거나 영구 삭제할 수 있습니다.
                         </p>
                     </div>
                 </div>

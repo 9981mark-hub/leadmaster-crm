@@ -2761,7 +2761,7 @@ export default function TrainingCenterPage() {
                           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
                           <span className="font-bold flex items-center gap-1.5">
                             <Mic className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                            실시간 자동 통화 모드
+                            실시간 자동 전화 모드
                           </span>
                           <span className="text-xs text-emerald-700 dark:text-emerald-300 hidden sm:inline">
                             (편하게 말씀하세요. 고객이 말하는 중에도 말씀하시면 즉시 듣고 반응합니다)
@@ -2974,7 +2974,7 @@ export default function TrainingCenterPage() {
                         ? isCustomerSpeaking
                           ? '고객 발화 중... (끝나면 마이크가 자동으로 켜집니다)'
                           : isMicActive
-                          ? '실시간 자동 통화 중... 편하게 말씀하세요 (키보드 직접 입력도 가능)'
+                          ? '실시간 자동 전화 중... 편하게 말씀하세요 (키보드 직접 입력도 가능)'
                           : '마이크가 음소거 상태입니다. 마이크를 켜시거나 키보드로 입력하세요'
                         : isMicTesting
                         ? '🎙️ 마이크 테스트 진행 중... "안녕하세요" 말씀해보세요'

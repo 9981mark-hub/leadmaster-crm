@@ -1,6 +1,6 @@
 /**
  * components/auto-dial/AutoDialCampaignModal.tsx
- * 관리자 전용 오토콜 캠페인 생성 및 상담원별 목표 콜수 일일 자동 배정 모달
+ * 관리자 전용 자동 전화 캠페인 생성 및 상담원별 목표 콜수 일일 자동 배정 모달
  */
 import React, { useState, useMemo, useEffect } from 'react';
 import {
@@ -54,7 +54,7 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
   // 기본 정보 (KST 오늘 날짜)
   const kstNow = new Date(Date.now() + 9 * 3600 * 1000);
   const todayStr = kstNow.toISOString().slice(0, 10).replace(/-/g, '.');
-  const [name, setName] = useState(`[${todayStr}] 오토콜 1차 집중 캠페인`);
+  const [name, setName] = useState(`[${todayStr}] 자동 전화 1차 집중 캠페인`);
 
   // 타깃 DB 필터
   const [selectedBatches, setSelectedBatches] = useState<string[]>([]);
@@ -93,7 +93,7 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
       // 오늘 이미 생성된 캠페인이 있으면 기본 캠페인명에 순번 자동 제안
       const todayCampsCount = camps.filter(c => c.name.includes(todayStr)).length;
       if (todayCampsCount > 0) {
-        setName(`[${todayStr}] 오토콜 ${todayCampsCount + 1}차 집중 캠페인`);
+        setName(`[${todayStr}] 자동 전화 ${todayCampsCount + 1}차 집중 캠페인`);
       }
     });
     return () => { alive = false; };
@@ -369,10 +369,7 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
             </div>
             <div>
               <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-                차세대 오토콜 캠페인 생성 & 일일 자동 배정
-                <span className="text-2xs px-2.5 py-0.5 rounded-full font-semibold font-mono bg-primary/10 text-primary border border-primary/20">
-                  v4.0
-                </span>
+                자동 전화 캠페인 만들기 · 오늘 나눠 주기
               </h2>
               <p className="text-xs text-muted-foreground mt-0.5">
                 상담원의 고민 없는 연속 발신을 위해 관리자가 오늘 투입할 DB와 목표 콜수를 일괄 배정합니다.
@@ -684,7 +681,7 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
             </div>
           </div>
 
-          {/* 4. 오토콜 발신 속도 및 강제성 파라미터 (Pacing & Wrap-up) */}
+          {/* 4. 자동 전화 발신 속도 및 강제성 파라미터 (Pacing & Wrap-up) */}
           <div className="p-5 sm:p-6 bg-muted/30 rounded-2xl border border-border space-y-5">
             <span className="text-xs font-semibold text-foreground uppercase tracking-wider flex items-center gap-1.5 pb-1">
               <Zap size={14} className="text-primary" />
@@ -859,7 +856,7 @@ export const AutoDialCampaignModal: React.FC<AutoDialCampaignModalProps> = ({
               ) : (
                 <>
                   <PhoneCall size={14} />
-                  캠페인 생성 & 오토콜 큐 일괄 배정
+                  캠페인 생성 & 자동 전화 큐 일괄 배정
                 </>
               )}
             </button>

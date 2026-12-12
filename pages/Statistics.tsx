@@ -1318,7 +1318,7 @@ export default function Statistics() {
                         onChange={e => setPartnerFilter(e.target.value)}
                         className="h-8 px-2.5 text-xs font-medium bg-background text-foreground border border-input rounded-md outline-none focus:ring-1 focus:ring-ring cursor-pointer"
                     >
-                        <option value="all">모든 거래처</option>
+                        <option value="all">모든 사무실</option>
                         {partners.map(p => (
                             <option key={p.partnerId} value={p.partnerId}>{p.name}</option>
                         ))}
@@ -1370,7 +1370,7 @@ export default function Statistics() {
             {/* KPI Summary Block */}
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
                 <KPICard
-                    title="총 케이스"
+                    title="총 리드"
                     value={kpiData.total}
                     subValue="필터 기간 내"
                     icon={Users}
@@ -1583,7 +1583,7 @@ export default function Statistics() {
                                                 <XAxis type="number" tick={{ fontSize: 11 }} stroke={isDark ? '#9CA3AF' : '#6B7280'} />
                                                 <YAxis dataKey="name" type="category" width={80} tick={{ fontSize: 10 }} stroke={isDark ? '#9CA3AF' : '#6B7280'} />
                                                 <Tooltip content={<CustomTooltip />} />
-                                                <Bar dataKey="value" fill="url(#colorStatus)" radius={[0, 4, 4, 0]} name="케이스 수">
+                                                <Bar dataKey="value" fill="url(#colorStatus)" radius={[0, 4, 4, 0]} name="리드 수">
                                                     {statusData.map((_, i) => (
                                                         <Cell key={i} fill={COLORS[i % COLORS.length]} />
                                                     ))}

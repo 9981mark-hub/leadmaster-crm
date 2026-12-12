@@ -32,7 +32,7 @@ export const TelegramDeliverModal: React.FC<Props> = ({ c, partner, statuses, on
         try { return (parseAiTranscript(c.aiSummary).summaryText || '').trim(); } catch { return ''; }
     }, [c.aiSummary]);
     const [source, setSource] = useState<'template' | 'ai' | 'call'>('template');
-    // 통화 녹음 AI 정리의 사무실 보고서 (거래처 요약문 양식으로 작성됨)
+    // 통화 녹음 AI 정리의 사무실 보고서 (사무실 요약문 양식으로 작성됨)
     const [callText, setCallText] = useState('');
     useEffect(() => {
         let alive = true;
@@ -60,9 +60,9 @@ export const TelegramDeliverModal: React.FC<Props> = ({ c, partner, statuses, on
 
     const chatId = (partner?.telegramChatId || '').trim();
     const blocker = !partner
-        ? '이 리드에 거래처(변호사 사무실)가 지정되지 않았습니다. 정보 탭에서 거래처를 먼저 고르세요.'
+        ? '이 리드에 사무실(변호사 사무실)가 지정되지 않았습니다. 정보 탭에서 사무실을 먼저 고르세요.'
         : !chatId
-            ? `'${partner.name}' 거래처에 텔레그램 방이 설정되지 않았습니다. 관리자가 설정 → 거래처에서 방을 선택해야 합니다.`
+            ? `'${partner.name}' 사무실에 텔레그램 방이 설정되지 않았습니다. 관리자가 설정 → 사무실에서 방을 선택해야 합니다.`
             : null;
 
     useEffect(() => {
@@ -116,7 +116,7 @@ export const TelegramDeliverModal: React.FC<Props> = ({ c, partner, statuses, on
                     {/* 수신처 정보 */}
                     <div className="p-4 rounded-xl bg-muted/30 border border-border space-y-1">
                         <div className="text-xs text-muted-foreground">
-                            받는 곳: <span className="font-bold text-foreground text-sm">{partner?.name || '거래처 미정'}</span>
+                            받는 곳: <span className="font-bold text-foreground text-sm">{partner?.name || '사무실 미정'}</span>
                             {chatId && <span className="text-2xs font-mono text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20 ml-2">방 ID {chatId}</span>}
                         </div>
                         <p className="text-2xs text-muted-foreground leading-relaxed">
@@ -174,7 +174,7 @@ export const TelegramDeliverModal: React.FC<Props> = ({ c, partner, statuses, on
                         />
                     </div>
 
-                    {/* 거래처 필수 확인 항목 중 입력 안 된 것 */}
+                    {/* 사무실 필수 확인 항목 중 입력 안 된 것 */}
                     {progress.missing.length > 0 && (
                         <div className="text-2xs text-amber-500 bg-amber-500/10 border border-amber-500/20 rounded-xl p-3 leading-relaxed">
                             <span className="font-bold">{partner?.name || '사무실'} 필수 확인 항목 중 입력 안 된 것 ({progress.missing.length}/{progress.total}):</span>{' '}

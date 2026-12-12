@@ -299,7 +299,7 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
               쾌속 영업 런처
             </h3>
             <div className="grid grid-cols-1 gap-2.5">
-              {/* 2026-12-07 [KIRO] X-9: 상담원 오토콜 HUD는 간편콜(/lite)에 있다 (/auto-dial은 관리자 전용이라 튕겼음) */}
+              {/* 2026-12-07 [KIRO] X-9: 상담원 자동 전화 HUD는 간편콜(/lite)에 있다 (/auto-dial은 관리자 전용이라 튕겼음) */}
               <Link
                 to="/lite"
                 className="flex items-center justify-between p-3 rounded-lg bg-muted/40 hover:bg-muted border border-border transition-colors group"
@@ -310,7 +310,7 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
                   </div>
                   <div>
                     <div className="text-xs font-semibold text-foreground">
-                      스마트 오토콜 시작
+                      자동 전화 시작
                     </div>
                     <div className="text-[11px] text-muted-foreground">
                       대기 없이 연속 자동 다이얼링
@@ -359,7 +359,7 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
                 오늘의 AI 통화 코칭 팁
               </span>
               <span className="text-[11px] bg-primary/10 text-primary border border-primary/20 px-2 py-0.5 rounded-md font-semibold">
-                성공률 +28% UP
+                연습하기
               </span>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
@@ -369,7 +369,7 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
 
           <div className="mt-3.5 pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              <Award size={14} strokeWidth={1.75} className="text-amber-500" /> AI 스크립트 트레이닝 완료 시 건당 인계율 +15% 증가
+              <Award size={14} strokeWidth={1.75} className="text-amber-500" /> AI 모의콜로 실전처럼 연습해 보세요
             </span>
             <Link to="/training" className="font-semibold text-primary hover:underline">
               AI 모의콜 연습하기 →

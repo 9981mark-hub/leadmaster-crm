@@ -196,7 +196,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                                                 <div className="w-7 h-7 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0">
                                                     <FileText size={15} />
                                                 </div>
-                                                <span className="text-sm font-medium">케이스 관리</span>
+                                                <span className="text-sm font-medium">리드 관리</span>
                                             </Command.Item>
                                             <Command.Item
                                                 onSelect={() => runCommand(() => navigate('/new'))}

@@ -1,7 +1,7 @@
 /**
  * components/settlement/PartnerSettlementOverviewTab.tsx
- * 거래처(법무법인/법률사무소)별 정산 관제 탭
- * - 거래처마다 정산 받을 금액, 정산 주기/시기(D-Day), 건수 실시간 표시
+ * 사무실(법무법인/법률사무소)별 정산 관제 탭
+ * - 사무실마다 정산 받을 금액, 정산 주기/시기(D-Day), 건수 실시간 표시
  * - 미수금 및 입금 지연(연체) 경고
  * - 텔레그램/카톡 전송용 정산서 텍스트 원클릭 복사 및 엑셀 내보내기
  */
@@ -48,7 +48,7 @@ export const PartnerSettlementOverviewTab: React.FC<PartnerSettlementOverviewTab
   const [cycleFilter, setCycleFilter] = useState<'all' | 'weekly' | 'monthly'>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // 파이프라인 모달용 선택 거래처 state
+  // 파이프라인 모달용 선택 사무실 state
   const [pipelinePartner, setPipelinePartner] = useState<Partner | null>(null);
 
   // partnerCards가 직접 주어지지 않고 partners/cases가 주어진 경우 자동 계산
@@ -95,7 +95,7 @@ export const PartnerSettlementOverviewTab: React.FC<PartnerSettlementOverviewTab
   const handleCopyStatement = (card: PartnerSettlementCardItem) => {
     const today = new Date().toLocaleDateString('ko-KR');
     const text = `[리드마스터 정산 청구서]
-■ 거래처: ${card.partnerName}
+■ 사무실: ${card.partnerName}
 ■ 기준일: ${today}
 ■ 정산 주기: ${card.settlementCycleDisplay} (다음 정산일: ${card.nextSettlementDate})
 -----------------------------
@@ -117,7 +117,7 @@ export const PartnerSettlementOverviewTab: React.FC<PartnerSettlementOverviewTab
   const handleExportExcel = () => {
     const cards = effectiveCards || [];
     const rows = cards.map(c => ({
-      '거래처명': c.partnerName,
+      '사무실명': c.partnerName,
       '정산 주기': c.settlementCycleDisplay,
       '다음 정산일': c.nextSettlementDate,
       'D-Day': c.dDay === 0 ? '당일' : c.dDay > 0 ? `D-${c.dDay}` : `연체 ${Math.abs(c.dDay)}일`,
@@ -128,7 +128,7 @@ export const PartnerSettlementOverviewTab: React.FC<PartnerSettlementOverviewTab
       '미수금 잔액(원)': c.outstandingWon,
       '연체 금액(원)': c.overdueWon,
     }));
-    exportToExcel(`거래처별_수수료_정산현황_${new Date().toISOString().slice(0, 10)}`, rows);
+    exportToExcel(`사무실별_수수료_정산현황_${new Date().toISOString().slice(0, 10)}`, rows);
     showToast('엑셀 다운로드가 완료되었습니다.', 'success');
   };
 
@@ -219,7 +219,7 @@ export const PartnerSettlementOverviewTab: React.FC<PartnerSettlementOverviewTab
           </div>
         </div>
 
-        {/* 총 파트너 거래처 */}
+        {/* 총 파트너 사무실 */}
         <div className="bg-card text-card-foreground p-4 sm:p-5 rounded-xl border border-border shadow-xs flex flex-col justify-between card-interactive hover:border-primary/40 transition-all">
           <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground font-medium mb-1.5">
             <span className="truncate">제휴 법무법인</span>
@@ -247,7 +247,7 @@ export const PartnerSettlementOverviewTab: React.FC<PartnerSettlementOverviewTab
               type="text"
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              placeholder="거래처명 검색..."
+              placeholder="사무실명 검색..."
               className="w-full pl-9 pr-3 py-2 bg-muted/40 border border-border rounded-lg text-xs font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
@@ -294,7 +294,7 @@ export const PartnerSettlementOverviewTab: React.FC<PartnerSettlementOverviewTab
         </button>
       </div>
 
-      {/* 3. 거래처별 정산 관제 카드 그리드 */}
+      {/* 3. 사무실별 정산 관제 카드 그리드 */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredCards.map(card => {
           const isCopied = copiedId === card.partnerId;
@@ -312,7 +312,7 @@ export const PartnerSettlementOverviewTab: React.FC<PartnerSettlementOverviewTab
               }`}
             >
               <div>
-                {/* 상단 거래처명 & 정산 주기 뱃지 */}
+                {/* 상단 사무실명 & 정산 주기 뱃지 */}
                 <div className="flex items-start justify-between gap-2 mb-3">
                   <div>
                     <h3 className="font-bold text-base text-foreground flex items-center gap-2">

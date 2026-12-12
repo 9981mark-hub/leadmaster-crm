@@ -47,13 +47,13 @@ export default function PricingModal({ isOpen, onClose, onSelectPlan }: PricingM
       badge: '소규모 TM / 개인 법률사무소',
       highlight: false,
       features: [
-        '안드로이드 1초 1콜 자동 다이얼러',
+        '안드로이드 앱 자동 연속 전화',
         '통화 녹음 180일 보관 & D-30 백업센터',
         '단말 H/W 32kbps AAC 모노 초고속 압축',
         '스마트 오디오 플레이어 & 대화록 점프',
-        'Gemini AI 실시간 채무진단 요약',
-        '12,000명 AI 가상고객 롤플레잉 트레이닝',
-        '실시간 수당 정산 및 분배 센터',
+        '통화 녹음 AI 채무 정리 요약',
+        'AI 가상 고객 모의콜 연습',
+        '상담원 수당 · 사무실 정산 자동 계산',
       ],
     },
     {
@@ -64,7 +64,7 @@ export default function PricingModal({ isOpen, onClose, onSelectPlan }: PricingM
       badge: '가장 인기 · 10% 볼륨 할인',
       highlight: true,
       features: [
-        '스타터 전 기능 올인원 100% 포함',
+        '스타터 기능 모두 포함',
         '팀별 실적 대시보드 & 팀장 권한 분리',
         '사내 텔레그램 리드 전송 봇 연동',
         '우선 기술 지원 및 온보딩 지원',
@@ -80,9 +80,9 @@ export default function PricingModal({ isOpen, onClose, onSelectPlan }: PricingM
       highlight: false,
       features: [
         '비즈니스 전 기능 올인원 포함',
-        '관리자 다중 권한(Tier 1~3) 정밀 제어',
+        '관리자 등급별 권한 설정 (팀장 · 수석 팀장 · 총괄 실장)',
         '대량 엑셀 원클릭 분배 엔진',
-        'VIP 우선 서버 CDN 대역폭 배정',
+        '리드 보관함 · 휴지통 자동 정리',
       ],
     },
     {
@@ -90,13 +90,13 @@ export default function PricingModal({ isOpen, onClose, onSelectPlan }: PricingM
       name: '엔터프라이즈 (Enterprise)',
       seats: '51인 이상',
       unitPrice: 42000,
-      badge: '대형 법무법인 · 30%+ 할인',
+      badge: '대형 센터 · 약 28% 할인',
       highlight: false,
       features: [
         '프로 전 기능 올인원 포함',
         '메가 센터(101인+) ₩ 38,000 추가 인하',
-        '전담 매니저 핫라인 및 맞춤 인프라',
-        '커스텀 계약서 및 감사 로그 영구 보존',
+        '1:1 도입 지원',
+        '별도 서면 계약서 작성 가능',
       ],
     },
   ];
@@ -104,15 +104,15 @@ export default function PricingModal({ isOpen, onClose, onSelectPlan }: PricingM
   const FAQS = [
     {
       q: '계약서는 따로 작성해야 하나요?',
-      a: '별도의 서면 종이 계약서를 날인하실 필요가 없습니다. 도입 신청 시 전자서명법 제3조에 부합하는 웹 전자 이용계약(Clickwrap) 약관에 동의 체크하시면 서면 계약과 동일한 정식 법적 효력이 발생합니다.',
+      a: '도입 신청 화면에서 이용약관에 동의하시면 전자 방식으로 이용계약이 체결됩니다. 서면 계약서가 필요하시면 따로 작성해 드립니다.',
     },
     {
       q: '프로그램 사용료는 어떻게 결제하나요?',
-      a: '신청 즉시 화면에 안내되는 공식 카카오뱅크 수납 계좌로 무통장입금 또는 기업 계좌이체해 주시면 되며, 입력해 주신 사업자 정보로 국세청 전자세금계산서가 즉시 청구/영수 발행됩니다.',
+      a: '매달 청구서에 안내된 카카오뱅크 계좌로 입금(계좌이체)해 주시면 됩니다. 입금이 확인되면 입력해 주신 사업자 정보로 전자세금계산서를 발행해 드립니다.',
     },
     {
       q: '상담원 1명당 PC와 스마트폰을 둘 다 쓸 수 있나요?',
-      a: '네, 완벽히 지원합니다! 리드마스터는 1계정당 [PC 웹 브라우저 1대 + 안드로이드 폰 1대]의 1인 1세트 페어링 환경을 100% 정규 보장합니다. 단, 동일 플랫폼(PC-PC 또는 폰-폰)의 동시 중복 접속만 차단됩니다.',
+      a: '네. 한 계정으로 PC 1대와 안드로이드 폰 1대를 동시에 쓸 수 있습니다. 같은 종류의 기기 2대(PC 2대 또는 폰 2대)에 동시에 접속하는 것만 막힙니다.',
     },
     {
       q: '통화 녹음 파일은 언제까지 보관되나요?',
@@ -164,7 +164,7 @@ export default function PricingModal({ isOpen, onClose, onSelectPlan }: PricingM
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-sm font-bold text-foreground">
                 <Calculator size={18} className="text-primary" strokeWidth={1.75} />
-                <span>실시간 월 도입 비용 시뮬레이터</span>
+                <span>월 이용료 계산기</span>
               </div>
               {/* 연간 결제 토글 (세그먼트 컨트롤) */}
               <div className="inline-flex items-center bg-card p-0.5 rounded-lg border border-border text-xs">
@@ -245,8 +245,8 @@ export default function PricingModal({ isOpen, onClose, onSelectPlan }: PricingM
 
             {monthlySavings > 0 && (
               <div className="text-xs text-emerald-400 bg-emerald-500/10 p-2.5 rounded-xl border border-emerald-500/20 flex items-center justify-between">
-                <span>💡 개별 다이얼러·녹음·AI 솔루션 분리 도입 대비 월 예상 절감액:</span>
-                <span className="font-mono font-bold">약 ₩ {monthlySavings.toLocaleString()}원 절감!</span>
+                <span>💡 다이얼러·녹음·AI 분석을 따로 쓰는 경우(1인 월 12만원으로 가정)와 비교하면:</span>
+                <span className="font-bold tabular-nums">월 약 ₩{monthlySavings.toLocaleString()} 적습니다</span>
               </div>
             )}
           </div>
@@ -325,12 +325,12 @@ export default function PricingModal({ isOpen, onClose, onSelectPlan }: PricingM
               <span>모든 플랜에 기본 포함되는 리드마스터 10대 핵심 기능</span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1.5">⚡ 1초 1콜 자동 다이얼러</span>
+              <span className="flex items-center gap-1.5">⚡ 자동 연속 전화</span>
               <span className="flex items-center gap-1.5">💾 통화녹음 180일 암호화 보관</span>
               <span className="flex items-center gap-1.5">🗜️ 32kbps H/W 가속 압축</span>
               <span className="flex items-center gap-1.5">🎧 차세대 스마트 플레이어</span>
               <span className="flex items-center gap-1.5">🤖 Gemini AI 채무진단 요약</span>
-              <span className="flex items-center gap-1.5">🎓 12,000명 가상고객 훈련</span>
+              <span className="flex items-center gap-1.5">🎓 AI 모의콜 연습</span>
               <span className="flex items-center gap-1.5">💵 수당 정산 및 분배 엔진</span>
               <span className="flex items-center gap-1.5">📱 1계정 PC+폰 페어링</span>
               <span className="flex items-center gap-1.5">✈️ 텔레그램 리드 전송 봇</span>

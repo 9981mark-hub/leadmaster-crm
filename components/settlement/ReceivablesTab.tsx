@@ -67,7 +67,7 @@ export default function ReceivablesTab({ cases, partners }: Props) {
           <Stat label="고객 입금 예정으로 생길 돈" value={totals.planned} tone="muted" />
         </div>
         <p className="text-xs text-muted-foreground mt-3 pt-3 border-t border-border/60">
-          고객이 사무실에 낸 입금(리드 상세 → 수임료/정산)과 거래처별 수당 룰로 계산합니다. 받은 돈을 기록하면 오래된 청구부터 차감합니다.
+          고객이 사무실에 낸 입금(리드 상세 → 수임료/정산)과 사무실별 수당 룰로 계산합니다. 받은 돈을 기록하면 오래된 청구부터 차감합니다.
         </p>
       </section>
 
@@ -251,7 +251,7 @@ function PartnerDetail({ lg, today, collections, onCollectionsChange, onClose }:
               <div className="font-bold text-amber-500 flex items-center gap-1.5"><AlertTriangle size={14} /> 확인이 필요한 건</div>
               {lg.problems.map(x => (
                 <div key={x.caseId} className="text-muted-foreground">
-                  <Link to={`/case/${x.caseId}`} className="underline text-foreground font-medium">{x.customerName}</Link> — {x.problem === '수당 룰 없음' ? '수임료에 맞는 수당 룰이 없습니다 (설정 → 거래처 → 수당 계산 룰)' : x.problem}
+                  <Link to={`/case/${x.caseId}`} className="underline text-foreground font-medium">{x.customerName}</Link> — {x.problem === '수당 룰 없음' ? '수임료에 맞는 수당 룰이 없습니다 (설정 → 사무실 → 수당 계산 룰)' : x.problem}
                 </div>
               ))}
               {lg.cancelledWithCommission.map(l => (
@@ -310,7 +310,7 @@ function PartnerDetail({ lg, today, collections, onCollectionsChange, onClose }:
             {showBank && (
               <div className="max-h-48 overflow-y-auto text-xs space-y-1.5 pt-1">
                 {bankRows.length === 0 && (
-                  <p className="text-muted-foreground text-2xs">이 사무실 입금으로 찾은 통장 내역이 없습니다. (설정 → 거래처 → 입금자명, 정산 → 지출 탭에서 통장 엑셀 업로드)</p>
+                  <p className="text-muted-foreground text-2xs">이 사무실 입금으로 찾은 통장 내역이 없습니다. (설정 → 사무실 → 입금자명, 정산 → 지출 탭에서 통장 엑셀 업로드)</p>
                 )}
                 {bankRows.map(t => (
                   <div key={t.id} className="flex items-center gap-2 bg-muted/40 border border-border/60 rounded-lg px-2.5 py-1.5">

@@ -48,7 +48,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const fmtLocal = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 /** 다음 통화 예약 빠른 선택 */
-const quickSlots = (): { label: string; at: string }[] => {
+export const quickSlots = (): { label: string; at: string }[] => {
     const now = new Date();
     const inHour = new Date(now.getTime() + 60 * 60_000);
     inHour.setMinutes(Math.ceil(inHour.getMinutes() / 10) * 10, 0, 0);
@@ -72,10 +72,10 @@ const statusBar = (status: string) => {
 
 const SaveBadge: React.FC<{ s?: SaveState }> = ({ s }) => {
     if (!s || s.state === 'idle') return null;
-    if (s.state === 'saving') return <span className="text-xs text-slate-500 flex items-center gap-1"><Loader2 size={12} className="animate-spin" /> 저장 중</span>;
-    if (s.state === 'error') return <span className="text-xs text-red-600 font-semibold flex items-center gap-1"><CloudOff size={12} /> 저장 안 됨 — 다시 입력하세요</span>;
+    if (s.state === 'saving') return <span className="text-xs text-muted-foreground flex items-center gap-1"><Loader2 size={12} className="animate-spin" /> 저장 중</span>;
+    if (s.state === 'error') return <span className="text-xs text-red-600 dark:text-red-400 font-semibold flex items-center gap-1"><CloudOff size={12} /> 저장 안 됨 — 다시 입력하세요</span>;
     const t = s.at ? new Date(s.at) : null;
-    return <span className="text-xs text-emerald-700 flex items-center gap-1"><Check size={12} /> 저장됨{t ? ` ${pad(t.getHours())}:${pad(t.getMinutes())}` : ''}</span>;
+    return <span className="text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-1"><Check size={12} /> 저장됨{t ? ` ${pad(t.getHours())}:${pad(t.getMinutes())}` : ''}</span>;
 };
 
 /**
@@ -177,7 +177,7 @@ export const CaseDetailHeader: React.FC<CaseDetailHeaderProps> = ({
                             </div>
                             <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
                                 <span className="px-1.5 py-0.5 rounded-md bg-muted text-foreground font-medium border border-border text-[11px]">{c.caseType || '유형 미정'}</span>
-                                <span className={`px-1.5 py-0.5 rounded-md font-medium text-[11px] border ${partner ? 'bg-muted text-foreground border-border' : 'bg-destructive/10 text-destructive border-destructive/20'}`}>{partner ? getPartnerDisplayName(partner, showRealPartnerName) : '거래처 미정'}</span>
+                                <span className={`px-1.5 py-0.5 rounded-md font-medium text-[11px] border ${partner ? 'bg-muted text-foreground border-border' : 'bg-destructive/10 text-destructive border-destructive/20'}`}>{partner ? getPartnerDisplayName(partner, showRealPartnerName) : '사무실 미정'}</span>
                                 {showInboundPath && c.inboundPath && <span className="text-muted-foreground text-[11px]">{c.inboundPath}</span>}
                                 {progress && progress.total > 0 && (
                                     <span className={`px-1.5 py-0.5 rounded-md font-medium text-[11px] border ${progress.done === progress.total ? 'bg-primary/10 text-primary border-primary/20' : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'}`}

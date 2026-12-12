@@ -210,7 +210,7 @@ export const EmergencyPurgeModal: React.FC<EmergencyPurgeModalProps> = ({
               ) : (
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div className="p-3 bg-gray-800/80 rounded-xl border border-gray-700">
-                    <span className="text-gray-500 dark:text-gray-400 block mb-1">고객 리드 (케이스)</span>
+                    <span className="text-gray-500 dark:text-gray-400 block mb-1">고객 리드</span>
                     <strong className="text-lg text-rose-600 dark:text-rose-400 font-bold">
                       {summary?.casesCount.toLocaleString() || cases.length.toLocaleString()}
                     </strong> <span className="text-gray-500 dark:text-gray-400">건</span>

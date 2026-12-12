@@ -115,11 +115,11 @@ export const ExportCaseModal: React.FC<ExportCaseModalProps> = ({
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                             <label className={`flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${targetScope === 'all' ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/20' : 'border-border bg-card hover:bg-muted/50 text-muted-foreground'}`}>
                                 <input type="radio" name="targetScope" checked={targetScope === 'all'} onChange={() => setTargetScope('all')} className="w-4 h-4 accent-primary" />
-                                <span className="text-xs font-medium">전체 케이스</span>
+                                <span className="text-xs font-medium">전체 리드</span>
                             </label>
                             <label className={`flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${targetScope === 'special' ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/20' : 'border-border bg-card hover:bg-muted/50 text-muted-foreground'}`}>
                                 <input type="radio" name="targetScope" checked={targetScope === 'special'} onChange={() => setTargetScope('special')} className="w-4 h-4 accent-primary" />
-                                <span className="text-xs font-medium">특수 케이스 (부재/불가/취소)</span>
+                                <span className="text-xs font-medium">특수 리드 (부재/불가/취소)</span>
                             </label>
                             <label className={`flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${targetScope === 'current' ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/20' : 'border-border bg-card hover:bg-muted/50 text-muted-foreground'}`}>
                                 <input type="radio" name="targetScope" checked={targetScope === 'current'} onChange={() => setTargetScope('current')} className="w-4 h-4 accent-primary" />

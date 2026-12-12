@@ -97,7 +97,7 @@ export const LiteTodayPerformanceBar: React.FC<Props> = ({
     loadKpi();
   }, [loadKpi, refetchTrigger]);
 
-  // 클라이언트 케이스 목록 기반 당일 활동 정밀 집계
+  // 클라이언트 리드 목록 기반 당일 활동 정밀 집계
   const localStats = useMemo(() => {
     const now = new Date();
     const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0).getTime();

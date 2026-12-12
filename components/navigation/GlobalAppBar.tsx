@@ -29,22 +29,22 @@ interface GlobalAppBarProps {
 }
 
 const PAGE_TITLES: Record<string, { title: string; category: string }> = {
-  '/': { title: '통합 대시보드', category: '콜 영업 / 상담' },
-  '/cases': { title: '케이스 관리', category: '콜 영업 / 상담' },
-  '/lite': { title: '간편 콜 모드', category: '콜 영업 / 상담' },
-  '/auto-dial': { title: '스마트 오토콜 관제', category: '콜 영업 / 상담' },
-  '/schedule': { title: '일정 캘린더', category: '콜 영업 / 상담' },
-  '/billing': { title: '요금제·결제 & 광고비 관리', category: '정산 / 경영' },
-  '/settlement': { title: '정산·손익 센터', category: '정산 / 경영' },
-  '/team': { title: '팀 관리 & DB 원가', category: '정산 / 경영' },
-  '/telegram': { title: '텔레그램 연동 센터', category: '연동 / 소통' },
-  '/notices': { title: '사내 공지사항', category: '연동 / 소통' },
-  '/training': { title: '신입 교육·모의콜 센터', category: '연동 / 소통' },
-  '/platform': { title: '전체 회사 관리 (운영자)', category: '시스템 관리' },
-  '/settings': { title: '시스템 설정', category: '시스템 관리' },
-  '/mypage': { title: '마이페이지 & 근태', category: '시스템 관리' },
-  '/faq': { title: 'FAQ (사용 가이드)', category: '지원 / 안내' },
-  '/inquiry': { title: '1:1 문의하기', category: '지원 / 안내' },
+  '/': { title: '홈', category: '상담' },
+  '/cases': { title: '리드 관리', category: '상담' },
+  '/lite': { title: '간편 통화', category: '상담' },
+  '/auto-dial': { title: '자동 전화', category: '상담' },
+  '/schedule': { title: '일정', category: '상담' },
+  '/billing': { title: '요금 · 결제 · 광고비', category: '정산 · 경영' },
+  '/settlement': { title: '정산', category: '정산 · 경영' },
+  '/team': { title: '팀 관리', category: '정산 · 경영' },
+  '/telegram': { title: '텔레그램', category: '연결 · 소통' },
+  '/notices': { title: '공지사항', category: '연결 · 소통' },
+  '/training': { title: '신입 교육 · 모의콜', category: '연결 · 소통' },
+  '/platform': { title: '👑 플랫폼 운영자 관리', category: '설정 · 내 정보' },
+  '/settings': { title: '설정', category: '설정 · 내 정보' },
+  '/mypage': { title: '마이페이지 · 근태', category: '설정 · 내 정보' },
+  '/faq': { title: '사용 안내', category: '도움말' },
+  '/inquiry': { title: '1:1 문의', category: '도움말' },
 };
 
 export const GlobalAppBar: React.FC<GlobalAppBarProps> = ({
@@ -183,7 +183,7 @@ export const GlobalAppBar: React.FC<GlobalAppBarProps> = ({
   const currentPath = location.pathname;
   let pageInfo = PAGE_TITLES[currentPath];
   if (!pageInfo && currentPath.startsWith('/case/')) {
-    pageInfo = { title: '상담 상세 & 타임라인', category: '콜 영업 / 상담' };
+    pageInfo = { title: '리드 상세', category: '상담' };
   }
   if (!pageInfo) {
     pageInfo = { title: '리드마스터 CRM', category: '업무 공간' };
@@ -293,7 +293,7 @@ export const GlobalAppBar: React.FC<GlobalAppBarProps> = ({
             {isNotifOpen && (
               <div 
                 style={{ boxShadow: '0 6px 20px rgba(0, 0, 0, 0.15)' }}
-                className="absolute right-0 mt-2 w-80 sm:w-96 rounded-lg bg-popover text-popover-foreground border border-[#d0d4e4] dark:border-border overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150"
+                className="fixed left-2 right-2 top-14 sm:absolute sm:left-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-96 max-h-[70vh] overflow-y-auto rounded-lg bg-popover text-popover-foreground border border-[#d0d4e4] dark:border-border z-50 animate-in fade-in zoom-in-95 duration-150"
               >
                 <div className="p-3.5 border-b border-border flex items-center justify-between">
                   <div className="flex items-center gap-2">

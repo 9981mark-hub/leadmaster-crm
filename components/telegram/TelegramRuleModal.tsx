@@ -185,7 +185,7 @@ export const TelegramRuleModal: React.FC<Props> = ({
                       </button>
                     </div>
 
-                    {/* 2. 변경할 케이스 상태 드롭다운 */}
+                    {/* 2. 변경할 리드 상태 드롭다운 */}
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span className="text-xs text-muted-foreground">변경 상태:</span>
                       <LeadSelect

@@ -80,7 +80,7 @@ export default function LiteCallPage() {
   const [expandedCalcCaseId, setExpandedCalcCaseId] = useState<string | null>(null);
   const [smsTargetCase, setSmsTargetCase] = useState<Case | null>(null);
 
-  // [NEW] 스마트 오토콜 연속 발신 통합 모드 & 배정 데이터
+  // [NEW] 자동 전화 연속 발신 통합 모드 & 배정 데이터
   const [isAutoDialHudOpen, setIsAutoDialHudOpen] = useState(false);
   const [myAllocation, setMyAllocation] = useState<{
     allocation: AutoDialAgentAllocation;
@@ -88,7 +88,7 @@ export default function LiteCallPage() {
   } | null>(null);
   const [loadingAllocation, setLoadingAllocation] = useState(false);
 
-  // 내 오토콜 배정 상태 조회
+  // 내 자동 전화 배정 상태 조회
   const checkMyAllocation = useCallback(async () => {
     const agentEmail = user?.email || org?.userId;
     if (!agentEmail) return;
@@ -440,7 +440,7 @@ export default function LiteCallPage() {
     }
   };
 
-  // 케이스 저장 핸들러
+  // 리드 저장 핸들러
   const handleSaveCase = async (updates: Partial<Case>, successMessage?: string) => {
     if (!activeCase) return;
     await updateCaseMutation.mutateAsync({
@@ -454,7 +454,7 @@ export default function LiteCallPage() {
     }
   };
 
-  // ── [NEW] 오토콜 연속 발신 몰입형 HUD 모드 ──
+  // ── [NEW] 자동 연속 전화 몰입형 HUD 모드 ──
   if (isAutoDialHudOpen) {
     return (
       <AutoDialAgentHUD
@@ -481,7 +481,7 @@ export default function LiteCallPage() {
             </div>
             <div className="min-w-0">
               <h1 className="text-sm font-bold tracking-tight text-foreground flex items-center gap-1.5 whitespace-nowrap">
-                <span>간편 콜 모드</span>
+                <span>간편 통화</span>
                 <span className="hidden sm:inline text-[11px] bg-muted text-muted-foreground border border-border px-1.5 py-0.2 rounded font-semibold">
                   집중 통화
                 </span>
@@ -520,13 +520,13 @@ export default function LiteCallPage() {
                       setLoadingAllocation(false);
                     }
                   }
-                  showToast('현재 배정된 오토콜 캠페인이 없습니다. 관리자에게 배정을 요청하세요.', 'info');
+                  showToast('현재 배정된 자동 전화 캠페인이 없습니다. 관리자에게 배정을 요청하세요.', 'info');
                 }}
                 className="px-2.5 py-1 rounded-md text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors whitespace-nowrap"
-                title="연속 자동 발신 오토콜 모드"
+                title="연속 자동 발신 자동 전화 모드"
               >
                 <Play size={12} strokeWidth={1.75} className="text-primary" />
-                <span>오토콜</span>
+                <span>자동 전화</span>
                 {myAllocation && (
                   <span className="px-1.5 py-0.2 rounded-full bg-primary/15 text-primary text-[10px] font-bold tabular-nums">
                     {Math.max(0, myAllocation.allocation.targetCount - myAllocation.allocation.completedCount)}
@@ -583,13 +583,13 @@ export default function LiteCallPage() {
               if (myAllocation) {
                 setIsAutoDialHudOpen(true);
               } else {
-                showToast('현재 배정된 오토콜 캠페인이 없습니다. 관리자에게 배정을 요청하세요.', 'info');
+                showToast('현재 배정된 자동 전화 캠페인이 없습니다. 관리자에게 배정을 요청하세요.', 'info');
               }
             }}
             className="py-1.5 px-2 rounded-md text-muted-foreground hover:text-foreground flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
           >
             <Play size={13} strokeWidth={1.75} className="text-primary shrink-0" />
-            <span>오토콜 연속 발신</span>
+            <span>자동 연속 전화</span>
             {myAllocation && (
               <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse shrink-0" />
             )}
@@ -597,7 +597,7 @@ export default function LiteCallPage() {
         </div>
       </header>
 
-      {/* ── [NEW] 스마트 오토콜 연속 발신 런처 스마트 배너 ── */}
+      {/* ── [NEW] 자동 전화 연속 발신 런처 스마트 배너 ── */}
       {myAllocation && (
         <div className="mx-3.5 my-2.5 p-3.5 rounded-xl bg-card text-card-foreground shadow-xs flex items-center justify-between gap-3 border border-border animate-in fade-in slide-in-from-top-1 duration-200">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -606,13 +606,13 @@ export default function LiteCallPage() {
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-semibold text-xs md:text-sm tracking-tight text-foreground">오늘 배정된 스마트 오토콜</span>
+                <span className="font-semibold text-xs md:text-sm tracking-tight text-foreground">오늘 배정된 자동 전화</span>
                 <span className="text-[10px] font-semibold px-2 py-0.2 rounded-full bg-primary/10 text-primary border border-primary/20">
                   {Math.max(0, (myAllocation.allocation.targetCount || 0) - (myAllocation.allocation.completedCount || 0))}건 대기
                 </span>
               </div>
               <p className="text-[11px] text-muted-foreground truncate mt-0.5">
-                {myAllocation.campaign.name} · 7초 연속 자동 발신
+                {myAllocation.campaign.name} · 통화 후 {(myAllocation.campaign as any)?.pacingSettings?.wrapUpLimitSeconds || 10}초 뒤 다음 전화
               </p>
             </div>
           </div>
@@ -621,7 +621,7 @@ export default function LiteCallPage() {
             className="px-3 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-semibold shadow-xs flex items-center gap-1.5 shrink-0 active:scale-95 transition-all cursor-pointer"
           >
             <Play size={12} strokeWidth={1.75} className="fill-current" />
-            <span>오토콜 시작</span>
+            <span>자동 전화 시작</span>
           </button>
         </div>
       )}
@@ -706,7 +706,7 @@ export default function LiteCallPage() {
                   : 'bg-muted/40 text-muted-foreground hover:text-foreground border border-transparent'
               }`}
             >
-              <span>부재콜</span>
+              <span>부재</span>
               <span className={`text-[10px] font-mono px-1 py-0.2 rounded-[4px] ${activeTab === 'missed' ? 'bg-primary/20 text-primary font-bold' : 'bg-muted text-muted-foreground'}`}>
                 {tabCounts.missed}
               </span>
@@ -780,9 +780,10 @@ export default function LiteCallPage() {
                 </div>
 
                 {/* 2행: 고객명 & 프로필 & 전화번호 */}
-                <div className="flex items-baseline justify-between mb-2">
-                  <div>
-                    <h3 className="text-[15px] font-bold text-foreground flex items-center gap-1.5">
+                {/* 2026-12-12 [KIRO]: 360px 폰에서 번호·지역이 두 줄로 깨지지 않게 (번호 줄바꿈 금지, 설명 줄 자르기) */}
+                <div className="flex items-baseline justify-between gap-2 mb-2">
+                  <div className="min-w-0">
+                    <h3 className="text-[15px] font-bold text-foreground flex items-center gap-1.5 min-w-0">
                       <span>{c.customerName}</span>
                       {c.gender && (
                         <span className="text-xs text-muted-foreground font-normal">
@@ -790,14 +791,14 @@ export default function LiteCallPage() {
                         </span>
                       )}
                     </h3>
-                    <p className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
+                    <p className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5 min-w-0 whitespace-nowrap overflow-hidden [&>span]:truncate">
                       {c.region && <span>📍 {c.region}</span>}
                       {showInboundPath && <span>유입: {c.inboundPath || '기타'}</span>}
-                      {partner && <span>로펌: {getPartnerDisplayName(partner, showRealPartnerName)}</span>}
+                      {partner && <span>사무실: {getPartnerDisplayName(partner, showRealPartnerName)}</span>}
                     </p>
                   </div>
 
-                  <span className="text-[15px] font-bold font-mono tracking-tight tabular-nums text-primary">
+                  <span className="shrink-0 whitespace-nowrap text-[15px] font-bold tracking-tight tabular-nums text-primary">
                     {c.phone}
                   </span>
                 </div>
@@ -833,7 +834,7 @@ export default function LiteCallPage() {
                     className="flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                   >
                     <MessageSquare size={13} strokeWidth={1.75} />
-                    <span>📩 원클릭 문자</span>
+                    <span>📩 문자 보내기</span>
                   </button>
                 </div>
 

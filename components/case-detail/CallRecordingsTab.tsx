@@ -451,11 +451,11 @@ function RecordingDetailDashboard({
           {/* 구조화된 금융/인적 데이터 카드 (채무, 소득, 재산 등) */}
           <StructuredDataCards e={rec.extracted} />
 
-          {/* 사무실 보고서 양식 (거래처 전달용 접이식) */}
+          {/* 사무실 보고서 양식 (사무실 전달용 접이식) */}
           {rec.extracted.office_summary && (
             <details className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden">
               <summary className="cursor-pointer px-4 py-3 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50 flex items-center justify-between transition-colors">
-                <span>사무실 보고서 (거래처 요약문 양식)</span>
+                <span>사무실 보고서 (사무실 요약문 양식)</span>
                 <span className="text-xs text-purple-600 font-normal">펼치기/접기</span>
               </summary>
               <div className="px-4 pb-4 pt-1 border-t border-gray-100 dark:border-gray-700">

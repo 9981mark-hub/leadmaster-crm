@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useMemo } from 'react';
 import { BrowserRouter, HashRouter, Routes, Route, Link, useLocation, Navigate, useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { lazyWithRetry } from './utils/lazyWithRetry';
@@ -109,6 +109,9 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isCmdPaletteOpen, setIsCmdPaletteOpen] = useState(false);
   const [isBackupCenterOpen, setIsBackupCenterOpen] = useState(false);
   const isOwnerOrAdmin = isAdmin || isPlatformAdmin || org?.role === 'owner';
+  const isInAndroidApp = useMemo(() => {
+    try { return !!(window as any).AndroidBridge?.isAndroidApp?.(); } catch { return false; }
+  }, []);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try { return localStorage.getItem('sidebar_collapsed') === 'true'; } catch { return false; }
   });
@@ -209,12 +212,16 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
       {/* 2. Main Workspace Layout */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden relative">
-        {/* Global App Bar (Workspace Switcher, Search, Notifications, Commute, Profile) */}
-        <GlobalAppBar 
-          onOpenSearch={() => setIsCmdPaletteOpen(true)}
-          isSidebarCollapsed={sidebarCollapsed}
-          pendingTgCount={pendingTgCount}
-        />
+        {/* Global App Bar (Workspace Switcher, Search, Notifications, Commute, Profile)
+            2026-12-12 [KIRO] 대표님 결정: 안드로이드 앱 안에서는 앱 자체 상단바만 둔다 (웹 상단바 숨김).
+            검색·화면 모드·로그아웃은 하단 [더보기]에 있다. PC와 폰 브라우저는 그대로. */}
+        {!isInAndroidApp && (
+          <GlobalAppBar 
+            onOpenSearch={() => setIsCmdPaletteOpen(true)}
+            isSidebarCollapsed={sidebarCollapsed}
+            pendingTgCount={pendingTgCount}
+          />
+        )}
 
         <NoticeBanner />
 
@@ -247,7 +254,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         </div>
 
         {/* 3. Mobile Bottom Navigation Bar (Thumb Zone) */}
-        <MobileBottomBar pendingTgCount={pendingTgCount} />
+        <MobileBottomBar pendingTgCount={pendingTgCount} onOpenSearch={() => setIsCmdPaletteOpen(true)} />
 
         {/* 4. Global Command Palette (Ctrl+K) */}
         <CommandPalette 

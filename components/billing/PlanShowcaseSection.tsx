@@ -30,15 +30,15 @@ export const PLAN_TIERS_DATA: PlanTier[] = [
     monthlyUnitPrice: 58000,
     annualUnitPrice: 48000,
     badge: '소규모 부티크 TM / 신규 센터',
-    description: '1초 1콜 고속 다이얼러와 AI 진단으로 소수정예 TM을 시작하세요.',
+    description: '자동 연속 전화와 AI 통화 요약으로 소규모 TM을 시작하세요.',
     features: [
-      '안드로이드 1초 1콜 자동 다이얼러',
+      '안드로이드 앱 자동 연속 전화',
       '통화 녹음 180일 보관 & D-30 백업',
       '단말 H/W 32kbps 고음질 초고속 압축',
       '스마트 오디오 플레이어 & 대화록 점프',
-      'Gemini AI 실시간 채무진단 요약',
-      '12,000명 AI 가상고객 롤플레잉 트레이닝',
-      '실시간 수당 정산 및 분배 센터',
+      '통화 녹음 AI 채무 정리 요약',
+      'AI 가상 고객 모의콜 연습',
+      '상담원 수당 · 사무실 정산 자동 계산',
     ],
   },
   {
@@ -49,9 +49,9 @@ export const PLAN_TIERS_DATA: PlanTier[] = [
     annualUnitPrice: 43000,
     badge: '가장 인기 · 10% 볼륨 할인',
     popular: true,
-    description: '팀장 권한 분리와 실시간 대시보드로 조직적인 영업 관리를 지원합니다.',
+    description: '팀장 권한 분리와 팀별 현황으로 조직 영업 관리를 돕습니다.',
     features: [
-      '스타터 전 기능 100% 올인원 포함',
+      '스타터 기능 모두 포함',
       '팀별 실적 대시보드 & 팀장 권한 분리',
       '사내 텔레그램 리드 전송 봇 연동',
       '보안 프로필 & 화면 워터마크 방어',
@@ -68,10 +68,10 @@ export const PLAN_TIERS_DATA: PlanTier[] = [
     badge: '중대형 센터 · 20% 볼륨 할인',
     description: '대량 리드 분배와 다중 권한 제어로 대규모 센터를 안전하게 지휘합니다.',
     features: [
-      '비즈니스 전 기능 100% 올인원 포함',
-      '관리자 다중 권한(Tier 1~3) 정밀 제어',
+      '비즈니스 기능 모두 포함',
+      '관리자 등급별 권한 설정 (팀장 · 수석 팀장 · 총괄 실장)',
       '대량 엑셀 원클릭 분배 엔진',
-      'VIP 전용 우선 서버 CDN 대역폭 배정',
+      '리드 보관함 · 휴지통 자동 정리',
       '상담원별 성과 분석 & 이상 징후 알림',
     ],
   },
@@ -81,14 +81,14 @@ export const PLAN_TIERS_DATA: PlanTier[] = [
     seats: '51 ~ 100인',
     monthlyUnitPrice: 42000,
     annualUnitPrice: 35000,
-    badge: '대형 법무법인 · 28% 파격 할인',
-    description: '전담 매니저 핫라인과 맞춤형 독립 인프라로 최고 수준의 안정성을 제공합니다.',
+    badge: '대형 센터 · 약 28% 할인',
+    description: '대규모 센터를 위한 1:1 도입 지원과 별도 계약을 제공합니다.',
     features: [
-      '프로 전 기능 100% 올인원 포함',
-      '전담 매니저 배정 & 핫라인 긴급 지원',
-      '커스텀 계약서 및 감사 로그 영구 보존',
-      '맞춤형 전용 DB 인프라 격리',
-      '커스텀 API & 웹훅 실시간 연동',
+      '프로 기능 모두 포함',
+      '1:1 도입 지원',
+      '별도 서면 계약서 작성 가능',
+      '101인 이상은 1인 ₩38,000',
+      '필요한 연동은 따로 협의',
     ],
   },
 ];
@@ -111,7 +111,7 @@ export const PlanShowcaseSection: React.FC<PlanShowcaseSectionProps> = ({
               플랜 업그레이드 & 요금 안내
             </span>
             <span className="text-xs text-muted-foreground">
-              걱정 없이 언제든지 위약금 없이 플랜을 변경하거나 해지할 수 있습니다.
+              위약금 없이 언제든 플랜을 바꾸거나 해지할 수 있습니다. 해지하면 남은 날짜만큼 계산해 돌려드립니다.
             </span>
           </div>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground mt-1">
@@ -273,7 +273,7 @@ export const PlanShowcaseSection: React.FC<PlanShowcaseSectionProps> = ({
               메가 센터 (Mega Center) 플랜 — 좌석당 <span className="text-primary font-bold font-mono tabular-nums">₩ 38,000</span> (최대 35% 우대 할인)
             </h4>
             <p className="text-xs text-muted-foreground mt-0.5">
-              전담 엔지니어 핫라인, 본사-지사 멀티 워크스페이스 통합 관제, 맞춤형 On-Premise 하이브리드 연동을 무상 지원합니다.
+              1:1 도입 지원과 별도 계약 조건을 상담해 드립니다.
             </p>
           </div>
         </div>

@@ -191,17 +191,17 @@ export const HybridDashboardView: React.FC<HybridDashboardViewProps> = ({
           <div>
             <div className="flex items-center gap-2 mb-1.5">
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-primary/10 border border-primary/20 text-primary flex items-center gap-1">
-                <Zap size={13} strokeWidth={1.75} /> 대표 겸 팀장 올인원 통합 관제
+                <Zap size={13} strokeWidth={1.75} /> 전체 보기 (경영 + 팀)
               </span>
               <span className="text-xs text-muted-foreground">
                 {format(new Date(), 'yyyy.MM.dd (E)', { locale: ko })}
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground flex items-center gap-2">
-              <span>경영 손익 & 현장 리드 배분 올인원 대시보드</span>
+              <span>손익과 리드 나누기를 한 화면에서</span>
             </h1>
             <p className="text-xs text-muted-foreground mt-1">
-              대표이사의 전사 손익 모니터링과 현장 리드 즉시 배분을 한 화면에서 원스톱으로 처리합니다.
+              회사 손익을 보고, 아직 배정되지 않은 리드를 바로 상담원에게 나눕니다.
             </p>
           </div>
 

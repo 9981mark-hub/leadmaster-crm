@@ -441,7 +441,7 @@ export default function TeamPage() {
             <span className="truncate">팀 관리 & 콜센터 운영</span>
           </h1>
           <p className="hidden sm:block text-xs text-muted-foreground mt-0.5">
-            {org.orgName} · 상담원 성과/콜 분석, 인센티브, 15,000건 스마트 대량 배정, DB 회차 품질 관리
+            {org.orgName} · 상담원 성과 · 통화 분석, 인센티브, 리드 나누기, DB 묶음 품질
           </p>
         </div>
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -456,7 +456,7 @@ export default function TeamPage() {
           <button
             onClick={() => setShowUpload(true)}
             className="inline-flex items-center gap-1.5 h-8 px-2.5 sm:px-3.5 text-xs font-medium text-primary-foreground bg-primary hover:bg-primary/90 rounded-lg shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
-            title="케이스 일괄/간편 등록 (엑셀 대량 업로드, AI 영수증/신청서 OCR, 시트 입력, 간편 수기 등록)"
+            title="리드 일괄 · 간편 등록 (엑셀 대량 업로드, AI 영수증/신청서 OCR, 시트 입력, 간편 수기 등록)"
           >
             <FileUp size={13} strokeWidth={1.75} />
             <span className="sm:hidden">신규 DB</span>
@@ -1019,7 +1019,7 @@ export default function TeamPage() {
                 </span>
               </div>
             </div>
-            {/* TM대표 · 총괄관리자 전용: 등급별 유입경로 및 거래처명(방명) 노출 정책 */}
+            {/* TM대표 · 총괄관리자 전용: 등급별 유입경로 및 사무실명(방명) 노출 정책 */}
             {(isOwner || org?.adminPermissions?.tier === 3) && (
               <div className="px-4 py-3 border-b border-border bg-muted/30 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 text-xs">
                 <div className="flex items-center gap-2">
@@ -1063,7 +1063,7 @@ export default function TeamPage() {
                         : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30'
                     }`}
                   >
-                    팀장 거래처명: {visibilityPolicy.teamLeadShowRealPartnerName ? '실명' : '텔레그램 방명'}
+                    팀장 사무실명: {visibilityPolicy.teamLeadShowRealPartnerName ? '실명' : '텔레그램 방명'}
                   </button>
                   <button
                     type="button"
@@ -1074,7 +1074,7 @@ export default function TeamPage() {
                         : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30'
                     }`}
                   >
-                    상담원 거래처명: {visibilityPolicy.agentShowRealPartnerName ? '실명' : '텔레그램 방명'}
+                    상담원 사무실명: {visibilityPolicy.agentShowRealPartnerName ? '실명' : '텔레그램 방명'}
                   </button>
                 </div>
               </div>
@@ -1602,7 +1602,7 @@ export default function TeamPage() {
       )}
       </div>
 
-      {/* 케이스 페이지와 100% 동일한 통합 [케이스 일괄/간편 등록] 모달 */}
+      {/* 리드 페이지와 100% 동일한 통합 [리드 일괄 · 간편 등록] 모달 */}
       {showUpload && (
         <ImportModal
           isOpen={showUpload}

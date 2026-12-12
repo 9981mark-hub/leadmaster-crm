@@ -152,7 +152,7 @@ export const QuickNewCaseModal: React.FC<QuickNewCaseModalProps> = ({
                         </div>
                         <div>
                             <h3 className="text-base font-bold text-foreground">
-                                신규 케이스 빠른 등록
+                                새 리드 빠른 등록
                             </h3>
                             <p className="text-xs text-muted-foreground">
                                 번호와 이름만 입력하고 즉시 상담을 시작할 수 있습니다.
@@ -245,7 +245,7 @@ export const QuickNewCaseModal: React.FC<QuickNewCaseModalProps> = ({
                     {/* Partner & Inbound Path */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label className={labelClass} htmlFor="modal-partner">배정 거래처</label>
+                            <label className={labelClass} htmlFor="modal-partner">배정 사무실</label>
                             <LeadSelect
                                 id="modal-partner"
                                 value={partnerId}

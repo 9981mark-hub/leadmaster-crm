@@ -144,7 +144,7 @@ export const TenantPermissionModal: React.FC<TenantPermissionModalProps> = ({
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                  거래처별 광고비·DB 단가 입력, 마진율 계산, 상담원 급여/수당 정산 및 청구서 1초 완성
+                  사무실별 광고비·DB 단가 입력, 마진율 계산, 상담원 급여/수당 정산 및 청구서 1초 완성
                 </p>
               </div>
             </div>
@@ -159,7 +159,7 @@ export const TenantPermissionModal: React.FC<TenantPermissionModalProps> = ({
             </label>
           </div>
 
-          {/* 2. 스마트 오토콜 발신 권한 */}
+          {/* 2. 자동 전화 발신 권한 */}
           <div className="p-4 rounded-xl bg-muted/30 border border-border flex items-center justify-between gap-4 hover:border-border/80 transition-colors">
             <div className="flex items-start gap-3 min-w-0">
               <div className={`p-2 rounded-xl mt-0.5 shrink-0 ${perms.autoDialEnabled ? 'bg-primary/15 text-primary border border-primary/30' : 'bg-muted text-muted-foreground border border-border'}`}>
@@ -167,13 +167,13 @@ export const TenantPermissionModal: React.FC<TenantPermissionModalProps> = ({
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-bold text-foreground">스마트 오토콜 (Auto Dial)</span>
+                  <span className="text-sm font-bold text-foreground">자동 전화 (Auto Dial)</span>
                   <span className={`text-2xs px-2 py-0.5 rounded-md font-mono font-bold ${perms.autoDialEnabled ? 'bg-primary/15 text-primary border border-primary/30' : 'bg-muted text-muted-foreground border border-border'}`}>
                     {perms.autoDialEnabled ? '사용 허용' : '차단 (비활성)'}
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                  스마트폰 연동 1초 1콜 자동 순차 발신 및 무사고 HUD 화면 기능
+                  폰 앱과 연결해 리드에 차례로 자동 전화를 거는 화면
                 </p>
               </div>
             </div>
@@ -202,7 +202,7 @@ export const TenantPermissionModal: React.FC<TenantPermissionModalProps> = ({
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                  1만 2천 명 가상 AI 고객과 실제 음성 통화 훈련 및 AI 상담 점수 실시간 채점
+                  AI 가상 고객과 음성 통화 연습 · 연습 후 AI 채점
                 </p>
               </div>
             </div>
@@ -276,7 +276,7 @@ export const TenantPermissionModal: React.FC<TenantPermissionModalProps> = ({
           </div>
         </div>
 
-        {/* 2026-12-07 [KIRO]: 야간 오토콜 차단 — 위 스위치들과 달리 서버(DB 061)가 실제로 막는다 */}
+        {/* 2026-12-07 [KIRO]: 야간 자동 전화 차단 — 위 스위치들과 달리 서버(DB 061)가 실제로 막는다 */}
         <div className="pt-2 border-t border-border space-y-3">
           <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider font-mono flex items-center gap-1.5">
             <Shield size={13} className="text-primary" />
@@ -285,13 +285,13 @@ export const TenantPermissionModal: React.FC<TenantPermissionModalProps> = ({
           <div className="p-4 rounded-xl bg-muted/30 border border-border flex items-center justify-between gap-4">
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm font-bold text-foreground">야간(오후 9시~오전 8시) 오토콜 차단</span>
+                <span className="text-sm font-bold text-foreground">야간(오후 9시~오전 8시) 자동 전화 차단</span>
                 <span className={`text-2xs px-2 py-0.5 rounded-md font-mono font-bold ${perms.nightAutodialBlock !== false ? 'bg-primary/15 text-primary border border-primary/30' : 'bg-amber-500/15 text-amber-500 border border-amber-500/30'}`}>
                   {perms.nightAutodialBlock !== false ? '차단 중 (기본)' : '해제됨'}
                 </span>
               </div>
               <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                정보통신망법 제50조 대응. 켜져 있으면 이 시간에 오토콜이 시작되지 않고, 돌던 오토콜도 다음 번호부터 멈춥니다(한국 시간·서버 시계 기준).
+                정보통신망법 제50조 대응. 켜져 있으면 이 시간에 자동 전화가 시작되지 않고, 돌던 자동 전화도 다음 번호부터 멈춥니다(한국 시간·서버 시계 기준).
                 상담원이 직접 거는 전화는 막지 않고 경고만 띄웁니다. 회사 대표는 이 설정을 바꿀 수 없습니다.
               </p>
             </div>

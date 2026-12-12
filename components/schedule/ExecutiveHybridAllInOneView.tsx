@@ -36,7 +36,7 @@ export const ExecutiveHybridAllInOneView: React.FC<ExecutiveHybridAllInOneViewPr
 
   // 1. 자금 & 정산 관련 핵심 지표 계산
   const financialSummary = useMemo(() => {
-    // 활성 케이스 필터
+    // 활성 리드 필터
     const activeCases = cases.filter(c => c.status !== '휴지통' && !c.deletedAt);
 
     // 총 수임 계약 수수료

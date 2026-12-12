@@ -238,7 +238,7 @@ export default function EducationHubTab({ initialSubView }: EducationHubTabProps
     {
       id: 'welcome_1',
       role: 'assistant',
-      content: '안녕하세요! 도산 전문 법률 사수 AI입니다.\n\n개인회생·파산 자격 요건, 2026년 가구원수별 최저생계비 계산, 주택임대차 최우선변제금, 그리고 "수임료가 비싸요" 같은 고객 거절 방어 화법 등 무엇이든 질문해 주세요. 사이트 내에서 즉시 1초 만에 답변해 드립니다.',
+      content: '안녕하세요! 도산 전문 법률 사수 AI입니다.\n\n개인회생·파산 자격 요건, 2026년 가구원수별 최저생계비 계산, 주택임대차 최우선변제금, 그리고 "수임료가 비싸요" 같은 고객 거절 방어 화법 등 무엇이든 질문해 주세요. 이 화면에서 바로 답변해 드립니다.',
       timestamp: '안내',
     },
   ]);
@@ -464,7 +464,7 @@ export default function EducationHubTab({ initialSubView }: EducationHubTabProps
               <span>📚 실전 교육자료 · 모범 녹취 · FAQ 허브</span>
             </h1>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              1차 표준 스크립트, 15대 필수 인계 서식, 2026 법정 기준표, 거절 극복 화법부터 모범 녹취 청취 및 다빈도 FAQ까지 스스로 학습하고 완벽히 숙달하세요.
+              1차 표준 스크립트, 15대 필수 인계 서식, 2026 법정 기준표, 거절 극복 화법부터 모범 녹취 청취 및 다빈도 FAQ까지 스스로 익힐 수 있습니다.
             </p>
           </div>
 
@@ -618,7 +618,7 @@ export default function EducationHubTab({ initialSubView }: EducationHubTabProps
                     1차 아웃바운드 TM 정석 스크립트
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    스팸/대출 거부감을 1초 만에 해소하고 정부지원 탕감 접수로 전환하는 표준 화법
+                    스팸·대출 권유로 오해하는 고객의 거부감을 풀고 무료 상담 접수로 이어가는 표준 화법
                   </p>
                 </div>
               </div>
@@ -1411,7 +1411,7 @@ export default function EducationHubTab({ initialSubView }: EducationHubTabProps
                 <span>신입 상담원 다빈도 FAQ 셀프 검색 센터</span>
               </h2>
               <p className="text-xs text-muted-foreground">
-                관리자에게 매일 묻는 4대 핵심 질문들을 검색창을 통해 1초 만에 스스로 해결하세요.
+                관리자에게 매일 묻는 4대 핵심 질문들을 검색창으로 바로 찾아보세요.
               </p>
             </div>
 
@@ -1617,7 +1617,7 @@ export default function EducationHubTab({ initialSubView }: EducationHubTabProps
                   <span>AI 법률 사수 실시간 Q&A</span>
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  새 창으로 나갈 필요 없이, 질문을 입력하면 1초 만에 법률 및 화법 답변을 받으실 수 있습니다.
+                  새 창으로 나갈 필요 없이, 질문을 입력하면 법률·화법 답변을 받을 수 있습니다.
                 </p>
               </div>
 

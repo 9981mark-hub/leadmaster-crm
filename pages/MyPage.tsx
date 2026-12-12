@@ -832,7 +832,7 @@ export default function MyPage() {
 
                                 <div className="p-3 bg-muted/50 border border-border rounded-xl flex items-center justify-between">
                                     <div className="text-xs font-bold text-foreground">
-                                        <span>케이스 목록 행 간격 밀도</span>
+                                        <span>리드 목록 행 간격 밀도</span>
                                     </div>
                                     <div className="flex gap-1">
                                         <button
@@ -894,7 +894,7 @@ export default function MyPage() {
                                         <div className="p-2.5 bg-card border border-border shadow-2xs rounded-lg flex items-center gap-2.5 hover:border-primary/40 transition-colors">
                                             <CheckCircle size={15} className="text-primary shrink-0" />
                                             <div className="min-w-0 font-mono">
-                                                <p className="text-xs font-semibold text-foreground">거래처 수수료율 및 정산 손익</p>
+                                                <p className="text-xs font-semibold text-foreground">사무실 수수료율 및 정산 손익</p>
                                                 <p className="text-2xs text-muted-foreground">최고 경영 기밀 완전 열람</p>
                                             </div>
                                         </div>
@@ -970,7 +970,7 @@ export default function MyPage() {
                                         <div className="p-2.5 bg-muted/40 border border-border/60 rounded-lg flex items-center gap-2.5 opacity-60">
                                             <Lock size={15} className="text-muted-foreground shrink-0" />
                                             <div className="min-w-0 font-mono">
-                                                <p className="text-xs font-medium text-muted-foreground">거래처 수수료율 및 경영 손익</p>
+                                                <p className="text-xs font-medium text-muted-foreground">사무실 수수료율 및 경영 손익</p>
                                                 <p className="text-2xs text-muted-foreground">경영 기밀 보호 (대표 전용)</p>
                                             </div>
                                         </div>

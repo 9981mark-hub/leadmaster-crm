@@ -35,7 +35,7 @@ export const PartnerInvoiceModal: React.FC<PartnerInvoiceModalProps> = ({
     const [vatMode, setVatMode] = useState<'separate' | 'included' | 'none'>(partner.vatMode || 'separate');
     const [copied, setCopied] = useState(false);
 
-    // 정산 대상 수임 완료 케이스 및 인센티브 집계
+    // 정산 대상 수임 완료 리드 및 인센티브 집계
     const items = useMemo(() => {
         return cases
             .filter(c => c.contractAt && (c.contractFee || 0) > 0)
@@ -254,7 +254,7 @@ export const PartnerInvoiceModal: React.FC<PartnerInvoiceModalProps> = ({
                                     {items.length === 0 && (
                                         <tr>
                                             <td colSpan={6} className="py-8 text-center text-muted-foreground">
-                                                해당 기간에 수임 완료된 케이스가 없습니다.
+                                                해당 기간에 수임 완료된 리드가 없습니다.
                                             </td>
                                         </tr>
                                     )}

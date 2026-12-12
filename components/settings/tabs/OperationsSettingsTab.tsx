@@ -177,7 +177,7 @@ export const OperationsSettingsTab: React.FC<OperationsSettingsTabProps> = ({
                     </div>
                 </SettingsRow>
 
-                <SettingsRow label="부재 콜 기준 상태" description="케이스가 이 상태일 때만 '부재 확인' 버튼 및 재통화 타이머가 동작합니다.">
+                <SettingsRow label="부재 콜 기준 상태" description="리드가 이 상태일 때만 '부재 확인' 버튼 및 재통화 타이머가 동작합니다.">
                     <LeadSelect
                         disabled={!canEdit}
                         className="w-full sm:max-w-md h-9 px-3 text-xs bg-background text-foreground border border-input rounded-lg outline-none focus:ring-1 focus:ring-ring focus:border-ring disabled:opacity-60 cursor-pointer"
@@ -535,7 +535,7 @@ export const OperationsSettingsTab: React.FC<OperationsSettingsTabProps> = ({
 
             {/* 5. 이메일 알림 설정 */}
             <SettingsCard
-                title="미응답 케이스 이메일 알림"
+                title="미응답 리드 이메일 알림"
                 description="배정된 상담원이 일정 시간 동안 첫 전화를 시도하지 않을 경우 관리자에게 이메일로 알림을 전송합니다."
                 icon={<Mail size={18} strokeWidth={1.75} />}
                 headerAction={
@@ -552,7 +552,7 @@ export const OperationsSettingsTab: React.FC<OperationsSettingsTabProps> = ({
                     ) : undefined
                 }
             >
-                <SettingsRow label="이메일 알림 사용 여부" description="기능 활성화 시 미응답 케이스 감지 엔진이 동작합니다.">
+                <SettingsRow label="이메일 알림 사용 여부" description="기능 활성화 시 미응답 리드 감지 엔진이 동작합니다.">
                     <label className={`relative inline-flex items-center ${canEdit ? 'cursor-pointer' : 'cursor-not-allowed opacity-80'}`}>
                         <input
                             type="checkbox"

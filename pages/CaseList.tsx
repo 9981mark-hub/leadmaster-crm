@@ -363,7 +363,7 @@ export default function CaseList() {
     // 필터가 바뀌면 선택 해제
     useEffect(() => { setSelected(new Set()); }, [deferredSearch, statusFilters, inboundPathFilter, partnerFilter, quickView, assigneeFilter, viewMode, showNewOnly, showOverdueMissedOnly, showStarredOnly]);
 
-    // 보관함 탭 진입 시에만 보관된 케이스 지연 로드
+    // 보관함 탭 진입 시에만 보관된 리드 지연 로드
     useEffect(() => {
         if (viewMode === 'archived') {
             ensureArchivedCasesLoaded();
@@ -892,7 +892,7 @@ export default function CaseList() {
         if (list.length === 0) return;
         exportToExcel(`리드_${list.length}건_${format(new Date(), 'yyyyMMdd')}`, list.map(c => ({
             '이름': c.customerName, '연락처': c.phone, '상태': c.status, '2차 상태': c.secondaryStatus || '',
-            '사건 유형': c.caseType || '', '유입경로': c.inboundPath || '', '거래처': partners.find(p => p.partnerId === c.partnerId)?.name || '',
+            '사건 유형': c.caseType || '', '유입경로': c.inboundPath || '', '사무실': partners.find(p => p.partnerId === c.partnerId)?.name || '',
             '담당': memberName(c.assignedUserId), '등록일': safeDate(c.createdAt),
         })));
     };
@@ -1216,7 +1216,7 @@ export default function CaseList() {
                                                 <span className="text-xs text-muted-foreground font-medium block">미확인 인계</span>
                                                 <span className="text-lg font-bold font-mono tabular-nums text-foreground mt-0.5 block">{newCount}건</span>
                                             </div>
-                                            <span className="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-amber-500/15 text-amber-500 border border-amber-500/30">NEW</span>
+                                            <span className="text-xs px-1.5 py-0.5 rounded font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">신규</span>
                                         </button>
 
                                         <button

@@ -564,7 +564,7 @@ export const TrainingConfigModal: React.FC<Props> = ({ onClose, onSaved }) => {
               </div>
               {/* [2026-12-12 KIRO] 자주 쓰는 단어 */}
               <div className="p-4 rounded-2xl bg-sky-50/50 dark:bg-sky-950/20 border border-sky-200 dark:border-sky-900/50 space-y-2.5">
-                <h4 className="font-bold text-sky-900 dark:text-sky-300 text-xs">🗣 자주 쓰는 단어 (회사 이름·거래처·용어)</h4>
+                <h4 className="font-bold text-sky-900 dark:text-sky-300 text-xs">🗣 자주 쓰는 단어 (회사 이름·사무실·용어)</h4>
                 <p className="text-[11px] text-sky-900/80 dark:text-sky-200/80 leading-relaxed">
                   AI 고객이 이 단어를 알아듣고, 통화 글자(받아쓰기)도 이 단어로 적도록 힌트를 줍니다. 쉼표나 줄바꿈으로 구분하세요. 비워 두면 기본 단어를 씁니다.
                 </p>

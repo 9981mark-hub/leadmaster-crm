@@ -363,7 +363,7 @@ export const CaseDetailDrawer: React.FC<CaseDetailDrawerProps> = ({
 
             {/* 4. 하단 닫기 바 */}
             <div className="p-3.5 border-t border-[#d0d4e4] dark:border-gray-800 bg-[#f6f7fb] dark:bg-gray-800/80 shrink-0 flex items-center justify-between text-xs text-[#676879]">
-              <span>케이스 ID: {c.caseId.slice(0, 8)}...</span>
+              <span>리드 ID: {c.caseId.slice(0, 8)}...</span>
               <button
                 onClick={onClose}
                 className="px-3 py-1.5 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-[#323338] dark:text-gray-200 font-semibold rounded-[4px] active:scale-95 transition-all cursor-pointer"

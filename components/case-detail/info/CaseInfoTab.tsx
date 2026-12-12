@@ -64,7 +64,7 @@ const scrollToStep = (id: string) => {
 /**
  * 리드 상세 → 정보 탭
  * [2026-11-01] 상담 순서대로 한 줄로 (접수·인적 → 직업·소득·가족 → 주거 → 채무·재산 → 이력).
- * 위에 거래처 필수 확인 항목 진행률, 단계 바로가기. 상담 메모·일정은 오른쪽(모바일은 위)에 늘 보인다.
+ * 위에 사무실 필수 확인 항목 진행률, 단계 바로가기. 상담 메모·일정은 오른쪽(모바일은 위)에 늘 보인다.
  * 예전엔 모바일·PC 화면을 둘 다 그려 두고 CSS로 숨겨서 모든 칸이 두 번씩 렌더됐다.
  */
 export const CaseInfoTab: React.FC<CaseInfoTabProps> = ({
@@ -77,6 +77,16 @@ export const CaseInfoTab: React.FC<CaseInfoTabProps> = ({
     statusLogs, showToast
 }) => {
     const [rightPanelTab, setRightPanelTab] = useState<'reminders' | 'ai'>('reminders');
+    // 2026-12-12 [KIRO] 대표님 결정: 폰에서는 메모·일정 칸을 요약 한 장으로 접고 인적 사항을 먼저 보여 준다 (PC·태블릿은 그대로)
+    const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
+    const nextReminder = useMemo(() => {
+        const list = [...(reminders || [])].filter(r => !r.resultStatus).sort((a, b) => String(a.datetime || '').localeCompare(String(b.datetime || '')));
+        return list[0];
+    }, [reminders]);
+    const latestMemo = useMemo(() => {
+        const list = [...(memos || [])].sort((a, b) => String((b as any).createdAt || '').localeCompare(String((a as any).createdAt || '')));
+        return list[0];
+    }, [memos]);
     const partner = partners.find(p => p.partnerId === c.partnerId);
     const progress = useMemo(() => getCheckProgress(c, partner), [c, partner]);
     const stepState = (keys: string[]) => {
@@ -89,6 +99,34 @@ export const CaseInfoTab: React.FC<CaseInfoTabProps> = ({
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_380px] gap-4 items-start">
             {/* 상담 메모 · 일정 (모바일은 먼저, PC는 오른쪽 고정 폭) */}
             <aside className="min-w-0 xl:order-2 space-y-3 xl:sticky xl:top-28">
+                {/* 폰 전용 접힌 요약 */}
+                {!mobilePanelOpen && (
+                    <button
+                        type="button"
+                        onClick={() => setMobilePanelOpen(true)}
+                        aria-expanded={false}
+                        className="md:hidden w-full text-left bg-card border border-border rounded-xl p-3 shadow-2xs space-y-1.5"
+                    >
+                        <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-bold text-foreground">📅 상담 메모 · 일정</span>
+                            <span className="text-xs font-semibold text-primary shrink-0">펼치기 ▾</span>
+                        </div>
+                        <div className="text-sm text-foreground truncate">
+                            <span className="text-muted-foreground">다음 일정 </span>
+                            {nextReminder ? <span className="font-semibold tabular-nums">{String(nextReminder.datetime).slice(5)} · {nextReminder.type || '통화'}</span> : <span className="text-muted-foreground">없음</span>}
+                        </div>
+                        <div className="text-sm text-foreground truncate">
+                            <span className="text-muted-foreground">최근 메모 </span>
+                            {latestMemo ? <span>{latestMemo.content}</span> : <span className="text-muted-foreground">없음</span>}
+                        </div>
+                    </button>
+                )}
+                <div className={mobilePanelOpen ? 'space-y-3' : 'hidden md:block space-y-3'}>
+                {mobilePanelOpen && (
+                    <button type="button" onClick={() => setMobilePanelOpen(false)} aria-expanded={true} className="md:hidden w-full h-10 rounded-xl border border-border bg-muted/40 text-sm font-semibold text-muted-foreground">
+                        메모 · 일정 접기 ▴
+                    </button>
+                )}
                 <div className="bg-card p-1 rounded-xl flex gap-1 border border-border shadow-2xs">
                     <button
                         type="button"
@@ -153,6 +191,7 @@ export const CaseInfoTab: React.FC<CaseInfoTabProps> = ({
                         onOpenRecordingsTab={onOpenRecordingsTab}
                     />
                 )}
+                </div>
             </aside>
 
             {/* 상담 순서대로 정보 입력. 본문 폭이 넓으면(720px+) 단계 카드를 두 줄로 (index.css .lm-info-sections) */}

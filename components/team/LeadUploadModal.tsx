@@ -256,7 +256,7 @@ export default function LeadUploadModal({ agents, partners, onClose, onDone }: P
                     <label className="flex items-center gap-2 text-sm"><span className="w-24 text-gray-600 dark:text-gray-300">유입경로</span>
                       <input value={fixedInbound} onChange={e => setFixedInbound(e.target.value)} placeholder={source || 'DB'} className={`${sel} flex-1`} /></label>
                   )}
-                  <label className="flex items-center gap-2 text-sm"><span className="w-24 text-gray-600 dark:text-gray-300">거래처</span>
+                  <label className="flex items-center gap-2 text-sm"><span className="w-24 text-gray-600 dark:text-gray-300">사무실</span>
                     <LeadSelect value={partnerId} onChange={e => setPartnerId(e.target.value)} className={`${sel} flex-1`}>
                       <option value="">— 미정 —</option>
                       {partners.map(p => <option key={p.partnerId} value={p.partnerId}>{p.name}</option>)}

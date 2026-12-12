@@ -132,7 +132,7 @@ export const ConsultationQuickDesk: React.FC = () => {
 
   // 상담 메모 삽입 이벤트 (글로벌 커스텀 이벤트 디스패치)
   const handleInsertToMemo = useCallback((text: string) => {
-    // CRM 내 활성 케이스 메모 필드가 있으면 이벤트 수신 처리
+    // CRM 내 활성 리드 메모 필드가 있으면 이벤트 수신 처리
     const event = new CustomEvent('crm:quicktool_insert_memo', { detail: { text } });
     window.dispatchEvent(event);
     showToast('상담 내용에 복사되었습니다.', 'success');

@@ -126,41 +126,41 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const navGroups: NavGroupDef[] = [
     {
       id: 'sales',
-      label: '콜 영업 / 상담',
+      label: '📞 상담',
       items: [
-        { to: '/', icon: LayoutDashboard, label: '통합 대시보드' },
-        { to: '/cases', icon: Users, label: '케이스 관리' },
-        { to: '/lite', icon: Zap, label: '간편 콜 모드' },
-        { to: '/auto-dial', icon: PhoneCall, label: '오토콜 관제 센터', adminOnly: true },
-        { to: '/schedule', icon: Calendar, label: '일정 캘린더' },
+        { to: '/', icon: LayoutDashboard, label: '홈' },
+        { to: '/cases', icon: Users, label: '리드 관리' },
+        { to: '/lite', icon: Zap, label: '간편 통화' },
+        { to: '/auto-dial', icon: PhoneCall, label: '자동 전화', adminOnly: true },
+        { to: '/schedule', icon: Calendar, label: '일정' },
       ],
     },
     {
       id: 'finance',
-      label: '정산 / 경영',
+      label: '💰 정산 · 경영',
       items: [
-        { to: '/billing', icon: CreditCard, label: '요금제·결제 & 광고비', adminOnly: true },
-        { to: '/settlement', icon: Calculator, label: '정산·손익 센터', adminOnly: true },
+        { to: '/billing', icon: CreditCard, label: '요금 · 결제 · 광고비', adminOnly: true },
+        { to: '/settlement', icon: Calculator, label: '정산', adminOnly: true },
         { to: '/team', icon: UserCog, label: '팀 관리', adminOnly: true },
       ],
     },
     {
       id: 'comms',
-      label: '연동 / 소통',
+      label: '💬 연결 · 소통',
       items: [
         { 
           to: '/telegram', 
           icon: Smartphone, 
-          label: '텔레그램 연동', 
+          label: '텔레그램', 
           badge: pendingTgCount > 0 ? pendingTgCount : undefined 
         },
-        { to: '/notices', icon: Megaphone, label: '사내 공지사항' },
-        { to: '/training', icon: GraduationCap, label: '신입 교육·모의콜' },
+        { to: '/notices', icon: Megaphone, label: '공지사항' },
+        { to: '/training', icon: GraduationCap, label: '신입 교육 · 모의콜' },
       ],
     },
     {
       id: 'admin',
-      label: '시스템 관리',
+      label: '⚙️ 설정 · 내 정보',
       items: [
         {
           to: '/platform',
@@ -170,19 +170,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
           badge: opsBadge.critical > 0 ? opsBadge.critical : opsBadge.warn > 0 ? opsBadge.warn : undefined,
           badgeTone: opsBadge.critical > 0 ? 'red' : 'amber',
         },
-        { to: '/settings', icon: Settings, label: '시스템 설정', adminOnly: true },
+        { to: '/settings', icon: Settings, label: '설정', adminOnly: true },
         { to: '/mypage', icon: User, label: '마이페이지' },
       ],
     },
     {
       id: 'support',
-      label: '지원 / 안내',
+      label: '❓ 도움말',
       items: [
-        { to: '/faq', icon: HelpCircle, label: 'FAQ (사용 가이드)' },
+        { to: '/faq', icon: HelpCircle, label: '사용 안내' },
         {
           to: '/inquiry',
           icon: MessageSquareHeart,
-          label: '1:1 문의하기',
+          label: '1:1 문의',
           badge: unreadReplyCount > 0 ? unreadReplyCount : undefined,
         },
       ],
@@ -361,7 +361,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div key={group.id} className="space-y-0.5">
               {!collapsed ? (
                 <div className="px-2 pt-2 pb-1">
-                  <p className="text-[11px] font-semibold tracking-wider uppercase text-[#676879] dark:text-muted-foreground">
+                  <p className="text-xs font-semibold text-[#676879] dark:text-muted-foreground">
                     {group.label}
                   </p>
                 </div>

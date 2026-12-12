@@ -27,7 +27,7 @@ export const TeamSupervisionView: React.FC<TeamSupervisionViewProps> = ({
   const todayStr = useMemo(() => format(new Date(), 'yyyy-MM-dd'), []);
   const todayFormatted = useMemo(() => format(new Date(), 'yyyy년 M월 d일 (EEEE)', { locale: ko }), []);
 
-  // 1. 우리 팀 케이스만 필터링 (팀 격리 원칙)
+  // 1. 우리 팀 리드만 필터링 (팀 격리 원칙)
   const teamCases = useMemo(() => {
     return cases.filter(c => {
       if (c.status === '휴지통' || c.deletedAt) return false;

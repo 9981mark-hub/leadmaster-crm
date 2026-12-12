@@ -181,7 +181,7 @@ const MissedCallBatchModal: React.FC<MissedCallBatchModalProps> = ({
               >
                 <option value="lastMissedCallAt">마지막 부재 오래된 순</option>
                 <option value="missedCallCount">부재 횟수 적은 순</option>
-                <option value="createdAt">케이스 최신순</option>
+                <option value="createdAt">리드 최신순</option>
               </LeadSelect>
             </div>
             <div>
@@ -251,7 +251,7 @@ const MissedCallBatchModal: React.FC<MissedCallBatchModalProps> = ({
               {filteredCases.length === 0 ? (
                 <div className="p-8 text-center text-gray-500 dark:text-gray-400">
                   <Phone size={32} className="mx-auto mb-2 opacity-50" />
-                  <p>부재 상태의 케이스가 없습니다</p>
+                  <p>부재 상태의 리드가 없습니다</p>
                 </div>
               ) : (
                 filteredCases.map((c) => (

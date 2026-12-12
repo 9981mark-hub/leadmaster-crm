@@ -121,7 +121,7 @@ export default function SettlementCalendar({ batches, cases = [], partners = [] 
         }
     });
 
-    // 2. 케이스의 depositHistory에서 입금 이벤트 추출 (미래 날짜는 자동으로 예상 입금 처리)
+    // 2. 리드의 depositHistory에서 입금 이벤트 추출 (미래 날짜는 자동으로 예상 입금 처리)
     const today = new Date();
     today.setHours(0, 0, 0, 0);  // 오늘 날짜의 시작
 
@@ -183,16 +183,16 @@ export default function SettlementCalendar({ batches, cases = [], partners = [] 
         }
     });
 
-    // 3. 케이스별 수수료 지급 자동 계산 (파트너 설정 기반)
+    // 3. 리드별 수수료 지급 자동 계산 (파트너 설정 기반)
     const safePartners = Array.isArray(partners) ? partners : [];
     safeCases.forEach(caseItem => {
-        // 케이스에 계약 정보가 없으면 스킵
+        // 리드에 계약 정보가 없으면 스킵
         if (!caseItem.contractFee || caseItem.contractFee <= 0) return;
 
         // 수동 입력된 수수료 지급 내역이 있으면 자동 계산 스킵 (중복 방지)
         if (caseItem.commissionPayments && Array.isArray(caseItem.commissionPayments) && caseItem.commissionPayments.length > 0) return;
 
-        // 파트너 찾기 (케이스의 파트너 ID 또는 거래처 이름으로 매칭)
+        // 파트너 찾기 (리드의 파트너 ID 또는 사무실 이름으로 매칭)
         const partner = safePartners.find(p =>
             p.partnerId === (caseItem as any).partnerId ||
             p.name === (caseItem as any).partnerName ||

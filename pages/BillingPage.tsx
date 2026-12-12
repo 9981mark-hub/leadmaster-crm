@@ -232,7 +232,7 @@ export const BillingPage: React.FC = () => {
         onOpenSeatModal={() => setIsSeatModalOpen(true)}
       />
 
-      {/* 4. [Zone 2] 플랜 쇼케이스 & 업그레이드 비교 (ChatGPT / Notion 벤치마킹) */}
+      {/* 4. [Zone 2] 플랜 쇼리드 & 업그레이드 비교 (ChatGPT / Notion 벤치마킹) */}
       <PlanShowcaseSection
         currentTierId="business"
         onSelectPlan={handleSelectPlan}
@@ -285,7 +285,7 @@ export const BillingPage: React.FC = () => {
               Q. 별도의 종이 서면 계약서를 날인해야 하나요?
             </h4>
             <p className="text-muted-foreground leading-relaxed">
-              아닙니다. 전자서명법 제3조에 부합하는 웹 전자 이용계약(Clickwrap) 동의를 통해 서면 날인과 100% 동일한 정식 법적 효력이 발생합니다. 엔터프라이즈는 커스텀 서면 날인도 지원합니다.
+              아닙니다. 도입 신청 화면에서 이용약관에 동의하시면 전자 방식으로 이용계약이 체결됩니다. 서면 계약서가 필요하시면 따로 작성해 드립니다.
             </p>
           </div>
 

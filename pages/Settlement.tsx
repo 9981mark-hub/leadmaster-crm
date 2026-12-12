@@ -104,7 +104,7 @@ export default function Settlement() {
     const [policySource, setPolicySource] = useState<SettlementPolicySource>('no_org');
     const [policyMessage, setPolicyMessage] = useState<string | undefined>(undefined);
     const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
-    // 경영 손익용 지출 (거래처 필터 없이 회사 전체, 연도 기준)
+    // 경영 손익용 지출 (사무실 필터 없이 회사 전체, 연도 기준)
     const [pnlExpenses, setPnlExpenses] = useState<ExpenseItem[]>([]);
     const [collections, setCollections] = useState<Collection[]>([]);
     const [batchQualityList, setBatchQualityList] = useState<BatchQualityMetric[]>([]);
@@ -299,7 +299,7 @@ export default function Settlement() {
         if (activeTab !== 'expenses') return;
         setLoadingTransactions(true);
         const txs = fetchBankTransactions(year);
-        // 거래처 자동 매칭
+        // 사무실 자동 매칭
         const matched = matchTransactionsWithPartners(txs, partners);
         setBankTransactions(matched);
         setLoadingTransactions(false);
@@ -509,10 +509,10 @@ export default function Settlement() {
     const currentPartner = !isAll ? partners.find(p => p.partnerId === selectedPartnerId) : null;
     const weekLabel = getWeekLabel(selectedWeekStart);
     const currentBatch = (Array.isArray(batches) ? batches : []).find(b => b.weekLabel === weekLabel && b.partnerId === selectedPartnerId);
-    // 2단계 세금계산서 기본값: 거래처 부가세 방식(별도·포함·없음)을 따르고 원 단위까지 유지 (만원 반올림 안 함)
+    // 2단계 세금계산서 기본값: 사무실 부가세 방식(별도·포함·없음)을 따르고 원 단위까지 유지 (만원 반올림 안 함)
     const batchInvoiceDefaults = invoiceSplitOf(currentBatch?.totalCommission || 0, vatModeOf(currentPartner));
 
-    // [거래처별 맞춤 요일 동적 라벨 (타사 범용 호환)]
+    // [사무실별 맞춤 요일 동적 라벨 (타사 범용 호환)]
     const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
     const cutoffDayName = currentPartner?.settlementConfig?.cutoffDay !== undefined
         ? `${dayNames[currentPartner.settlementConfig.cutoffDay]}`
@@ -611,7 +611,7 @@ export default function Settlement() {
         if (!currentPartner || !currentBatch) return;
         const template = currentPartner.kakaoTemplates?.invoiceNotice || '';
         const filled = template
-            .replace(/\{\{거래처명\}\}/g, currentPartner.name)
+            .replace(/\{\{사무실명\}\}/g, currentPartner.name)
             .replace(/\{\{주차라벨\}\}/g, currentBatch.weekLabel)
             .replace(/\{\{공급가\}\}/g, (currentBatch.invoiceInfo?.supplyAmount || 0).toLocaleString())
             .replace(/\{\{VAT\}\}/g, (currentBatch.invoiceInfo?.vat || 0).toLocaleString())
@@ -825,7 +825,7 @@ export default function Settlement() {
 
     // Helper to get monthly expected commission payouts (지급 예정일이 해당 월에 속하는 수수료)
     const getMonthlyExpectedCommission = () => {
-        // 받을 돈 원장과 같은 계산 (utils/settlement): 거래처 수당 규칙 구간·마감/지급 요일·한국 날짜
+        // 받을 돈 원장과 같은 계산 (utils/settlement): 사무실 수당 규칙 구간·마감/지급 요일·한국 날짜
         const monthPrefix = month === 'all'
             ? `${year}-`
             : `${year}-${String(month).padStart(2, '0')}`;
@@ -939,11 +939,11 @@ export default function Settlement() {
                         <Calendar className="mr-2" size={20} /> 1단계: 정산 대상 건 대사 및 확인
                     </h3>
                     <span className="text-xs px-2.5 py-1 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded-full font-bold">
-                        거래처 설정: 매주 {cutoffDayName}요일 마감
+                        사무실 설정: 매주 {cutoffDayName}요일 마감
                     </span>
                 </div>
                 <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                    해당 주차에 거래처와 정산할 대상 딜(수임 건)을 대사하고, 거래처 카톡/이메일 확인 증빙을 기록합니다.
+                    해당 주차에 사무실과 정산할 대상 딜(수임 건)을 대사하고, 사무실 카톡/이메일 확인 증빙을 기록합니다.
                 </p>
 
                 {!currentBatch ? (
@@ -1067,7 +1067,7 @@ export default function Settlement() {
                             <textarea
                                 className="w-full p-3 border border-gray-300 rounded-lg text-sm"
                                 rows={3}
-                                placeholder="거래처와의 카톡 확인 내용을 기록하세요..."
+                                placeholder="사무실와의 카톡 확인 내용을 기록하세요..."
                                 defaultValue={currentBatch.confirmationEvidence?.text || ''}
                                 onBlur={(e) => {
                                     if (e.target.value !== currentBatch.confirmationEvidence?.text) {
@@ -1109,7 +1109,7 @@ export default function Settlement() {
                     </span>
                 </div>
                 <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                    확인된 정산 금액에 대해 세금계산서를 발행하고, 거래처로부터의 입금(수금) 상태를 확인합니다.
+                    확인된 정산 금액에 대해 세금계산서를 발행하고, 사무실로부터의 입금(수금) 상태를 확인합니다.
                 </p>
 
                 {!currentBatch ? (
@@ -1196,7 +1196,7 @@ export default function Settlement() {
                                 </div>
                                 <div className="bg-gray-50 dark:bg-gray-800/80 p-3 rounded text-sm text-gray-600 dark:text-gray-300 border border-gray-100 dark:border-gray-700 whitespace-pre-line">
                                     {currentPartner.kakaoTemplates.invoiceNotice
-                                        .replace(/\{\{거래처명\}\}/g, currentPartner.name)
+                                        .replace(/\{\{사무실명\}\}/g, currentPartner.name)
                                         .replace(/\{\{주차라벨\}\}/g, currentBatch.weekLabel)
                                         .replace(/\{\{공급가\}\}/g, (currentBatch.invoiceInfo?.supplyAmount ?? batchInvoiceDefaults.supply).toLocaleString('ko-KR', { maximumFractionDigits: 4 }))
                                         .replace(/\{\{VAT\}\}/g, (currentBatch.invoiceInfo?.vat ?? batchInvoiceDefaults.vat).toLocaleString('ko-KR', { maximumFractionDigits: 4 }))
@@ -1313,7 +1313,7 @@ export default function Settlement() {
                             💰 3단계: 수금 확인 및 수당 지급 처리
                         </h3>
                         <span className="text-xs px-2.5 py-1 bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-300 rounded-full font-bold">
-                            거래처 설정: 매주 {payoutDayName}요일 지급
+                            사무실 설정: 매주 {payoutDayName}요일 지급
                         </span>
                     </div>
 
@@ -1330,7 +1330,7 @@ export default function Settlement() {
                                     <p className="text-2xl font-bold text-blue-700">{currentBatch.totalCommission.toLocaleString()}만원</p>
                                 </div>
                                 <div className="bg-gray-50 dark:bg-gray-800/80 p-3 rounded-lg border border-transparent dark:border-gray-700">
-                                    <p className="text-xs text-gray-500">거래처</p>
+                                    <p className="text-xs text-gray-500">사무실</p>
                                     <p className="text-lg font-bold text-gray-700">{currentPartner?.name}</p>
                                 </div>
                                 <div className="bg-gray-50 dark:bg-gray-800/80 p-3 rounded-lg border border-transparent dark:border-gray-700">
@@ -1884,7 +1884,7 @@ export default function Settlement() {
                         // 3. 추가 지급액 = 총 지급 가능액 - 이미 지급된 금액
                         const incrementalPayout = Math.max(0, payableInfo.payable - alreadyPaid);
 
-                        // 받을 날: 거래처 정산 스케줄(마감 요일 → 지급 요일, 지급 주 지연) — 받을 돈 원장과 같은 계산
+                        // 받을 날: 사무실 정산 스케줄(마감 요일 → 지급 요일, 지급 주 지연) — 받을 돈 원장과 같은 계산
                         const payoutDateStr = dueDateFor(String(dep.date).slice(0, 10), currentPartner);
 
                         futureDeposits.push({
@@ -2981,7 +2981,7 @@ export default function Settlement() {
                                         [`${year}년 세무 보고서`, '', '', '', ''],
                                         ['', '', '', '', ''],
                                         ['[ 수입 내역 ]', '', '', '', ''],
-                                        ['날짜', '구분', '거래처', '분류', '금액(원)'],
+                                        ['날짜', '구분', '사무실', '분류', '금액(원)'],
                                     ];
 
                                     // Add income transactions
@@ -3445,12 +3445,12 @@ export default function Settlement() {
                     </div>
                 </div>
 
-                {/* Partner Revenue Analysis (거래처별 수익 분석) */}
+                {/* Partner Revenue Analysis (사무실별 수익 분석) */}
                 <div className="bg-card text-card-foreground rounded-xl shadow-2xs border border-border overflow-hidden">
                     <div className="p-4 border-b border-border bg-muted/40">
                         <h3 className="font-bold text-foreground flex items-center gap-2 text-sm">
                             <Building size={16} className="text-primary" strokeWidth={1.75} />
-                            거래처별 수익 분석
+                            사무실별 수익 분석
                         </h3>
                         <p className="text-2xs text-muted-foreground mt-0.5">{year}년 파트너별 발생 수수료</p>
                     </div>
@@ -3489,7 +3489,7 @@ export default function Settlement() {
                                             <table className="w-full text-xs">
                                                 <thead className="bg-muted/40 text-muted-foreground border-b border-border font-mono font-medium">
                                                     <tr>
-                                                        <th className="py-2.5 px-3 text-left">거래처</th>
+                                                        <th className="py-2.5 px-3 text-left">사무실</th>
                                                         <th className="py-2.5 px-3 text-right">건수</th>
                                                         <th className="py-2.5 px-3 text-right">수수료</th>
                                                         <th className="py-2.5 px-3 text-right">비중</th>
@@ -3913,7 +3913,7 @@ export default function Settlement() {
         return differenceInDays(notificationToday, parseISO(lastDateStr)) >= 30;
     }).length;
 
-    // 2. Weekly Task Check (거래처별 마감/지급 요일 동적 반영)
+    // 2. Weekly Task Check (사무실별 마감/지급 요일 동적 반영)
     let weeklyTaskAlert: { type: 'warning' | 'info', msg: string } | null = null;
     const targetCutoffDay = currentPartner?.settlementConfig?.cutoffDay ?? 1;
     const targetPayoutDay = currentPartner?.settlementConfig?.payoutDay ?? 3;
@@ -3938,7 +3938,7 @@ export default function Settlement() {
                             <tr>
                                 <th className="px-4 py-2">계약일</th>
                                 <th className="px-4 py-2">고객명</th>
-                                <th className="px-4 py-2">거래처</th>
+                                <th className="px-4 py-2">사무실</th>
                                 <th className="px-4 py-2">상태</th>
                                 <th className="px-4 py-2 text-right">{activeModalType === 'revenue' ? '수임료(매출)' : '수임료'}</th>
                                 <th className="px-4 py-2 text-right">수당(Rule)</th>
@@ -4264,13 +4264,10 @@ export default function Settlement() {
                 <div>
                     <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
                         <DollarSign className="w-6 h-6 text-primary" strokeWidth={1.75} />
-                        <span>통합 정산 · 손익 센터</span>
-                        <span className="text-2xs px-2 py-0.5 rounded font-semibold tracking-tight bg-primary/10 text-primary border border-primary/20">
-                            v4.5 Master
-                        </span>
+                        <span>정산 · 손익</span>
                     </h2>
                     <p className="hidden sm:block text-xs text-muted-foreground mt-0.5 leading-relaxed">
-                        거래처별 정산 시기·금액·건수 관제 및 DB구매원가·상담원수당·손익 일괄 분석 (팀 관리 100% 직통)
+                        사무실별 정산 시기·금액·건수와 DB 구매 원가·상담원 수당·손익을 한 화면에서 봅니다
                     </p>
                 </div>
 
@@ -4299,14 +4296,14 @@ export default function Settlement() {
                         </LeadSelect>
                     </div>
 
-                    {/* 거래처 셀렉트 박스 */}
+                    {/* 사무실 셀렉트 박스 */}
                     <div className="relative">
                         <LeadSelect
                             className="bg-background border border-input pl-8 pr-3 py-1 text-xs font-semibold text-foreground rounded-lg outline-none cursor-pointer focus:ring-1 focus:ring-ring h-8"
                             value={selectedPartnerId}
                             onChange={e => setSelectedPartnerId(e.target.value)}
                         >
-                            <option value="all" className="bg-popover text-popover-foreground">전체 거래처 (Total)</option>
+                            <option value="all" className="bg-popover text-popover-foreground">전체 사무실 (Total)</option>
                             {partners.map(p => <option key={p.partnerId} value={p.partnerId} className="bg-popover text-popover-foreground">{p.name}</option>)}
                         </LeadSelect>
                         <Building className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" size={13} strokeWidth={1.75} />
@@ -4352,7 +4349,7 @@ export default function Settlement() {
                 <div className="bg-card text-card-foreground p-5 rounded-xl border border-border shadow-xs flex flex-col justify-between hover:border-primary/40 transition-all card-interactive">
                     <div>
                         <div className="flex items-center justify-between text-xs text-muted-foreground font-medium mb-1.5">
-                            <span>거래처 총 수수료 매출</span>
+                            <span>사무실 총 수수료 매출</span>
                             <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-primary/10 text-primary border border-primary/20">공급가</span>
                         </div>
                         <div className="flex items-baseline gap-1.5">
@@ -4443,14 +4440,15 @@ export default function Settlement() {
                                 <span>긴급</span>
                             </span>
                             <span className="text-xs font-medium text-foreground">
-                                현재 30일 이상 장기 미수금 건이 <span className="font-bold text-red-500 dark:text-red-400 underline underline-offset-2 tabular-nums">{totalOverdueCount}건</span> 있습니다.
+                                {/* 2026-12-12 [KIRO]: 사무실이 우리에게 줄 돈(받을 돈 탭)과 헷갈리지 않게, 고객 수임료 입금이 멈춘 건이라고 정확히 씀 */}
+                                고객 수임료 입금이 30일 넘게 없는 계약이 <span className="font-bold text-red-500 dark:text-red-400 underline underline-offset-2 tabular-nums">{totalOverdueCount}건</span> 있습니다.
                             </span>
                         </div>
                         <button
                             onClick={() => { setActiveTab('report'); }}
                             className="shrink-0 text-xs bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg font-semibold transition-all shadow-2xs"
                         >
-                            확인하기 →
+                            목록 보기 →
                         </button>
                     </div>
                 )}
@@ -4492,7 +4490,7 @@ export default function Settlement() {
 
             {/* Tabs - Shadcn Segmented Control */}
             <div className="bg-muted/70 p-1 rounded-lg border border-border/60 flex items-center gap-1 overflow-x-auto">
-                {/* 1. 거래처별 정산 관제 */}
+                {/* 1. 사무실별 정산 관제 */}
                 <button
                     onClick={() => setActiveTab('overview')}
                     className={`px-3 py-1.5 text-xs font-medium whitespace-nowrap rounded-md transition-all flex items-center gap-1.5 btn-tactile ${
@@ -4502,7 +4500,7 @@ export default function Settlement() {
                     }`}
                 >
                     <Building className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} />
-                    <span>거래처별 정산 관제</span>
+                    <span>사무실별 정산 관제</span>
                     {!isOwner && !settlementPerms.allowPartnerSettlement && <Lock size={11} className="text-amber-500 shrink-0" strokeWidth={1.75} />}
                 </button>
 
@@ -4611,7 +4609,7 @@ export default function Settlement() {
             {activeTab === 'overview' && (
                 !isOwner && !settlementPerms.allowPartnerSettlement ? (
                     <SettlementLockedView
-                        title="거래처별 정산 관제 잠김"
+                        title="사무실별 정산 관제 잠김"
                         desc="제휴 법무법인의 건당 정산 수수료율 및 공식 청구서 데이터는 보호되고 있습니다."
                     />
                 ) : (
@@ -4721,7 +4719,7 @@ export default function Settlement() {
             )}
             {isAll && activeTab !== 'report' && activeTab !== 'expenses' && activeTab !== 'receivables' && activeTab !== 'overview' && activeTab !== 'agent_commission' && activeTab !== 'db_cost' && activeTab !== 'integrated_pnl' && (
                 <div className="bg-gray-50 dark:bg-gray-800/60 p-8 rounded-xl text-center border border-gray-200 dark:border-gray-700">
-                    <p className="text-gray-500">주간 정산 기능은 특정 거래처를 선택해야 사용할 수 있습니다.</p>
+                    <p className="text-gray-500">주간 정산 기능은 특정 사무실을 선택해야 사용할 수 있습니다.</p>
                     <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">통계를 보시려면 "리포트" 탭을 선택하세요.</p>
                 </div>
             )}

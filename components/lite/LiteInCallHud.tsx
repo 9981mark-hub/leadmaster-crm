@@ -163,7 +163,7 @@ export const LiteInCallHud: React.FC<Props> = ({
                 )}
                 <div className="flex flex-wrap gap-2 pt-1 text-xs text-gray-500">
                   <span>유입경로: <strong className="text-gray-700 dark:text-gray-300">{c.inboundPath || '기타'}</strong></span>
-                  {partner && <span>담당로펌: <strong className="text-gray-700 dark:text-gray-300">{partner.name}</strong></span>}
+                  {partner && <span>담당사무실: <strong className="text-gray-700 dark:text-gray-300">{partner.name}</strong></span>}
                 </div>
               </div>
             )}

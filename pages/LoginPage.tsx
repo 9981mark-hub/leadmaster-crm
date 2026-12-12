@@ -25,9 +25,9 @@ import CompanySignupModal from '../components/CompanySignupModal';
 import PricingModal from '../components/pricing/PricingModal';
 
 const MOBILE_CAPABILITIES = [
-    { icon: PhoneCall, label: '010 자동연동', colorClass: 'text-blue-400' },
-    { icon: Sparkles, label: '1초 AI 요약', colorClass: 'text-indigo-300' },
-    { icon: ShieldCheck, label: 'DB 유출차단', colorClass: 'text-emerald-400' },
+    { icon: PhoneCall, label: '내 폰으로 전화', colorClass: 'text-blue-400' },
+    { icon: Sparkles, label: '통화 후 AI 요약', colorClass: 'text-indigo-300' },
+    { icon: ShieldCheck, label: '회사별 데이터 분리', colorClass: 'text-emerald-400' },
 ] as const;
 
 export default function LoginPage() {
@@ -160,7 +160,7 @@ export default function LoginPage() {
                             ) : (
                                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-500/15 border border-blue-400/25 text-[11px] font-semibold text-blue-200">
                                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                                    <span>Enterprise Cloud · 사내 전용</span>
+                                    <span>회사 전용</span>
                                 </div>
                             )}
 
@@ -169,7 +169,7 @@ export default function LoginPage() {
                                     상담원은 통화만 하세요
                                 </h1>
                                 <p className="text-[13px] text-slate-300/90 leading-relaxed break-keep">
-                                    승인된 Google 계정으로 로그인하면 AI 통화 요약과 팀 워크스페이스가 즉시 연결됩니다.
+                                    승인된 Google 계정으로 로그인하면 우리 회사 화면이 바로 열립니다.
                                 </p>
                             </div>
 
@@ -212,19 +212,19 @@ export default function LoginPage() {
 
                                     <div>
                                         <h2 className="text-[18px] font-extrabold text-slate-900 dark:text-white tracking-tight">
-                                            워크스페이스 로그인
+                                            로그인
                                         </h2>
                                         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                                            초대받은 사내 Google 계정을 선택해 바로 시작하세요
+                                            초대받은 회사 Google 계정을 선택하세요
                                         </p>
                                     </div>
                                 </div>
 
-                                {/* 1초 Google 로그인 CTA */}
+                                {/* Google 로그인 버튼 */}
                                 {renderGoogleButton('292')}
 
                                 <p className="text-[11px] text-center text-slate-400 dark:text-slate-500">
-                                    로그인 시 소속 팀 및 010 스마트 통화 세션이 자동 연결됩니다
+                                    로그인하면 소속 회사와 내 휴대폰 전화 연결이 함께 준비됩니다
                                 </p>
                             </div>
                         </div>
@@ -276,7 +276,7 @@ export default function LoginPage() {
 
                         <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
                             <ShieldCheck size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-                            <span>TLS 암호화 &middot; 화면 캡처 방지 보안 적용</span>
+                            <span>암호화 전송 &middot; 앱 화면 캡처 방지</span>
                         </div>
 
                         <div className="flex items-center justify-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
@@ -344,7 +344,7 @@ export default function LoginPage() {
                                 />
                                 <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                                     <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400" />
-                                    Enterprise Cloud
+                                    회사 전용
                                 </span>
                             </div>
 
@@ -369,7 +369,7 @@ export default function LoginPage() {
                         </div>
                     </header>
 
-                    {/* 본문: 2열 B2B SaaS 쇼케이스 & 로그인 포털 */}
+                    {/* 본문: 2열 B2B SaaS 쇼리드 & 로그인 포털 */}
                     <main className="relative z-10 flex-1 flex flex-col lg:flex-row max-w-7xl mx-auto w-full px-5 sm:px-8 py-10 lg:py-14 items-center justify-between gap-10 lg:gap-14">
 
                         {/* 좌측: B2B SaaS 가치 제안 & 4대 핵심 기능 Bento */}
@@ -394,9 +394,9 @@ export default function LoginPage() {
                                 </h1>
 
                                 <p className="text-sm sm:text-[15px] text-slate-600 dark:text-slate-400 leading-relaxed max-w-xl break-keep">
-                                    비싼 DB 날리지 않게 <strong className="text-slate-900 dark:text-slate-200 font-semibold">1만 2천 명 AI 가상 고객</strong>으로 먼저 훈련시키고,
-                                    통화가 끝나면 AI가 작성한 보고서를 <strong className="text-slate-900 dark:text-slate-200 font-semibold">원클릭으로 텔방에 전송</strong>합니다.
-                                    수백 명의 활동 평가와 주간 정산까지 관리자 혼자 완벽하게 통제하세요.
+                                    비싼 DB를 날리지 않도록 <strong className="text-slate-900 dark:text-slate-200 font-semibold">다양한 AI 가상 고객</strong>과 먼저 연습시키고,
+                                    통화가 끝나면 AI가 정리한 요약을 <strong className="text-slate-900 dark:text-slate-200 font-semibold">버튼 한 번으로 사무실 텔레그램 방에 전달</strong>합니다.
+                                    상담원별 활동과 정산도 한 화면에서 관리합니다.
                                 </p>
                             </div>
 
@@ -409,15 +409,15 @@ export default function LoginPage() {
                                             <Users size={18} />
                                         </div>
                                         <span className="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-800/60">
-                                            실시간 AI 채점
+                                            활동 현황
                                         </span>
                                     </div>
                                     <div className="space-y-1.5">
                                         <h3 className="font-bold text-[15px] text-slate-900 dark:text-slate-100 break-keep">
-                                            수백 명도 관리자 혼자 완벽 통제
+                                            상담원 활동을 한 화면에서 관리
                                         </h3>
                                         <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed break-keep">
-                                            전 상담원의 콜 수·녹음과 상세 활동 내역을 실시간 확인하고, AI가 상담 품질 점수를 즉시 채점합니다.
+                                            상담원별 통화 수·녹음·활동 기록을 확인합니다. 모의콜 연습은 AI가 채점합니다.
                                         </p>
                                     </div>
                                 </div>
@@ -429,15 +429,15 @@ export default function LoginPage() {
                                             <Send size={18} />
                                         </div>
                                         <span className="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-100 dark:border-blue-800/60">
-                                            1초 텔방 전송
+                                            텔레그램 전달
                                         </span>
                                     </div>
                                     <div className="space-y-1.5">
                                         <h3 className="font-bold text-[15px] text-slate-900 dark:text-slate-100 break-keep">
-                                            상담원은 통화만, 접수는 원클릭
+                                            상담원은 통화만, 전달은 버튼 한 번
                                         </h3>
                                         <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed break-keep">
-                                            통화 종료 즉시 AI가 법률사무소 전달용 핵심 요약을 생성합니다. 확인 후 버튼 한 번으로 텔방에 즉시 전송됩니다.
+                                            통화가 끝나면 AI가 사무실 전달용 요약을 정리합니다. 확인한 뒤 버튼 한 번으로 사무실 텔레그램 방에 보냅니다.
                                         </p>
                                     </div>
                                 </div>
@@ -449,35 +449,35 @@ export default function LoginPage() {
                                             <GraduationCap size={18} />
                                         </div>
                                         <span className="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-100 dark:border-emerald-800/60">
-                                            12,000+ 페르소나
+                                            AI 모의콜
                                         </span>
                                     </div>
                                     <div className="space-y-1.5">
                                         <h3 className="font-bold text-[15px] text-slate-900 dark:text-slate-100 break-keep">
-                                            1만 2천 명 AI와 실전 전화 연습
+                                            AI 가상 고객과 실전 전화 연습
                                         </h3>
                                         <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed break-keep">
-                                            채무·자산·소득·성격이 모두 다른 1만 2천 명 가상 고객과 실제 음성으로 훈련해 거절 반론을 완벽히 극복합니다.
+                                            채무·소득·가족·성격이 저마다 다른 가상 고객과 음성으로 연습하며 거절 대응을 익힙니다.
                                         </p>
                                     </div>
                                 </div>
 
-                                {/* 4. 1초 자동 정산 */}
+                                {/* 4. 자동 정산 */}
                                 <div className="p-5 rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 shadow-[0_1px_3px_rgba(15,23,42,0.04)] hover:shadow-md hover:border-amber-300 dark:hover:border-amber-700/70 transition-all flex flex-col gap-3">
                                     <div className="flex items-center justify-between">
                                         <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-100 dark:border-amber-500/25 flex items-center justify-center text-amber-600 dark:text-amber-400">
                                             <Calculator size={18} />
                                         </div>
                                         <span className="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-100 dark:border-amber-800/60">
-                                            엑셀 야근 Zero
+                                            자동 계산
                                         </span>
                                     </div>
                                     <div className="space-y-1.5">
                                         <h3 className="font-bold text-[15px] text-slate-900 dark:text-slate-100 break-keep">
-                                            골치 아픈 엑셀 정산 제로, 1초 정산
+                                            엑셀 없이 정산 자동 계산
                                         </h3>
                                         <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed break-keep">
-                                            거래처별 DB 단가와 상담원 급여를 자동 계산해 청구서까지 1초 만에 완성하고 실시간 수익률을 확인합니다.
+                                            사무실별 수수료와 상담원 수당을 자동으로 계산하고, 받을 돈과 손익을 바로 확인합니다.
                                         </p>
                                     </div>
                                 </div>
@@ -487,15 +487,15 @@ export default function LoginPage() {
                             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-3 text-xs font-medium text-slate-600 dark:text-slate-400 border-t border-slate-200 dark:border-slate-800">
                                 <div className="flex items-center gap-1.5">
                                     <CheckCircle2 size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-                                    <span>고객 DB 타사 유출 100% 차단</span>
+                                    <span>회사별 고객 데이터 분리 보관</span>
                                 </div>
                                 <div className="flex items-center gap-1.5">
                                     <Lock size={15} className="text-blue-600 dark:text-blue-400 shrink-0" />
-                                    <span>개인 채무 정보 TLS·DB 암호화</span>
+                                    <span>개인 채무 정보 암호화 전송</span>
                                 </div>
                                 <div className="flex items-center gap-1.5">
                                     <EyeOff size={15} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
-                                    <span>화면 캡처 방지 &amp; 번호 마스킹</span>
+                                    <span>앱 화면 캡처 방지 &amp; 번호 가리기</span>
                                 </div>
                             </div>
                         </div>
@@ -514,10 +514,10 @@ export default function LoginPage() {
                                             LM
                                         </div>
                                         <h2 className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                                            워크스페이스 로그인
+                                            로그인
                                         </h2>
                                         <p className="text-xs text-slate-500 dark:text-slate-400 break-keep">
-                                            사내에 등록된 승인 Google 계정으로 즉시 업무 공간에 접속하세요
+                                            회사에 등록된 Google 계정으로 로그인하세요
                                         </p>
                                     </div>
 
@@ -631,7 +631,7 @@ export default function LoginPage() {
 
                         <div className="space-y-3 text-left text-xs text-slate-600 dark:text-slate-300">
                             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                                리드마스터 앱은 사내 업무 및 010 스마트 통화 연동 전용으로 배포되는 안전한 APK입니다.
+                                리드마스터 앱은 회사 업무와 내 휴대폰 전화 연결을 위해 직접 배포하는 앱(APK)입니다.
                             </p>
                             <div className="p-3 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-1">
                                 <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">

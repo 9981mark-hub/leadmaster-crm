@@ -468,7 +468,7 @@ export const SmartAudioPlayer = forwardRef<SmartAudioPlayerRef, SmartAudioPlayer
             className="flex-1 py-2 px-3 rounded-lg bg-card border border-border text-foreground text-xs font-medium flex items-center justify-center gap-2 hover:bg-muted transition-colors shadow-2xs cursor-pointer"
           >
             {loadingUrl ? <Loader2 size={15} className="animate-spin text-primary" /> : <Mic size={15} className="text-primary" />}
-            <span>{loadingUrl ? '0.1초 고속 스트리밍 연결 중…' : '녹음 듣기'}</span>
+            <span>{loadingUrl ? '녹음 불러오는 중…' : '녹음 듣기'}</span>
           </button>
         )}
       </div>

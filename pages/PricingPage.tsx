@@ -39,13 +39,13 @@ export default function PricingPage() {
       badge: '소규모 TM / 개인 법률사무소',
       highlight: false,
       features: [
-        '안드로이드 1초 1콜 자동 다이얼러',
-        '통화 녹음 180일 보관 & D-30 백업센터',
-        '단말 H/W 32kbps AAC 모노 초고속 압축',
-        '스마트 오디오 플레이어 & 대화록 점프',
-        'Gemini AI 실시간 채무진단 요약',
-        '12,000명 AI 가상고객 롤플레잉 트레이닝',
-        '실시간 수당 정산 및 분배 센터',
+        '안드로이드 앱 자동 연속 전화',
+        '통화 녹음 180일 보관 · 만료 30일 전 백업 알림',
+        '녹음 파일 자동 압축 (용량 절약)',
+        '녹음 배속 재생 · 대화록 누르면 그 위치로 이동',
+        '통화 녹음 AI 채무 정리 요약',
+        'AI 가상 고객 모의콜 연습',
+        '상담원 수당 · 사무실 정산 자동 계산',
       ],
     },
     {
@@ -56,11 +56,11 @@ export default function PricingPage() {
       badge: '가장 인기 · 10% 볼륨 할인',
       highlight: true,
       features: [
-        '스타터 전 기능 올인원 100% 포함',
+        '스타터 기능 모두 포함',
         '팀별 실적 대시보드 & 팀장 권한 분리',
-        '사내 텔레그램 리드 전송 봇 연동',
-        '우선 기술 지원 및 온보딩 지원',
-        '보안 프로필 및 화면 워터마크',
+        '사무실 텔레그램 방 리드 전달 봇',
+        '우선 기술 지원 · 도입 안내',
+        '상담원별 보안 설정 · 화면 워터마크',
       ],
     },
     {
@@ -71,10 +71,10 @@ export default function PricingPage() {
       badge: '중대형 센터 · 20% 볼륨 할인',
       highlight: false,
       features: [
-        '비즈니스 전 기능 올인원 포함',
-        '관리자 다중 권한(Tier 1~3) 정밀 제어',
-        '대량 엑셀 원클릭 분배 엔진',
-        'VIP 우선 서버 CDN 대역폭 배정',
+        '비즈니스 기능 모두 포함',
+        '관리자 등급별 권한 설정 (팀장 · 수석 팀장 · 총괄 실장)',
+        '엑셀로 리드 대량 등록 · 자동 나누기',
+        '리드 보관함 · 휴지통 자동 정리',
       ],
     },
     {
@@ -82,13 +82,13 @@ export default function PricingPage() {
       name: '엔터프라이즈 (Enterprise)',
       seats: '51인 이상',
       unitPrice: 42000,
-      badge: '대형 법무법인 · 30%+ 할인',
+      badge: '대형 센터 · 약 28% 할인',
       highlight: false,
       features: [
-        '프로 전 기능 올인원 포함',
-        '메가 센터(101인+) ₩ 38,000 추가 인하',
-        '전담 매니저 핫라인 및 맞춤 인프라',
-        '커스텀 계약서 및 감사 로그 영구 보존',
+        '프로 기능 모두 포함',
+        '101인 이상은 1인 ₩38,000',
+        '1:1 도입 지원',
+        '별도 서면 계약서 작성 가능',
       ],
     },
   ];
@@ -96,15 +96,15 @@ export default function PricingPage() {
   const FAQS = [
     {
       q: '계약서는 따로 작성해야 하나요?',
-      a: '별도의 서면 종이 계약서를 날인하실 필요가 없습니다. 도입 신청 시 전자서명법 제3조에 부합하는 웹 전자 이용계약(Clickwrap) 약관에 동의 체크하시면 서면 계약과 동일한 정식 법적 효력이 발생합니다.',
+      a: '도입 신청 화면에서 이용약관에 동의하시면 전자 방식으로 이용계약이 체결됩니다. 서면 계약서가 필요하시면 따로 작성해 드립니다.',
     },
     {
       q: '프로그램 사용료는 어떻게 결제하나요?',
-      a: '신청 즉시 화면에 안내되는 공식 카카오뱅크 수납 계좌로 무통장입금 또는 기업 계좌이체해 주시면 되며, 입력해 주신 사업자 정보로 국세청 전자세금계산서가 즉시 청구/영수 발행됩니다.',
+      a: '매달 청구서에 안내된 카카오뱅크 계좌로 입금(계좌이체)해 주시면 됩니다. 입금이 확인되면 입력해 주신 사업자 정보로 전자세금계산서를 발행해 드립니다.',
     },
     {
       q: '상담원 1명당 PC와 스마트폰을 둘 다 쓸 수 있나요?',
-      a: '네, 완벽히 지원합니다! 리드마스터는 1계정당 [PC 웹 브라우저 1대 + 안드로이드 폰 1대]의 1인 1세트 페어링 환경을 100% 정규 보장합니다. 단, 동일 플랫폼(PC-PC 또는 폰-폰)의 동시 중복 접속만 차단됩니다.',
+      a: '네. 한 계정으로 PC 1대와 안드로이드 폰 1대를 동시에 쓸 수 있습니다. 같은 종류의 기기 2대(PC 2대 또는 폰 2대)에 동시에 접속하는 것만 막힙니다.',
     },
     {
       q: '통화 녹음 파일은 언제까지 보관되나요?',
@@ -152,7 +152,7 @@ export default function PricingPage() {
             </span>
           </h1>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            추가 모듈 비용 0원 • 다이얼러, 180일 녹음 스토리지, AI 채무분석, 정산센터까지 전 플랜 기본 포함
+            추가 비용 없이 자동 전화 · 녹음 180일 보관 · AI 채무 정리 · 정산까지 모든 플랜에 들어 있습니다
           </p>
         </div>
 
@@ -161,7 +161,7 @@ export default function PricingPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-base font-bold text-foreground">
               <Calculator size={20} className="text-primary" strokeWidth={1.75} />
-              <span>실시간 월 도입 비용 시뮬레이터</span>
+              <span>월 이용료 계산기</span>
             </div>
             {/* 연간 결제 스위치 */}
             <div className="inline-flex items-center bg-muted/60 p-0.5 rounded-lg border border-border text-xs">
@@ -214,7 +214,7 @@ export default function PricingPage() {
           {/* 시뮬레이션 결과 3-Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
             <div className="p-4 rounded-xl bg-muted/40 border border-border space-y-1 shadow-2xs">
-              <div className="text-xs text-muted-foreground font-medium">적용 볼륨 티어</div>
+              <div className="text-xs text-muted-foreground font-medium">적용 요금제</div>
               <div className="text-base font-bold text-foreground flex items-center gap-1.5">
                 <Award size={16} className="text-primary" strokeWidth={1.75} />
                 <span>{bill.tierName}</span>
@@ -224,7 +224,7 @@ export default function PricingPage() {
             <div className="p-4 rounded-xl bg-muted/40 border border-border space-y-1 shadow-2xs">
               <div className="text-xs text-muted-foreground font-medium">1인당 월 단가 (VAT 별도)</div>
               <div className="text-base font-bold font-mono text-foreground tabular-nums">
-                ₩ {effectiveUnitPrice.toLocaleString()} <span className="text-xs text-muted-foreground font-normal">/ 석</span>
+                ₩ {effectiveUnitPrice.toLocaleString()} <span className="text-xs text-muted-foreground font-normal">/ 1명</span>
               </div>
             </div>
 
@@ -237,9 +237,9 @@ export default function PricingPage() {
           </div>
 
           {monthlySavings > 0 && (
-            <div className="text-xs text-emerald-400 bg-emerald-500/10 p-3 rounded-xl border border-emerald-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-              <span>💡 개별 솔루션(다이얼러 + 녹음 서버 + AI 분석) 분리 도입 대비:</span>
-              <span className="font-mono font-bold">월 약 ₩ {monthlySavings.toLocaleString()}원 이상 절감 효과!</span>
+            <div className="text-xs text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 p-3 rounded-xl border border-emerald-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+              <span>💡 다이얼러·녹음·AI 분석을 따로 쓰는 경우(1인 월 12만원으로 가정)와 비교하면:</span>
+              <span className="font-bold tabular-nums">월 약 ₩{monthlySavings.toLocaleString()} 적습니다</span>
             </div>
           )}
         </div>
@@ -273,7 +273,7 @@ export default function PricingPage() {
                   <div className="pt-2 border-t border-border">
                     <div className={`text-2xl sm:text-3xl font-bold font-mono tabular-nums ${tier.highlight ? 'text-primary' : 'text-foreground'}`}>
                       ₩ {displayPrice.toLocaleString()}
-                      <span className="text-xs text-muted-foreground font-normal"> /월/석</span>
+                      <span className="text-xs text-muted-foreground font-normal"> / 1명 · 월</span>
                     </div>
                     <div className="text-2xs text-muted-foreground mt-0.5">부가세(VAT) 별도 • 청구서 발행</div>
                   </div>
@@ -311,19 +311,19 @@ export default function PricingPage() {
         <div className="p-6 rounded-xl bg-card border border-border space-y-3 shadow-2xs">
           <div className="flex items-center gap-2 text-sm font-bold text-foreground">
             <ShieldCheck size={18} className="text-primary" strokeWidth={1.75} />
-            <span>모든 플랜에 기본 포함되는 리드마스터 10대 핵심 기능</span>
+            <span>모든 플랜에 들어 있는 기능</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs text-muted-foreground pt-1">
-            <span className="flex items-center gap-1.5">⚡ 1초 1콜 자동 다이얼러</span>
-            <span className="flex items-center gap-1.5">💾 통화녹음 180일 암호화 보관</span>
-            <span className="flex items-center gap-1.5">🗜️ 32kbps H/W 가속 압축</span>
-            <span className="flex items-center gap-1.5">🎧 차세대 스마트 플레이어</span>
-            <span className="flex items-center gap-1.5">🤖 Gemini AI 채무진단 요약</span>
-            <span className="flex items-center gap-1.5">🎓 12,000명 가상고객 훈련</span>
-            <span className="flex items-center gap-1.5">💵 수당 정산 및 분배 엔진</span>
-            <span className="flex items-center gap-1.5">📱 1계정 PC+폰 페어링</span>
-            <span className="flex items-center gap-1.5">✈️ 텔레그램 리드 전송 봇</span>
-            <span className="flex items-center gap-1.5">🔒 캡처차단 & 화면 워터마크</span>
+            <span className="flex items-center gap-1.5">⚡ 자동 연속 전화</span>
+            <span className="flex items-center gap-1.5">💾 통화 녹음 180일 보관</span>
+            <span className="flex items-center gap-1.5">🗜️ 녹음 파일 자동 압축</span>
+            <span className="flex items-center gap-1.5">🎧 배속 재생 · 대화록</span>
+            <span className="flex items-center gap-1.5">🤖 AI 채무 정리 요약</span>
+            <span className="flex items-center gap-1.5">🎓 AI 모의콜 연습</span>
+            <span className="flex items-center gap-1.5">💵 수당 · 정산 자동 계산</span>
+            <span className="flex items-center gap-1.5">📱 한 계정으로 PC + 폰</span>
+            <span className="flex items-center gap-1.5">✈️ 텔레그램 리드 전달</span>
+            <span className="flex items-center gap-1.5">🔒 앱 캡처 방지 · 워터마크</span>
           </div>
         </div>
 
@@ -331,7 +331,7 @@ export default function PricingPage() {
         <div className="space-y-4 pt-4">
           <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
             <HelpCircle size={18} className="text-primary" strokeWidth={1.75} />
-            <span>자주 묻는 질문 (FAQ)</span>
+            <span>자주 묻는 질문</span>
           </h3>
           <div className="space-y-2">
             {FAQS.map((faq, idx) => {

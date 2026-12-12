@@ -20,7 +20,8 @@ const COMMON_STATUS_OPTIONS: { label: string; value: string; color: string; desc
   { label: '재통화 예정', value: '재통화 예정', color: 'border-amber-400 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200', desc: '추후 재연락 필요' },
   { label: '타사 진행중', value: '타사 진행중', color: 'border-blue-400 bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200', desc: '타 법무법인 진행' },
   { label: '진행불가', value: '진행불가', color: 'border-gray-400 bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300', desc: '자격 미달 (소득/채무)' },
-  { label: '블랙 고객', value: '고객취소', color: 'border-rose-400 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200', desc: '악성 민원 / 장난 접수' },
+  // 2026-12-12 [KIRO]: 저장 값(고객취소)과 이름을 맞춤 (전에는 '블랙 고객'으로 보여 통계와 어긋났음)
+  { label: '고객취소', value: '고객취소', color: 'border-rose-400 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200', desc: '취소 · 악성 민원 · 장난 접수' },
 ];
 
 export const LitePostCallSheet: React.FC<Props> = ({
@@ -187,7 +188,7 @@ export const LitePostCallSheet: React.FC<Props> = ({
 
     setSendingTelegram(true);
     try {
-      // 1. 파트너나 상태 변경이 있으면 먼저 케이스 업데이트
+      // 1. 파트너나 상태 변경이 있으면 먼저 리드 업데이트
       const updates: Partial<Case> = {
         partnerId: selectedPartnerId,
         status: '사무장 접수',

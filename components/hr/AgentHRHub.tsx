@@ -101,7 +101,7 @@ export const AgentHRHub: React.FC<AgentHRHubProps> = ({
     const agentCalculations = useMemo(() => {
         return visibleMembers
             .map(m => {
-                // 해당 상담원에게 배정된 케이스 (선택된 월 기준)
+                // 해당 상담원에게 배정된 리드 (선택된 월 기준)
                 const agentCases = cases.filter(c => {
                     if (c.assignedUserId !== m.userId) return false;
                     const d = c.contractAt ? c.contractAt : c.createdAt;

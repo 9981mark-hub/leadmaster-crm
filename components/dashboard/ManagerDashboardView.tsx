@@ -68,7 +68,7 @@ export const ManagerDashboardView: React.FC<ManagerDashboardViewProps> = ({
     [activeCases, todayStr]
   );
 
-  // 미배정 리드 (전체 활성 케이스 중 담당 상담원이 없는 건)
+  // 미배정 리드 (전체 활성 리드 중 담당 상담원이 없는 건)
   const unassignedCases = useMemo(
     () => activeCases.filter((c) => !c.assignedUserId),
     [activeCases]
@@ -207,7 +207,7 @@ export const ManagerDashboardView: React.FC<ManagerDashboardViewProps> = ({
               to="/cases"
               className="px-3.5 py-2 rounded-lg bg-primary hover:bg-primary/90 text-xs font-semibold text-primary-foreground shadow-xs transition-colors flex items-center gap-1.5"
             >
-              케이스 관리로 이동 →
+              리드 관리로 이동 →
             </Link>
           </div>
         </div>
@@ -275,7 +275,7 @@ export const ManagerDashboardView: React.FC<ManagerDashboardViewProps> = ({
               당일 리드 실시간 자동 분배 센터
             </h3>
             <p className="text-xs text-muted-foreground mt-1">
-              현재 미배정된 리드 <strong className="text-foreground">{unassignedCases.length}건</strong>을 활성 상태인 상담원들에게 공평하게 1초 만에 자동 분배합니다.
+              현재 미배정된 리드 <strong className="text-foreground">{unassignedCases.length}건</strong>을 활성 상태인 상담원들에게 고르게 나눕니다.
             </p>
           </div>
 

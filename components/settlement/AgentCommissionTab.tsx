@@ -200,7 +200,7 @@ export default function AgentCommissionTab({
       <div className="flex flex-wrap items-center gap-2 text-xs">
         {periodLabel && (
           <span className="px-2.5 py-1 rounded font-mono text-2xs bg-muted/60 text-muted-foreground border border-border">
-            기간: {periodLabel} (거래처 수수료 지급 사유 발생일 기준, 부가세 제외)
+            기간: {periodLabel} (사무실 수수료 지급 사유 발생일 기준, 부가세 제외)
           </span>
         )}
         {policyIsDefault && (
@@ -214,7 +214,7 @@ export default function AgentCommissionTab({
         <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl p-4 text-xs text-foreground">
           <div className="font-semibold text-amber-500 mb-2 flex items-center gap-1.5">
             <span>⚠️</span>
-            <span>수당 계산에서 뺀 리드 {problemCases.length}건 — 거래처 수당 규칙·수임료를 확인해 주세요</span>
+            <span>수당 계산에서 뺀 리드 {problemCases.length}건 — 사무실 수당 규칙·수임료를 확인해 주세요</span>
           </div>
           <ul className="space-y-1.5 max-h-40 overflow-y-auto">
             {problemCases.slice(0, 50).map(p => (
@@ -280,7 +280,7 @@ export default function AgentCommissionTab({
                 <th className="py-3 px-4">순위</th>
                 <th className="py-3 px-4">상담원명</th>
                 <th className="py-3 px-4 text-center">수임 성공</th>
-                <th className="py-3 px-4 text-right">총 거래처 수수료</th>
+                <th className="py-3 px-4 text-right">총 사무실 수수료</th>
                 <th className="py-3 px-4 text-right">회사 마진 공제</th>
                 <th className="py-3 px-4 text-right text-primary font-semibold">실지급 수당</th>
                 <th className="py-3 px-4 text-center">지급 일정</th>
@@ -393,7 +393,7 @@ export default function AgentCommissionTab({
               </button>
             </div>
 
-            {/* 케이스 목록 */}
+            {/* 리드 목록 */}
             <div className="p-5 max-h-[60vh] overflow-y-auto space-y-3">
               {selectedAgent.caseList.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground text-xs font-mono">
@@ -405,7 +405,7 @@ export default function AgentCommissionTab({
                     <span>고객명</span>
                     <span>계약일 / 수수료 발생일</span>
                     <span className="text-right">수임료</span>
-                    <span className="text-right">거래처 수수료</span>
+                    <span className="text-right">사무실 수수료</span>
                     <span className="text-right text-primary font-semibold">상담원 수당</span>
                   </div>
                   {selectedAgent.caseList.map((c, i) => (
@@ -436,7 +436,7 @@ export default function AgentCommissionTab({
             {/* 푸터 */}
             <div className="p-4 border-t border-border bg-muted/30 flex items-center justify-between text-xs text-muted-foreground">
               <div className="text-2xs">
-                * 본 수당은 거래처 계약 수수료에서 회사 정책에 따른 마진을 공제한 실수령액입니다.
+                * 본 수당은 사무실 계약 수수료에서 회사 정책에 따른 마진을 공제한 실수령액입니다.
               </div>
               <button
                 onClick={() => setSelectedAgent(null)}

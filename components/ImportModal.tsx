@@ -233,7 +233,7 @@ export default function ImportModal({ isOpen, onClose, onSuccess, partners, inbo
         ]);
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, "CaseTemplate");
-        XLSX.writeFile(wb, "케이스_업로드_템플릿.xlsx");
+        XLSX.writeFile(wb, "리드_업로드_템플릿.xlsx");
     };
 
     const handleExcelUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -254,7 +254,7 @@ export default function ImportModal({ isOpen, onClose, onSuccess, partners, inbo
                 const SYSTEM_COLUMNS = new Set([
                     'caseType', '유형', 'inboundPath', '유입경로',
                     'phone', '연락처', 'customerName', '고객명',
-                    'preInfo', '사전정보', 'partnerId', '거래처'
+                    'preInfo', '사전정보', 'partnerId', '거래처', '사무실'
                 ]);
                 // Also exclude legacy preInfoN columns from dynamic detection
                 for (let i = 1; i <= 20; i++) {
@@ -492,7 +492,7 @@ export default function ImportModal({ isOpen, onClose, onSuccess, partners, inbo
                 'AI_OCR',
                 ocrFile?.name
             );
-            showToast(`AI 인식 케이스가 등록되었습니다 (${inserted}건).`, 'success');
+            showToast(`AI 인식 리드가 등록되었습니다 (${inserted}건).`, 'success');
             onSuccess();
             onClose();
         } catch (e: any) {
@@ -526,7 +526,7 @@ export default function ImportModal({ isOpen, onClose, onSuccess, partners, inbo
                 [manualForm],
                 '간편수기'
             );
-            showToast(`케이스가 등록되었습니다 (${inserted}건).`, 'success');
+            showToast(`리드가 등록되었습니다 (${inserted}건).`, 'success');
 
             // Clear Draft on Success
             sessionStorage.removeItem('lm_manual_draft');
@@ -648,7 +648,7 @@ export default function ImportModal({ isOpen, onClose, onSuccess, partners, inbo
                         <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
                             <Upload size={17} strokeWidth={1.75} />
                         </div>
-                        <span>케이스 일괄/간편 등록</span>
+                        <span>리드 일괄 · 간편 등록</span>
                     </h2>
                     <button onClick={onClose} className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors cursor-pointer">
                         <X size={20} />
@@ -657,7 +657,7 @@ export default function ImportModal({ isOpen, onClose, onSuccess, partners, inbo
 
                 {/* [030] DB 거래처(공급사) & 회차 매입 비용 관제 헤더 바 */}
                 <div className="bg-muted/30 border-b border-border p-4 sm:p-5 space-y-3 shrink-0">
-                    {/* 1행: 거래처 타이틀 & 빠른 거래처 관리 버튼 */}
+                    {/* 1행: 사무실 타이틀 & 빠른 사무실 관리 버튼 */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                             <div className="w-6 h-6 rounded-md bg-primary/10 text-primary border border-primary/20 flex items-center justify-center text-xs font-bold shadow-2xs">
@@ -675,11 +675,11 @@ export default function ImportModal({ isOpen, onClose, onSuccess, partners, inbo
                             onClick={() => setIsVendorManageOpen(true)}
                             className="inline-flex items-center gap-1 text-xs font-semibold text-foreground hover:text-primary bg-card hover:bg-muted px-2.5 py-1 rounded-md border border-border shadow-2xs transition-colors cursor-pointer"
                         >
-                            <Plus size={12} /> 거래처 추가/관리
+                            <Plus size={12} /> 사무실 추가/관리
                         </button>
                     </div>
 
-                    {/* 2행: 거래처 선택 드롭다운 + 인기/최근 거래처 칩 */}
+                    {/* 2행: 사무실 선택 드롭다운 + 인기/최근 사무실 칩 */}
                     <div className="flex flex-wrap items-center gap-2">
                         <LeadSelect
                             value={selectedVendor}
@@ -1035,7 +1035,7 @@ export default function ImportModal({ isOpen, onClose, onSuccess, partners, inbo
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-foreground mb-1.5">적용할 거래처 (OCR 설정)</label>
+                                <label className="block text-xs font-semibold text-foreground mb-1.5">적용할 사무실 (OCR 설정)</label>
                                 <LeadSelect
                                     className="w-full px-3 py-2 border border-input rounded-lg text-xs bg-background text-foreground"
                                     value={ocrPartnerId}
@@ -1245,7 +1245,7 @@ export default function ImportModal({ isOpen, onClose, onSuccess, partners, inbo
                         <div className="space-y-4">
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-2xs font-semibold text-muted-foreground mb-1">거래처</label>
+                                    <label className="block text-2xs font-semibold text-muted-foreground mb-1">사무실</label>
                                     <LeadSelect
                                         className="w-full px-3 py-2 border border-input rounded-lg text-xs bg-background text-foreground"
                                         value={manualForm.partnerId}
@@ -1326,7 +1326,7 @@ export default function ImportModal({ isOpen, onClose, onSuccess, partners, inbo
 
                 </div>
             </div>
-            {/* 거래처 추가/관리 모달 */}
+            {/* 사무실 추가/관리 모달 */}
             <VendorManageModal
                 isOpen={isVendorManageOpen}
                 onClose={() => setIsVendorManageOpen(false)}

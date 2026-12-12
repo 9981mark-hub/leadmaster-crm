@@ -18,10 +18,12 @@ import { CaseTimeline } from '../components/case-detail/CaseTimeline';
 import { CaseCallsSmsTab } from '../components/case-detail/CaseCallsSmsTab';
 import { TelegramDeliverModal } from '../components/case-detail/TelegramDeliverModal';
 import { CallRecordingsTab } from '../components/case-detail/CallRecordingsTab';
+import { MobileCaseActionBar } from '../components/case-detail/MobileCaseActionBar';
 import { logCaseView } from '../services/accessLog';
 import { registerDnc } from '../services/dnc';
 import { useAuth } from '../contexts/AuthContext';
 import { useConfirmDialog } from '../contexts/ConfirmDialogContext';
+import { useToast } from '../contexts/ToastContext';
 
 export default function CaseDetail() {
     const { caseId } = useParams();
@@ -43,6 +45,7 @@ export default function CaseDetail() {
     // [KIRO 2026-11-13] 수임료/정산 탭은 회사 관리자만 (상담원 권한 격리)
     const { isAdmin, org } = useAuth();
     const { confirm } = useConfirmDialog();
+    const { showToast: showActionToast } = useToast();
 
     // UI State
     // ?tab=recordings 로 들어오면 그 탭부터 (AI 요약 완료 알림의 [요약 보기])
@@ -240,12 +243,45 @@ export default function CaseDetail() {
     };
 
     // Status Change Logic
+    // 2026-12-12 [KIRO] 상태 변경: 이탈(고객취소·진행불가)과 수신정지(수신거부 번호 등록)만 확인 창.
+    // 나머지는 바로 바꾸고 6초 동안 [되돌리기]를 보여 준다 (부재처럼 자주 하는 변경을 2번 누르지 않게).
+    const CONFIRM_STATUSES = [...DROP_OFF_STATUSES, '수신정지'];
     const handleStatusChangeStart = (newStatus: CaseStatus) => {
-        if (newStatus === c?.status) return;
-        setPendingPrimaryStatus(newStatus);
-        setPrimaryStatusChangeReason('');
-        setSelectedDropOffReason('');
-        setIsPrimaryStatusModalOpen(true);
+        if (!c || newStatus === c.status) return;
+        if (CONFIRM_STATUSES.includes(newStatus)) {
+            setPendingPrimaryStatus(newStatus);
+            setPrimaryStatusChangeReason('');
+            setSelectedDropOffReason('');
+            setIsPrimaryStatusModalOpen(true);
+            return;
+        }
+        const prev = {
+            status: c.status,
+            statusLogs: c.statusLogs || [],
+            secondaryStatus: c.secondaryStatus,
+            tertiaryStatus: c.tertiaryStatus,
+            missedCallCount: c.missedCallCount,
+            lastMissedCallAt: c.lastMissedCallAt,
+        };
+        applyPrimaryStatus(newStatus, '', '');
+        showActionToast(`상태를 ${newStatus}(으)로 바꿨습니다.`, 'success', {
+            actionLabel: '되돌리기',
+            onAction: () => {
+                setSecondaryStatuses(prev.status === '사무장 접수' ? globalSecondaryStatuses : []);
+                updateCaseMutation.mutate({
+                    id: c.caseId,
+                    updates: {
+                        status: prev.status,
+                        statusLogs: prev.statusLogs,
+                        secondaryStatus: prev.secondaryStatus,
+                        tertiaryStatus: prev.tertiaryStatus,
+                        missedCallCount: prev.missedCallCount,
+                        lastMissedCallAt: prev.lastMissedCallAt,
+                    },
+                });
+                showToast(`상태를 ${prev.status}(으)로 되돌렸습니다.`);
+            },
+        });
     };
 
     const confirmPrimaryStatusChange = () => {
@@ -254,9 +290,23 @@ export default function CaseDetail() {
         // [NEW] 이탈 사유 필수 체크
         const isDropOff = DROP_OFF_STATUSES.includes(pendingPrimaryStatus);
         if (isDropOff && !selectedDropOffReason) {
-            showToast('이탈 사유를 선택해주세요.', 'error');
+            showToast('이탈 사유를 선택해 주세요.', 'error');
             return;
         }
+        applyPrimaryStatus(pendingPrimaryStatus, primaryStatusChangeReason, isDropOff ? selectedDropOffReason : '');
+        showToast(`상태가 ${pendingPrimaryStatus}(으)로 변경되었습니다.`);
+        setIsPrimaryStatusModalOpen(false);
+        setPendingPrimaryStatus(null);
+        setSelectedDropOffReason('');
+    };
+
+    /** 1차 상태 저장 (확인 창 / 바로 변경 공통) */
+    const applyPrimaryStatus = (nextStatus: CaseStatus, reasonMemo: string, dropOffReason: string) => {
+        if (!c) return;
+        const pendingPrimaryStatus = nextStatus;
+        const primaryStatusChangeReason = reasonMemo;
+        const selectedDropOffReason = dropOffReason;
+        const isDropOff = DROP_OFF_STATUSES.includes(nextStatus);
 
         // Update local secondary statuses logic if needed
         if (pendingPrimaryStatus === '사무장 접수') {
@@ -313,14 +363,10 @@ export default function CaseDetail() {
                 c.phone,
                 dncReason,
                 c.caseId,
-                `[케이스 ${c.customerName || ''}] ${selectedDropOffReason || pendingPrimaryStatus} 등록`
+                `[리드 ${c.customerName || ''}] ${selectedDropOffReason || pendingPrimaryStatus} 등록`
             ).catch(err => console.warn('[DNC] 자동 등록 알림/오류:', err));
         }
 
-        showToast(`상태가 ${pendingPrimaryStatus}(으)로 변경되었습니다.`);
-        setIsPrimaryStatusModalOpen(false);
-        setPendingPrimaryStatus(null);
-        setSelectedDropOffReason('');
     };
 
     // [텔레그램 전달] 성공 후: 요청 시 상태를 '사무장 접수'로 (상태변경 기록 포함)
@@ -721,7 +767,7 @@ export default function CaseDetail() {
         </div>
     );
 
-    // [보안 가드] 일반 상담원이 타인에게 배정된 케이스 URL 직접 접근 시 원천 차단
+    // [보안 가드] 일반 상담원이 타인에게 배정된 리드 URL 직접 접근 시 원천 차단
     const isAssignedToMe = !c.assignedUserId || c.assignedUserId === org?.userId || (org?.displayName && c.managerName === org.displayName);
     if (!isAdmin && org?.userId && !isAssignedToMe) {
         return (
@@ -737,14 +783,14 @@ export default function CaseDetail() {
                     onClick={() => navigate('/cases')}
                     className="mt-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs shadow-md transition-colors"
                 >
-                    내 담당 케이스 목록으로 이동
+                    내 담당 리드 목록으로 이동
                 </button>
             </div>
         );
     }
 
     return (
-        <div className="pb-20 animate-page-in">
+        <div className="pb-40 md:pb-20 animate-page-in">
             <div className="w-full max-w-5xl xl:max-w-[1920px] mx-auto space-y-4">
 
                 <CaseDetailHeader
@@ -933,20 +979,23 @@ export default function CaseDetail() {
                     </div>
                 )}
 
-                {/* Tabs (모바일: 3열x2줄 한눈에 보기 / 데스크톱: 밑줄 가로 탭) */}
-                <div className="grid grid-cols-3 md:flex gap-1 border-b border-border px-0.5 md:px-1 pb-2 md:pb-0">
+                {/* Tabs (모바일: 가로 한 줄 스크롤 / 데스크톱: 밑줄 가로 탭)
+                    2026-12-12 [KIRO]: 폰에서 3열 격자는 2줄 + 빈칸이 생겨 가로 한 줄로 바꿈 */}
+                <div role="tablist" aria-label="리드 상세 탭" className="flex overflow-x-auto no-scrollbar gap-1.5 md:gap-1 border-b border-border px-0.5 md:px-1 pb-2 md:pb-0 -mx-1 md:mx-0">
                     {[
                         { id: 'info', label: '상담 정보' },
                         { id: 'recordings', label: '통화 녹음·AI' },
                         { id: 'summary', label: '요약문' },
                         { id: 'calls_sms', label: '통화·문자' },
-                        { id: 'timeline', label: '타임라인' },
+                        { id: 'timeline', label: '전체 기록' },
                         ...(isAdmin ? [{ id: 'settlement', label: '수임료/정산' }] : [])
                     ].map(tab => (
                         <button
                             key={tab.id}
+                            role="tab"
+                            aria-selected={activeTab === tab.id}
                             onClick={() => setActiveTab(tab.id as any)}
-                            className={"px-2 md:px-4 py-2 md:py-2.5 text-xs md:text-sm rounded-lg md:rounded-none md:border-b-2 md:-mb-px whitespace-nowrap transition-colors text-center " + (activeTab === tab.id ? 'bg-primary/10 text-primary font-semibold md:bg-transparent md:border-primary md:text-foreground' : 'bg-muted/40 md:bg-transparent md:border-transparent text-muted-foreground hover:text-foreground font-medium')}
+                            className={"shrink-0 px-3.5 md:px-4 h-10 md:h-auto py-2 md:py-2.5 text-sm rounded-lg md:rounded-none md:border-b-2 md:-mb-px whitespace-nowrap transition-colors text-center " + (activeTab === tab.id ? 'bg-primary/10 text-primary font-semibold md:bg-transparent md:border-primary md:text-foreground' : 'bg-muted/40 md:bg-transparent md:border-transparent text-muted-foreground hover:text-foreground font-medium')}
                         >
                             {tab.label}
                         </button>
@@ -1038,9 +1087,19 @@ export default function CaseDetail() {
                 </div>
             </div>
 
-            {/* Toast Overlay */}
+            {/* 폰 전용 하단 행동 바 [부재][다음 통화][사무실 전달] (PC는 헤더 버튼 줄 그대로) */}
+            <MobileCaseActionBar
+                status={c.status}
+                missedCallCount={c.missedCallCount}
+                onMissedCallIncrement={handleMissedCallIncrement}
+                onChangeToMissed={() => handleStatusChangeStart((localStorage.getItem('lm_missedStatus') || '부재') as CaseStatus)}
+                onAddCallReminder={handleAddCallReminder}
+                onDeliverClick={() => setIsDeliverOpen(true)}
+            />
+
+            {/* Toast Overlay (폰은 위쪽: 아래는 행동 바·하단 메뉴가 있음) */}
             {toast && (
-                <div className={`fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-full shadow-lg text-white text-sm font-bold z-50 animate-fade-in-up ${toast.type === 'error' ? 'bg-red-500' : 'bg-gray-900'}`}>
+                <div className={`fixed top-4 md:top-auto md:bottom-24 left-1/2 transform -translate-x-1/2 max-w-[calc(100vw-1.5rem)] text-center px-6 py-3 rounded-full shadow-lg text-white text-sm font-bold z-50 animate-fade-in-up ${toast.type === 'error' ? 'bg-red-500' : 'bg-gray-900'}`}>
                     {toast.msg}
                 </div>
             )}

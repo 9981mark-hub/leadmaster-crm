@@ -11,7 +11,7 @@ interface Props {
 const statusLabel = (s?: string) =>
     s === 'left' || s === 'kicked' ? ' · 봇 나감' : s === 'administrator' ? ' · 봇 관리자' : '';
 
-/** 거래처 편집: 회사 봇이 들어가 있는 텔레그램 방 고르기 + 직접 입력 + 연결 시험 */
+/** 사무실 편집: 회사 봇이 들어가 있는 텔레그램 방 고르기 + 직접 입력 + 연결 시험 */
 export const TelegramChatPicker: React.FC<Props> = ({ value, onChange }) => {
     const [chats, setChats] = useState<KnownTelegramChat[]>([]);
     const [loading, setLoading] = useState(false);

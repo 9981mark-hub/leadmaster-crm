@@ -20,7 +20,7 @@ const CRM_GUIDE_SECTIONS: GuideSection[] = [
       { label: '상담 퀵툴 열기 / 숨기기', desc: '현재 플로팅 상담 퀵툴을 즉시 토글', keyTag: 'Alt + Q' },
       { label: '통화 녹음 재생 / 일시정지', desc: '스마트 오디오 플레이어 즉각 제어', keyTag: 'Space' },
       { label: '오디오 5초 앞뒤 이동', desc: '대화 중요 구간 앞뒤로 탐색', keyTag: 'Shift + ← / →' },
-      { label: '신규 케이스 빠른 접수', desc: '퀵 접수 팝업 열기', keyTag: 'Alt + N' },
+      { label: '새 리드 빠른 접수', desc: '퀵 접수 팝업 열기', keyTag: 'Alt + N' },
     ],
   },
   {
@@ -54,8 +54,8 @@ const CRM_GUIDE_SECTIONS: GuideSection[] = [
     icon: MessageSquare,
     items: [
       { label: '피드백 승인 대기열', desc: '외부 변호사/사무장이 텔레그램으로 보낸 피드백을 검토 후 원클릭 승인' },
-      { label: '자동화 룰 매칭', desc: '특정 키워드 감지 시 케이스 상태가 자동으로 서류완료/보류 등으로 전환' },
-      { label: '텔레그램으로 전달', desc: '케이스 상세 상단 [텔레그램 전달] 버튼으로 요약본을 채널에 원클릭 발송' },
+      { label: '자동화 룰 매칭', desc: '특정 키워드 감지 시 리드 상태가 자동으로 서류완료/보류 등으로 전환' },
+      { label: '텔레그램으로 전달', desc: '리드 상세 상단 [텔레그램 전달] 버튼으로 요약본을 채널에 원클릭 발송' },
     ],
   },
 ];

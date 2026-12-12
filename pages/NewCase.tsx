@@ -392,7 +392,7 @@ export default function NewCase() {
           isNew: false, // Explicitly remove new badge
           status: payload.status === '신규접수' ? '상담진행' : payload.status
         });
-        showToast('케이스가 정식 등록되었습니다.');
+        showToast('리드가 정식 등록되었습니다.');
       } else {
         // Create new
         const newCasePayload = {
@@ -402,7 +402,7 @@ export default function NewCase() {
           isViewed: true // [Fix] Explicitly mark as viewed so it doesn't trigger "New Case" notification
         };
         savedCase = await createCase(newCasePayload);
-        showToast('신규 케이스가 등록되었습니다.');
+        showToast('새 리드가 등록되었습니다.');
       }
 
       // [Fix] Mark as seen immediately so it doesn't appear as NEW when re-fetched
@@ -445,7 +445,7 @@ export default function NewCase() {
       </h3>
 
       <div className="mb-5">
-        <label className="block text-[13px] font-bold text-gray-700 dark:text-gray-300 mb-1.5">거래처 (법률사무소)</label>
+        <label className="block text-[13px] font-bold text-gray-700 dark:text-gray-300 mb-1.5">사무실</label>
         <div className="relative">
           <LeadSelect
             className="w-full px-3.5 py-3 pl-10 bg-indigo-50/50 dark:bg-indigo-900/20 border border-transparent rounded-xl focus:bg-white dark:focus:bg-gray-800 focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-400 focus:outline-none transition-all text-indigo-900 dark:text-indigo-300 font-bold text-sm shadow-sm"
@@ -784,7 +784,7 @@ export default function NewCase() {
           {renderSectionFinish()}
 
           <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg mt-2">
-            <p className="text-sm text-blue-800 dark:text-blue-300 font-medium text-center">모든 항목 작성을 완료한 후 저장하여 케이스를 생성하세요.</p>
+            <p className="text-sm text-blue-800 dark:text-blue-300 font-medium text-center">모든 항목 작성을 완료한 후 저장하여 리드를 생성하세요.</p>
           </div>
 
           <div className="flex justify-end mt-6 pt-4 border-t border-gray-100 dark:border-gray-800">
@@ -830,7 +830,7 @@ export default function NewCase() {
             className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-1.5 rounded-lg shadow-sm text-xs transition-all active:scale-95"
           >
             <Save size={14} />
-            <span>케이스 정식 저장</span>
+            <span>리드 정식 저장</span>
           </button>
         </div>
       </div>
@@ -863,10 +863,10 @@ export default function NewCase() {
 
               {/* 카드 본문 */}
               <div className="p-4 space-y-3">
-                {/* 거래처 & 유입경로 (인라인 2열) */}
+                {/* 사무실 & 유입경로 (인라인 2열) */}
                 <div className="grid grid-cols-2 gap-3 mb-1">
                   <div>
-                    <label className="block text-xs font-bold text-gray-800 dark:text-gray-200 mb-1.5">거래처 (법률사무소)</label>
+                    <label className="block text-xs font-bold text-gray-800 dark:text-gray-200 mb-1.5">사무실</label>
                     <div className="relative">
                       <LeadSelect
                         className="w-full pl-8 pr-2.5 py-2 bg-blue-50/50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg text-sm font-bold text-blue-900 dark:text-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -1573,7 +1573,7 @@ export default function NewCase() {
                     <span>상담 입력 준비 완료</span>
                   </div>
                   <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 leading-snug">
-                    인적사항 및 상담 메모 작성이 완료되면 아래 버튼을 눌러 케이스를 정식 등록하세요.
+                    인적사항 및 상담 메모 작성이 완료되면 아래 버튼을 눌러 리드를 정식 등록하세요.
                   </p>
                 </div>
 
@@ -1582,7 +1582,7 @@ export default function NewCase() {
                   className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-extrabold rounded-xl shadow-md shadow-blue-500/10 text-sm flex items-center justify-center gap-2 transition-all active:scale-98"
                 >
                   <Save size={16} />
-                  <span>상담 완료 및 케이스 등록</span>
+                  <span>상담 완료 및 리드 등록</span>
                 </button>
               </div>
             </div>

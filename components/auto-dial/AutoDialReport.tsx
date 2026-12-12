@@ -1,6 +1,6 @@
 /**
  * AutoDialReport.tsx
- * 자동 통화 완료 리포트 화면
+ * 자동 전화 완료 리포트 화면
  * 
  * NOTE: 완전히 신규 파일 — 기존 시스템에 영향 없음
  */
@@ -110,7 +110,7 @@ const AutoDialReport: React.FC<AutoDialReportProps> = ({ batchId, onClose, onReb
         <div>
           <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
             <BarChart3 className="text-blue-500" size={24} />
-            자동 통화 완료 리포트
+            자동 전화 완료 리포트
           </h2>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">배치: {batch.name}</p>
         </div>

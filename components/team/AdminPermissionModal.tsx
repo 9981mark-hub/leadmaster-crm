@@ -430,7 +430,7 @@ export const AdminPermissionModal: React.FC<AdminPermissionModalProps> = ({
                 />
                 <div className="flex-1">
                   <div className="font-bold text-slate-800 dark:text-slate-200">
-                    제휴 거래처(법무법인) 정산 수수료율 및 청구서 복사
+                    제휴 사무실 정산 수수료율 및 청구서 복사
                   </div>
                   <div className="text-xs text-slate-500 dark:text-gray-400">
                     법무법인과의 건당 수임 수수료율(%) 및 공식 청구서 추출 기능을 허용합니다.
@@ -938,7 +938,7 @@ export const AdminPermissionModal: React.FC<AdminPermissionModalProps> = ({
                         />
                         <div className="flex-1">
                           <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center justify-between">
-                            <span>1. 거래처 맞춤 관리 탭 오픈 (수임 수수료율 기밀)</span>
+                            <span>1. 사무실 맞춤 관리 탭 오픈 (수임 수수료율 기밀)</span>
                             <span className="text-xs bg-slate-100 dark:bg-gray-700 text-slate-600 dark:text-gray-300 px-1.5 py-0.2 rounded font-bold">
                               {settingsPerms.allowPartners ? '오픈' : '숨김(차단)'}
                             </span>

@@ -29,7 +29,7 @@ export const DataSecurityTab: React.FC<DataSecurityTabProps> = ({
             {/* 1. 데이터 백업 및 복원 */}
             <SettingsCard
                 title="데이터 백업 및 안전 복원"
-                description="전체 고객 케이스, 통화 이력, 정산 데이터 등을 안전하게 로컬에 백업하거나 이전 백업본에서 복구합니다."
+                description="이 PC에 불러온 리드·통화 이력·정산 데이터를 파일로 내려받습니다. 복원은 이 PC 화면에만 적용되고 서버 데이터는 바뀌지 않습니다."
                 icon={<Download size={18} strokeWidth={1.75} />}
             >
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -41,7 +41,7 @@ export const DataSecurityTab: React.FC<DataSecurityTabProps> = ({
                                 <span>전체 데이터 백업 다운로드</span>
                             </div>
                             <p className="text-2xs text-muted-foreground mt-1 leading-relaxed">
-                                현재 시스템의 모든 데이터(케이스, 거래처, 정산 내역)를 타임스탬프가 포함된 안전한 JSON 파일로 내보냅니다.
+                                현재 시스템의 모든 데이터(리드, 사무실, 정산 내역)를 타임스탬프가 포함된 안전한 JSON 파일로 내보냅니다.
                             </p>
                         </div>
                         <button
@@ -59,10 +59,10 @@ export const DataSecurityTab: React.FC<DataSecurityTabProps> = ({
                         <div>
                             <div className="flex items-center gap-2 text-foreground font-semibold text-xs mb-1">
                                 <Upload size={15} strokeWidth={1.75} className="text-amber-500" />
-                                <span>백업 파일 복원 (Restore)</span>
+                                <span>백업 파일로 이 PC 화면 되돌리기</span>
                             </div>
                             <p className="text-2xs text-muted-foreground mt-1 leading-relaxed">
-                                이전에 다운로드한 JSON 백업 파일을 선택하여 시스템 데이터를 복구합니다. (기존 데이터가 덮어씌워질 수 있습니다.)
+                                예전에 내려받은 백업 파일(JSON)을 이 PC 화면에 다시 불러옵니다. 서버 데이터는 그대로이며, 다음 동기화 때 서버 내용으로 다시 바뀝니다.
                             </p>
                         </div>
                         {isOwner ? (
@@ -87,7 +87,7 @@ export const DataSecurityTab: React.FC<DataSecurityTabProps> = ({
                             <div className="mt-4 p-2.5 bg-muted/60 rounded-lg text-center border border-border">
                                 <p className="text-2xs text-muted-foreground font-medium flex items-center justify-center gap-1">
                                     <Lock size={12} strokeWidth={1.75} />
-                                    <span>데이터 복원은 조직 대표(Owner) 전용 권한입니다.</span>
+                                    <span>백업 파일 불러오기는 대표만 할 수 있습니다.</span>
                                 </p>
                             </div>
                         )}
@@ -98,10 +98,10 @@ export const DataSecurityTab: React.FC<DataSecurityTabProps> = ({
                     <div>
                         <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                             <RefreshCw size={13} strokeWidth={1.75} className="text-primary" />
-                            <span>로컬 캐시 강제 동기화</span>
+                            <span>이 PC 화면 새로 받기</span>
                         </div>
                         <p className="text-2xs text-muted-foreground mt-0.5 leading-relaxed">
-                            PC와 모바일의 케이스 수량이 일치하지 않을 때, 로컬 캐시를 비우고 서버에서 최신 상태를 강제 수신합니다.
+                            PC와 폰의 리드 수가 다를 때 사용합니다. 이 PC에 저장된 임시 데이터를 지우고 서버에서 최신 내용을 다시 받습니다.
                         </p>
                     </div>
                     <button
@@ -110,7 +110,7 @@ export const DataSecurityTab: React.FC<DataSecurityTabProps> = ({
                         className="h-8 px-3.5 bg-muted hover:bg-muted/80 text-foreground text-xs font-medium rounded-lg border border-border transition-colors shrink-0 flex items-center gap-1.5"
                     >
                         <RefreshCw size={12} strokeWidth={1.75} />
-                        <span>캐시 비우고 서버 재동기화</span>
+                        <span>지우고 서버에서 다시 받기</span>
                     </button>
                 </div>
             </SettingsCard>
@@ -118,7 +118,7 @@ export const DataSecurityTab: React.FC<DataSecurityTabProps> = ({
             {/* 2. 회사 전체 리드 목록 개인정보 보호 정책 (대표/총괄 관리자 선택형) */}
             <SettingsCard
                 title="리드 목록 대량 유출 방어(마스킹) 정책"
-                description="케이스 목록(/cases) 화면에서 일반 상담원에게 고객 전화번호를 마스킹할지, 전체 공개할지 회사의 운영 방침에 맞춰 선택합니다."
+                description="리드 목록(/cases) 화면에서 일반 상담원에게 고객 전화번호를 마스킹할지, 전체 공개할지 회사의 운영 방침에 맞춰 선택합니다."
                 icon={<Shield size={18} strokeWidth={1.75} />}
             >
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -187,7 +187,7 @@ export const DataSecurityTab: React.FC<DataSecurityTabProps> = ({
                                 <span>조직 내 모든 데이터 완전 영구 파기</span>
                             </div>
                             <p className="text-2xs text-destructive/80 mt-1 leading-relaxed">
-                                케이스, 상담 내역, 녹취 이력, 거래처 설정을 포함한 모든 DB를 영구 삭제합니다.
+                                리드, 상담 내역, 녹취 이력, 사무실 설정을 포함한 모든 DB를 영구 삭제합니다.
                             </p>
                         </div>
                         <button

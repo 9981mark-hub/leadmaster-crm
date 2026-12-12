@@ -176,7 +176,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
         setWrapUpSeconds(active.campaign.pacingSettings.wrapUpLimitSeconds || 10);
         setGapSeconds(active.campaign.pacingSettings.gapSeconds || 4);
       } else {
-        showToast('현재 배정된 진행 중인 오토콜 캠페인이 없습니다.', 'info');
+        showToast('현재 배정된 진행 중인 자동 전화 캠페인이 없습니다.', 'info');
       }
     } catch (err) {
       console.error('[AutoDialAgentHUD] Init error:', err);
@@ -231,13 +231,13 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
       // 큐 소진 완료!
       setHudState('completed');
       await updateAgentLiveStatus(allocation.id, 'idle');
-      showToast('🎉 오늘 배정받은 모든 오토콜이 완료되었습니다!', 'success');
+      showToast('🎉 오늘 배정받은 모든 자동 전화가 완료되었습니다!', 'success');
       return;
     }
 
     setCurrentQueueItem(nextItem);
 
-    // 연결된 케이스 상세 탐색
+    // 연결된 리드 상세 탐색
     const matchedCase = cases.find(c => c.caseId === nextItem.caseId) || null;
     setCurrentCase(matchedCase);
 
@@ -304,7 +304,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
       customerName: nextItem.customerName,
     });
 
-    // 2026-12-08 [KIRO]: 앱 안 오토콜도 "실제 발신 시작"(앱 1.9.1 신호, 구버전은 통화 화면 전환) 뒤에만 시간을 센다.
+    // 2026-12-08 [KIRO]: 앱 안 자동 전화도 "실제 발신 시작"(앱 1.9.1 신호, 구버전은 통화 화면 전환) 뒤에만 시간을 센다.
     // 예전: 버튼 누른 순간부터 20초 뒤 자동 부재 → SIM 선택 중이거나 고객과 통화 중인데도 부재로 넘어갈 수 있었다.
     // 이제: 발신 전에는 자동 부재 없음(상담원이 결과를 고르거나 휴식), 발신이 시작되면 통화 끝 신호를 기다린다.
     if (!isTelFallback) {
@@ -360,7 +360,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
       handleCallEnd();
     };
 
-    // Android WebView 인바운드 수신 시 오토콜 자동 일시정지
+    // Android WebView 인바운드 수신 시 자동 전화 자동 일시정지
     (window as any).onNativeIncomingCall = (phone?: string) => {
       console.log('[AgentHUD] onNativeIncomingCall received:', phone);
       clearAllTimers();
@@ -370,7 +370,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
       if (allocation) {
         updateAgentLiveStatus(allocation.id, 'paused');
       }
-      showToast('수신 전화가 감지되어 오토콜을 자동 일시정지했습니다.', 'warning');
+      showToast('수신 전화가 감지되어 자동 전화를 자동 일시정지했습니다.', 'warning');
     };
 
     const handleVisibility = () => {
@@ -387,7 +387,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
     };
   }, [hudState, campaign, allocation, currentQueueItem, showToast]);
 
-  // 인바운드(CALL_IN) Realtime 감지 시 오토콜 자동 일시정지
+  // 인바운드(CALL_IN) Realtime 감지 시 자동 전화 자동 일시정지
   useEffect(() => {
     if (!supabase || !org?.orgId) return;
     const channel = supabase
@@ -406,7 +406,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
             if (allocation) {
               updateAgentLiveStatus(allocation.id, 'paused');
             }
-            showToast('고객 수신 전화가 감지되어 오토콜을 자동 일시정지했습니다.', 'warning');
+            showToast('고객 수신 전화가 감지되어 자동 전화를 자동 일시정지했습니다.', 'warning');
           }
         }
       )
@@ -687,7 +687,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
     if (allocation) {
       await updateAgentLiveStatus(allocation.id, 'paused');
     }
-    showToast(`오토콜이 일시정지되었습니다 (${pauseReason})`, 'info');
+    showToast(`자동 전화가 일시정지되었습니다 (${pauseReason})`, 'info');
   };
 
   const handleResume = async () => {
@@ -704,7 +704,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
       <div className="flex flex-col items-center justify-center min-h-[70vh] space-y-4">
         <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />
         <p className="text-sm font-bold text-gray-700 dark:text-gray-300">
-          오토콜 배정 세션을 준비하고 있습니다...
+          자동 전화 배정 세션을 준비하고 있습니다...
         </p>
       </div>
     );
@@ -718,10 +718,10 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
           <AlertCircle size={32} />
         </div>
         <h3 className="text-lg font-bold text-foreground">
-          진행 가능한 오토콜 캠페인이 없습니다
+          진행 가능한 자동 전화 캠페인이 없습니다
         </h3>
         <p className="text-xs text-muted-foreground leading-relaxed break-keep">
-          관리자가 오늘 날짜의 오토콜 캠페인을 생성하고 상담원을 배정해야 시작할 수 있습니다.
+          관리자가 오늘 날짜의 자동 전화 캠페인을 생성하고 상담원을 배정해야 시작할 수 있습니다.
         </p>
         <button
           onClick={handleExit}
@@ -737,8 +737,9 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
     ? Math.round((allocation.completedCount / allocation.targetCount) * 100)
     : 0;
 
+  // 2026-12-12 [KIRO]: HUD는 항상 어두운 화면 → dark 범위를 고정해서 라이트 모드에서 회색 글자가 안 보이던 문제 해결
   return (
-    <div className="fixed inset-0 z-50 bg-gray-900 text-white flex flex-col overflow-hidden select-none animate-in fade-in duration-150">
+    <div className="dark fixed inset-0 z-50 bg-gray-900 text-white flex flex-col overflow-hidden select-none animate-in fade-in duration-150">
       {/* 1. 상단 몰입형 헤더 바 (라이트/다크 모두 다크 HUD 톤 통일 + 모바일 2단 진행률) */}
       <header className="px-3 sm:px-6 py-2.5 sm:py-0 sm:h-16 bg-gray-950 border-b border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
         <div className="flex items-center justify-between gap-2 w-full sm:w-auto">
@@ -746,7 +747,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
             <div className="flex items-center gap-1.5 shrink-0">
               <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
               <span className="text-[11px] sm:text-xs font-black tracking-wider uppercase text-rose-400 whitespace-nowrap">
-                LIVE 오토콜
+                LIVE 자동 전화
               </span>
             </div>
             <div className="h-3.5 w-px bg-gray-800 shrink-0" />
@@ -773,7 +774,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
               type="button"
               onClick={handleExit}
               className="p-1.5 text-gray-300 hover:text-white bg-gray-800/80 hover:bg-gray-800 rounded-lg border border-gray-700"
-              title="오토콜 HUD 종료"
+              title="자동 전화 나가기" aria-label="자동 전화 나가기"
             >
               <ArrowLeft size={16} />
             </button>
@@ -824,7 +825,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
             type="button"
             onClick={handleExit}
             className="p-2 text-gray-400 hover:text-white hover:bg-gray-800 rounded-xl transition-colors"
-            title="오토콜 HUD 종료"
+            title="자동 전화 나가기" aria-label="자동 전화 나가기"
           >
             <ArrowLeft size={18} />
           </button>
@@ -841,7 +842,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
             </div>
             <div>
               <h2 className="text-2xl font-black text-white">
-                오토콜을 시작할 준비가 되셨습니까?
+                자동 전화를 시작할 준비가 되셨습니까?
               </h2>
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 max-w-md">
                 시작 버튼을 누르면 배정받은 {allocation.targetCount - allocation.completedCount}건의 리드가
@@ -872,7 +873,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
               className="px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white rounded-2xl text-base font-black shadow-xl shadow-indigo-600/30 flex items-center gap-3 transition-transform active:scale-95"
             >
               <Play size={20} />
-              오토콜 시작 (연속 발신)
+              자동 전화 시작 (연속 발신)
             </button>
           </div>
         )}
@@ -888,7 +889,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
                 잠시 휴식중 ({pauseReason})
               </h2>
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                복귀 준비가 되셨으면 아래 버튼을 눌러 오토콜을 즉시 재개하십시오.
+                복귀 준비가 되셨으면 아래 버튼을 눌러 자동 전화를 즉시 재개하십시오.
               </p>
             </div>
             <button
@@ -910,7 +911,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
             </div>
             <div>
               <h2 className="text-3xl font-black text-white">
-                오늘의 오토콜 목표를 달성했습니다!
+                오늘의 자동 전화 목표를 달성했습니다!
               </h2>
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
                 총 {allocation.completedCount}콜 소화 완료 · 연결 성공 {allocation.connectedCount}건
@@ -1008,8 +1009,8 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
                 </span>
                 <p className="text-gray-200 leading-relaxed font-medium">
                   "안녕하세요 <span className="text-amber-300 font-bold">{currentQueueItem.customerName}</span> 고객님,
-                  어제 신청해주신 채무조정 무료상담 건으로 연락드렸습니다.
-                  담당 전문 상담원 <span className="text-indigo-300 font-bold">{allocation.agentName}</span> 팀장입니다.
+                  신청해 주신 채무조정 무료상담 건으로 연락드렸습니다.
+                  담당 상담원 <span className="text-indigo-300 font-bold">{allocation.agentName}</span>입니다.
                   현재 가장 부담되시는 총 채무 금액이 대략 어느 정도이신가요?"
                 </p>
               </div>
@@ -1159,11 +1160,11 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
 
       {/* 일시정지 사유 모달 */}
       {isPauseModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div className="dark fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
           <div className="bg-gray-800 rounded-2xl p-6 w-full max-w-sm border border-gray-700 space-y-4">
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <Coffee size={18} className="text-amber-600 dark:text-amber-400" />
-              오토콜 잠시 휴식 (이석)
+              자동 전화 잠시 휴식 (이석)
             </h3>
             <p className="text-xs text-gray-500 dark:text-gray-400">
               휴식 사유를 선택하시면 관리자 실시간 전광판에 '휴식'으로 표기됩니다.

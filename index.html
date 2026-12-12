@@ -14,13 +14,14 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=20261110" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261110" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261110" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)" />
   <!-- 🎨 프리미엄 Pretendard 웹폰트 (토스/애플 표준 한글 폰트) -->
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <!-- 🔤 숫자/영문 고정폭 웹폰트 (JetBrains Mono) 및 monday.com Vibe 폰트 (Figtree, Poppins) -->
+  <!-- 🔤 코드·인증번호용 고정폭 글꼴 (JetBrains Mono). 본문·숫자는 Pretendard 하나 (2026-12-12) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&family=JetBrains+Mono:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -28,8 +29,8 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Figtree', '"Pretendard Variable"', 'Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', '"Helvetica Neue"', '"Segoe UI"', '"Apple SD Gothic Neo"', '"Noto Sans KR"', '"Malgun Gothic"', 'sans-serif'],
-            display: ['Poppins', 'Figtree', '"Pretendard Variable"', 'Pretendard', 'sans-serif'],
+            sans: ['"Pretendard Variable"', 'Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', '"Helvetica Neue"', '"Segoe UI"', '"Apple SD Gothic Neo"', '"Noto Sans KR"', '"Malgun Gothic"', 'sans-serif'],
+            display: ['"Pretendard Variable"', 'Pretendard', 'sans-serif'],
             mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', '"Liberation Mono"', '"Courier New"', '"Pretendard Variable"', 'Pretendard', 'monospace'],
           },
           colors: {
@@ -144,12 +145,10 @@
       document.documentElement.classList.remove('dark')
     }
   </script>
-  <!-- [2026-11-01] 본문 글꼴: Pretendard (한글·숫자 가독성, 화면에 쓰는 글자만 내려받는 dynamic subset) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <style>
     body {
-      font-family: Figtree, 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+      font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
       background-color: #f6f7fb;
       color: #323338;
       -webkit-font-smoothing: antialiased;

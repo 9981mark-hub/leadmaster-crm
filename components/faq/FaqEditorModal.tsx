@@ -27,9 +27,9 @@ const ROLE_OPTIONS: { key: StandardRoleKey; label: string }[] = [
 
 const ROUTE_PRESETS: { label: string; to: string }[] = [
   { label: '통합 대시보드 이동', to: '/' },
-  { label: '케이스 관리 이동', to: '/cases' },
+  { label: '리드 관리 이동', to: '/cases' },
   { label: '간편 콜 모드 열기', to: '/lite' },
-  { label: '오토콜 관제 센터', to: '/auto-dial' },
+  { label: '자동 전화', to: '/auto-dial' },
   { label: '일정 캘린더 이동', to: '/schedule' },
   { label: '요금제·결제 페이지', to: '/billing' },
   { label: '정산·손익 센터', to: '/settlement' },

@@ -309,10 +309,10 @@ export default function SettingsPage() {
             await savePartner(editingPartner);
             const updated = partners.map(p => p.partnerId === editingPartner.partnerId ? editingPartner : p);
             setPartners(updated);
-            showToast(`'${editingPartner.name}' 거래처 설정이 저장되었습니다.`);
+            showToast(`'${editingPartner.name}' 사무실 설정이 저장되었습니다.`);
         } catch (e) {
             console.error(e);
-            showToast('거래처 설정 저장 중 오류가 발생했습니다.', 'error');
+            showToast('사무실 설정 저장 중 오류가 발생했습니다.', 'error');
         } finally {
             setIsSavingPartner(false);
         }
@@ -341,10 +341,10 @@ export default function SettingsPage() {
                 setEditingPartner(null);
             }
             setDeleteModalOpen(false);
-            showToast(`'${partnerName}' 거래처가 삭제되었습니다.`);
+            showToast(`'${partnerName}' 사무실이 삭제되었습니다.`);
         } catch (e) {
             console.error(e);
-            showToast('거래처 삭제 중 오류가 발생했습니다.', 'error');
+            showToast('사무실 삭제 중 오류가 발생했습니다.', 'error');
         }
     };
 
@@ -367,10 +367,10 @@ export default function SettingsPage() {
             setSelectedPartnerId(newP.partnerId);
             setNewPartnerName('');
             setAddPartnerModalOpen(false);
-            showToast(`새 거래처 '${newP.name}'가 등록되었습니다.`);
+            showToast(`새 사무실 '${newP.name}'가 등록되었습니다.`);
         } catch (e) {
             console.error(e);
-            showToast('거래처 등록 실패', 'error');
+            showToast('사무실 등록 실패', 'error');
         }
     };
 
@@ -639,9 +639,9 @@ export default function SettingsPage() {
                     return;
                 }
                 const ok = await confirm({
-                    title: '시스템 백업 복원',
-                    message: `백업 파일 정보:\n- 내보낸 날짜: ${data.exportedAt || '알 수 없음'}\n\n이 백업으로 시스템 로컬 데이터를 복원하시겠습니까?`,
-                    confirmText: '복원 실행',
+                    title: '백업 파일로 이 PC 화면 되돌리기',
+                    message: `백업 파일 정보:\n- 내보낸 날짜: ${data.exportedAt || '알 수 없음'}\n\n이 백업을 이 PC 화면에 불러올까요?\n서버 데이터는 바뀌지 않으며, 다음 동기화 때 서버 내용으로 다시 바뀝니다.`,
+                    confirmText: '불러오기',
                     cancelText: '취소',
                     variant: 'destructive',
                 });
@@ -651,7 +651,7 @@ export default function SettingsPage() {
                 if (data.paths) localStorage.setItem('lm_paths', data.paths);
                 if (data.statuses) localStorage.setItem('lm_statuses', data.statuses);
                 if (data.secondaryStatuses) localStorage.setItem('lm_secondary_statuses', data.secondaryStatuses);
-                showToast('백업이 복원되었습니다. 페이지를 새로고침합니다...');
+                showToast('백업을 이 PC 화면에 불러왔습니다. 페이지를 새로고침합니다…');
                 setTimeout(() => window.location.reload(), 1000);
             } catch (err) {
                 showToast('백업 파일을 읽는 중 오류가 발생했습니다.', 'error');
@@ -663,8 +663,8 @@ export default function SettingsPage() {
 
     const handleForceSync = async () => {
         const ok = await confirm({
-            title: '로컬 캐시 초기화 및 재동기화',
-            message: '로컬 캐시를 삭제하고 서버에서 데이터를 다시 불러올까요?\n\n💡 먼저 상단의 "백업 다운로드" 버튼으로 백업해두세요!',
+            title: '이 PC 화면 새로 받기',
+            message: '이 PC에 저장된 임시 데이터를 지우고 서버에서 다시 받을까요?\n\n💡 서버 데이터는 지워지지 않습니다.',
             confirmText: '캐시 삭제 및 동기화',
             cancelText: '취소',
             variant: 'destructive',
@@ -730,7 +730,7 @@ export default function SettingsPage() {
                             )}
                         </div>
                         <p className="hidden sm:block text-xs text-muted-foreground mt-0.5">
-                            거래처별 정산 정책, 상담 상태 체계, 텔레그램 연동 및 데이터 백업을 통합 관리합니다.
+                            사무실별 정산 정책, 상담 상태 체계, 텔레그램 연동 및 데이터 백업을 통합 관리합니다.
                         </p>
                     </div>
                 </div>
@@ -745,7 +745,7 @@ export default function SettingsPage() {
                         onChange={e => {
                             const q = e.target.value;
                             setSearchQuery(q);
-                            if ((q.includes('거래처') || q.includes('정산') || q.includes('수수료') || q.includes('계좌')) && showPartnersTab) {
+                            if ((q.includes('사무실') || q.includes('거래처') || q.includes('정산') || q.includes('수수료') || q.includes('계좌')) && showPartnersTab) {
                                 setActiveTab('partners');
                             } else if ((q.includes('콜') || q.includes('부재') || q.includes('상태') || q.includes('유입') || q.includes('이메일') || q.includes('담당자')) && showOperationsTab) {
                                 setActiveTab('operations');
@@ -820,7 +820,7 @@ export default function SettingsPage() {
                         }`}
                     >
                         <Building size={14} strokeWidth={1.75} />
-                        <span>1. 거래처 맞춤 관리</span>
+                        <span>1. 사무실 맞춤 관리</span>
                         <span className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-muted text-muted-foreground font-mono tabular-nums whitespace-nowrap shrink-0">
                             {partners.length}개
                         </span>
@@ -974,13 +974,13 @@ export default function SettingsPage() {
             </div>
 
             {/* ------------------------------------------------------------- */}
-            {/* Modal 1: 거래처 삭제 확인 모달                                */}
+            {/* Modal 1: 사무실 삭제 확인 모달                                */}
             {/* ------------------------------------------------------------- */}
             {isDeleteModalOpen && editingPartner && (
-                <Modal isOpen={isDeleteModalOpen} onClose={() => setDeleteModalOpen(false)} title="거래처 삭제">
+                <Modal isOpen={isDeleteModalOpen} onClose={() => setDeleteModalOpen(false)} title="사무실 삭제">
                     <div className="space-y-4">
                         <p className="text-sm text-gray-700 dark:text-gray-300">
-                            정말로 <strong className="text-rose-600">'{editingPartner.name}'</strong> 거래처를 삭제하시겠습니까?
+                            정말로 <strong className="text-rose-600">'{editingPartner.name}'</strong> 사무실을 삭제하시겠습니까?
                         </p>
                         <p className="text-xs text-gray-500">
                             연관된 수수료 규칙 및 서식 설정이 모두 삭제됩니다.
@@ -1004,13 +1004,13 @@ export default function SettingsPage() {
             )}
 
             {/* ------------------------------------------------------------- */}
-            {/* Modal 2: 새 거래처 등록 모달                                   */}
+            {/* Modal 2: 새 사무실 등록 모달                                   */}
             {/* ------------------------------------------------------------- */}
             {isAddPartnerModalOpen && (
-                <Modal isOpen={isAddPartnerModalOpen} onClose={() => setAddPartnerModalOpen(false)} title="새 거래처 등록">
+                <Modal isOpen={isAddPartnerModalOpen} onClose={() => setAddPartnerModalOpen(false)} title="새 사무실 등록">
                     <div className="space-y-4">
                         <div>
-                            <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">거래처 상호명</label>
+                            <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">사무실 상호명</label>
                             <input
                                 type="text"
                                 placeholder="예: 한울 법률사무소"

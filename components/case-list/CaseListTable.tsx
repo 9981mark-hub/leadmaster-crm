@@ -2,7 +2,7 @@ import { confirmNightManualCall } from '../../utils/nightCall';
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { Phone, PhoneMissed, AlertTriangle, MessageSquare, Trash2, Sparkles, MapPin, Briefcase, MoreHorizontal, ChevronDown, ChevronRight, Star, History, Archive, Scale, Eye } from 'lucide-react';
+import { StickyNote, Phone, PhoneMissed, AlertTriangle, MessageSquare, Trash2, Sparkles, MapPin, Briefcase, MoreHorizontal, ChevronDown, ChevronRight, Star, History, Archive, Scale, Eye } from 'lucide-react';
 import { Case, Partner, ReminderItem, CaseStatusLog, MissedCallIntervalTier } from '../../types';
 import { getCaseWarnings, safeFormat, parseReminder, isOverdueMissedCall } from '../../utils';
 import HoverCheckTooltip from '../HoverCheckTooltip';
@@ -366,7 +366,7 @@ export const CaseListTable: React.FC<CaseListTableProps> = ({
                     {viewMode === 'archived' ? '보관함에 보관된 리드가 없습니다.' : viewMode === 'trash' ? '휴지통이 비어 있습니다.' : '검색 결과가 없습니다.'}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
-                    {viewMode === 'archived' ? '관리자에 의해 보관 처리된 고객 DB가 여기에 표시됩니다.' : viewMode === 'trash' ? '삭제된 케이스가 없습니다.' : '필터 조건을 변경하거나 검색어를 지워보세요.'}
+                    {viewMode === 'archived' ? '관리자에 의해 보관 처리된 고객 DB가 여기에 표시됩니다.' : viewMode === 'trash' ? '삭제된 리드가 없습니다.' : '필터 조건을 변경하거나 검색어를 지워보세요.'}
                 </p>
             </div>
         );
@@ -374,298 +374,222 @@ export const CaseListTable: React.FC<CaseListTableProps> = ({
 
     return (
         <div className="bg-card rounded-xl shadow-xs border border-border min-h-[500px] flex flex-col overflow-hidden">
-            {/* Mobile View (Cards) */}
-            <div className="md:hidden space-y-3 p-4">
-                {cases.map((c, index) => {
+            {/* Mobile View (Cards)
+                2026-12-12 [KIRO] 대표님 결정: 카드 높이 약 110~120px로 줄여 한 화면에 4~5개.
+                1줄 = ★·이름·번호·[전화], 2줄 = 상태(한 번 누르면 변경)·신규·부재·일정·날짜, 3줄 = 유형·사무실·담당·[메모] */}
+            <div className="md:hidden space-y-2 p-2.5">
+                {cases.map((c) => {
                     const partner = partners.find(p => p.partnerId === c.partnerId);
-                    const warnings = getCaseWarnings(c, partner);
+                    const overdue = getOverdueReminder(c.reminders);
+                    const upcoming = overdue ? null : getNextUpcomingReminder(c.reminders);
+                    const isMissedCard = c.status === missedCallStatus;
+                    const memoList = Array.isArray(c.specialMemo) ? c.specialMemo.filter(m => !m.content.startsWith('[상태변경]')) : [];
                     return (
-                        <div key={c.caseId} className={`bg-card border border-border p-4 rounded-xl flex flex-col gap-2 relative shadow-2xs ${c.isStarred ? 'ring-1 ring-amber-500/30' : ''}`}>
-                            <div className="flex justify-between items-start">
-                                <div className="flex items-center gap-2 relative">
-                                    {/* Star Toggle (Mobile) */}
-                                    <button
-                                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggleStar(c.caseId, !!c.isStarred); }}
-                                        className={`p-0.5 transition-all active:scale-125 ${c.isStarred ? 'text-amber-500' : 'text-muted-foreground hover:text-foreground'}`}
-                                        title={c.isStarred ? '중요 표시 해제' : '중요 표시'}
-                                    >
-                                        <Star size={16} strokeWidth={1.75} fill={c.isStarred ? 'currentColor' : 'none'} />
-                                    </button>
-                                    {/* [NEW] Mobile Status with Long Press to Change */}
-                                    <div
-                                        className="relative"
-                                        ref={openDropdownId === `mobile_${c.caseId}` ? dropdownRef : null}
-                                    >
-                                        <HoverCheckTooltip
-                                            trigger={
-                                                <button
-                                                    className={`px-2 py-0.5 rounded text-xs font-bold ${c.status === '진행불가' || c.status === '고객취소' ? 'bg-red-100 text-red-700' : STATUS_COLOR_MAP[c.status] || 'bg-blue-100 text-blue-700'}`}
-                                                    onTouchStart={(e) => {
-                                                        const timer = setTimeout(() => {
-                                                            setOpenDropdownId(`mobile_${c.caseId}`);
-                                                        }, 500); // 500ms long press
-                                                        (e.target as any)._longPressTimer = timer;
-                                                    }}
-                                                    onTouchEnd={(e) => {
-                                                        if ((e.target as any)._longPressTimer) {
-                                                            clearTimeout((e.target as any)._longPressTimer);
-                                                        }
-                                                    }}
-                                                    onTouchMove={(e) => {
-                                                        if ((e.target as any)._longPressTimer) {
-                                                            clearTimeout((e.target as any)._longPressTimer);
-                                                        }
-                                                    }}
-                                                >
-                                                    {c.status}
-                                                </button>
-                                            }
-                                            content={() => <StatusHistoryTooltipContent c={c} />}
-                                        />
-
-                                        {/* Mobile Status Change Dropdown */}
-                                        <AnimatePresence>
-                                            {openDropdownId === `mobile_${c.caseId}` && (
-                                                <motion.div
-                                                    initial={{ opacity: 0, y: -5 }}
-                                                    animate={{ opacity: 1, y: 0 }}
-                                                    exit={{ opacity: 0, y: -5 }}
-                                                    transition={{ duration: 0.15 }}
-                                                    className="absolute z-50 top-full left-0 mt-1 bg-card border border-border rounded-lg shadow-lg py-1 min-w-[140px] max-h-[250px] overflow-y-auto"
-                                                >
-                                                    <div className="px-2 py-1 text-xs text-muted-foreground border-b border-border flex justify-between items-center">
-                                                        <span>상태 변경</span>
-                                                        <button
-                                                            onClick={() => setOpenDropdownId(null)}
-                                                            className="text-muted-foreground hover:text-foreground"
-                                                        >✕</button>
-                                                    </div>
-                                                    {statuses.map((status) => (
-                                                        <button
-                                                            key={status}
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                if (status !== c.status) {
-                                                                    onStatusChange(c.caseId, status, c.status);
-                                                                }
-                                                                setOpenDropdownId(null);
-                                                            }}
-                                                            className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-2 ${status === c.status ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 font-medium' : 'text-gray-700 dark:text-gray-300'
-                                                                }`}
-                                                        >
-                                                            <span className={`w-2 h-2 rounded-full ${STATUS_COLOR_MAP[status]?.split(' ')[0] || 'bg-gray-300'}`}></span>
-                                                            {status}
-                                                            {status === c.status && <span className="ml-auto text-blue-500">✓</span>}
-                                                        </button>
-                                                    ))}
-                                                </motion.div>
-                                            )}
-                                        </AnimatePresence>
-                                    </div>
-                                    {c.isNew && <span className="text-xs bg-red-500 text-white px-1.5 py-0.5 rounded-full animate-pulse">NEW</span>}
-                                    {c.status === '사무장 접수' && onOpenParalegalModal && (
-                                        <button
-                                            onClick={(e) => { e.preventDefault(); e.stopPropagation(); onOpenParalegalModal(c); }}
-                                            className="px-2 py-0.5 rounded text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1 shadow-xs active:scale-95"
+                        <div key={c.caseId} className={`bg-card border border-border px-3 py-2 rounded-xl flex flex-col gap-1 relative shadow-2xs ${c.isStarred ? 'ring-1 ring-amber-500/30' : ''}`}>
+                            {/* 1줄: 별 · 이름 · 통화 기록 · 번호 · 전화 */}
+                            <div className="flex items-center gap-2 min-w-0">
+                                <button
+                                    type="button"
+                                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggleStar(c.caseId, !!c.isStarred); }}
+                                    className={`-ml-1 w-8 h-8 flex items-center justify-center shrink-0 transition-colors ${c.isStarred ? 'text-amber-500' : 'text-muted-foreground'}`}
+                                    aria-label={c.isStarred ? '중요 표시 해제' : '중요 표시'}
+                                >
+                                    <Star size={17} strokeWidth={1.75} fill={c.isStarred ? 'currentColor' : 'none'} aria-hidden="true" />
+                                </button>
+                                <Link
+                                    to={`/case/${c.caseId}`}
+                                    onClick={(e) => { if (onOpenDrawer && !e.ctrlKey && !e.metaKey) { e.preventDefault(); onOpenDrawer(c); } }}
+                                    className="font-bold text-base text-foreground hover:text-primary truncate min-w-0"
+                                >
+                                    {getDisplayName(c.customerName, c.caseId)}
+                                </Link>
+                                {c.isArchived && (
+                                    <span className="text-xs bg-muted text-muted-foreground border border-border px-1.5 py-0.5 rounded-md font-medium shrink-0" title={c.archivedReason || '보관됨'}>
+                                        보관
+                                    </span>
+                                )}
+                                <HoverCheckTooltip
+                                    mobileAlign="left"
+                                    trigger={
+                                        <span
+                                            role="button"
+                                            aria-label="통화·문자 기록 보기"
+                                            className={`w-7 h-7 shrink-0 flex items-center justify-center rounded-full cursor-pointer ${
+                                                shouldShowRedHistory(c.phone, c.status)
+                                                    ? 'bg-red-50 dark:bg-red-900/30 text-red-500 dark:text-red-400'
+                                                    : 'bg-blue-50 dark:bg-blue-900/30 text-blue-500 dark:text-blue-400'
+                                            }`}
                                         >
-                                            <Scale size={11} />
-                                            <span>사무장 심사</span>
+                                            <History size={14} aria-hidden="true" />
+                                        </span>
+                                    }
+                                    content={() => <CommunicationHistoryTooltipContent phone={c.phone} />}
+                                />
+                                <div className="ml-auto flex items-center gap-1 shrink-0">
+                                    <button
+                                        type="button"
+                                        onClick={(e) => handlePhoneClick(e, c.customerName, c.phone, c.caseId)}
+                                        className="text-sm font-semibold text-primary tabular-nums whitespace-nowrap"
+                                    >{getDisplayPhone(c.phone, c.caseId)}</button>
+                                    {isMaskingEnabled && !unmaskedCases.has(c.caseId) && (
+                                        <button
+                                            type="button"
+                                            onClick={(e) => handleUnmask(e, c.caseId)}
+                                            className="w-7 h-7 flex items-center justify-center text-muted-foreground rounded hover:bg-muted"
+                                            aria-label="번호 보기 (열람 기록 남김)"
+                                        >
+                                            <Eye size={14} aria-hidden="true" />
                                         </button>
                                     )}
+                                    <button
+                                        type="button"
+                                        onClick={(e) => handlePhoneClick(e, c.customerName, c.phone, c.caseId)}
+                                        className="w-9 h-9 flex items-center justify-center bg-primary text-primary-foreground rounded-full active:scale-95 transition-transform"
+                                        aria-label={`${getDisplayName(c.customerName, c.caseId)}에게 전화`}
+                                    >
+                                        <Phone size={17} aria-hidden="true" />
+                                    </button>
                                 </div>
-                                <span className="text-xs text-gray-500 dark:text-gray-400">{safeFormat(c.createdAt, 'MM-dd')}</span>
                             </div>
 
-                            <div className="flex justify-between items-center mt-1">
-                                <div className="flex items-center gap-2">
-                                    <Link to={`/case/${c.caseId}`} onClick={(e) => { if (onOpenDrawer && !e.ctrlKey && !e.metaKey) { e.preventDefault(); onOpenDrawer(c); } }} className="font-semibold text-lg text-foreground hover:text-primary">
-                                        {getDisplayName(c.customerName, c.caseId)}
-                                    </Link>
-                                    {c.isArchived && (
-                                        <span className="text-[10px] bg-muted text-muted-foreground border border-border px-1.5 py-0.5 rounded-md font-medium" title={c.archivedReason || '보관됨'}>
-                                            보관
-                                        </span>
-                                    )}
-                                    <HoverCheckTooltip
-                                        mobileAlign="left"
-                                        trigger={
-                                            <div className={`p-1.5 rounded-full cursor-pointer transition-colors ${
-                                                shouldShowRedHistory(c.phone, c.status)
-                                                    ? 'bg-red-50 dark:bg-red-900/30 active:bg-red-100 dark:active:bg-red-800'
-                                                    : 'bg-blue-50 dark:bg-blue-900/30 active:bg-blue-100 dark:active:bg-blue-800'
-                                            }`}>
-                                                <History size={16} className={shouldShowRedHistory(c.phone, c.status) ? 'text-red-500 dark:text-red-400' : 'text-blue-500 dark:text-blue-400'} />
-                                            </div>
-                                        }
-                                        content={() => <CommunicationHistoryTooltipContent phone={c.phone} />}
-                                    />
-                                </div>
-                                <div className="flex flex-col items-end gap-1">
-                                    <div className="flex items-center gap-1.5">
-                                        <button
-                                            onClick={(e) => handlePhoneClick(e, c.customerName, c.phone, c.caseId)}
-                                            className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline active:text-blue-800 transition-colors"
-                                        >{getDisplayPhone(c.phone, c.caseId)}</button>
-                                        {isMaskingEnabled && !unmaskedCases.has(c.caseId) && (
-                                            <button
-                                                type="button"
-                                                onClick={(e) => handleUnmask(e, c.caseId)}
-                                                className="p-1 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-600 dark:text-blue-400 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                                                title="마스킹 해제 (열람 기록 남김)"
+                            {/* 2줄: 상태 · 신규 · 사무장 심사 · 부재 · 일정 · 접수일 */}
+                            <div className="flex items-center gap-1.5 flex-wrap min-w-0 [&>*]:shrink-0">
+                                <div className="relative" ref={openDropdownId === `mobile_${c.caseId}` ? dropdownRef : null}>
+                                    <button
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); setOpenDropdownId(openDropdownId === `mobile_${c.caseId}` ? null : `mobile_${c.caseId}`); }}
+                                        aria-haspopup="listbox"
+                                        aria-expanded={openDropdownId === `mobile_${c.caseId}`}
+                                        className={`h-7 px-2 rounded-md text-xs font-bold inline-flex items-center gap-0.5 ${c.status === '진행불가' || c.status === '고객취소' ? 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300' : STATUS_COLOR_MAP[c.status] || 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300'}`}
+                                    >
+                                        {c.status} <span aria-hidden="true" className="opacity-60">▾</span>
+                                    </button>
+                                    <AnimatePresence>
+                                        {openDropdownId === `mobile_${c.caseId}` && (
+                                            <motion.div
+                                                initial={{ opacity: 0, y: -5 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                exit={{ opacity: 0, y: -5 }}
+                                                transition={{ duration: 0.15 }}
+                                                role="listbox"
+                                                aria-label="상태 바꾸기"
+                                                className="absolute z-50 top-full left-0 mt-1 bg-card border border-border rounded-lg shadow-lg py-1 min-w-[160px] max-h-[280px] overflow-y-auto"
                                             >
-                                                <Eye size={13} />
-                                            </button>
+                                                <div className="px-3 py-1.5 text-xs text-muted-foreground border-b border-border flex justify-between items-center">
+                                                    <span>상태 바꾸기</span>
+                                                    <button type="button" onClick={() => setOpenDropdownId(null)} aria-label="닫기" className="w-7 h-7 flex items-center justify-center text-muted-foreground">✕</button>
+                                                </div>
+                                                {statuses.map((status) => (
+                                                    <button
+                                                        key={status}
+                                                        type="button"
+                                                        role="option"
+                                                        aria-selected={status === c.status}
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            if (status !== c.status) {
+                                                                onStatusChange(c.caseId, status, c.status);
+                                                            }
+                                                            setOpenDropdownId(null);
+                                                        }}
+                                                        className={`w-full text-left px-3 h-10 text-sm hover:bg-muted transition-colors flex items-center gap-2 ${status === c.status ? 'bg-primary/10 text-primary font-semibold' : 'text-foreground'}`}
+                                                    >
+                                                        <span className={`w-2 h-2 rounded-full ${STATUS_COLOR_MAP[status]?.split(' ')[0] || 'bg-gray-300'}`}></span>
+                                                        {status}
+                                                        {status === c.status && <span className="ml-auto">✓</span>}
+                                                    </button>
+                                                ))}
+                                            </motion.div>
                                         )}
-                                    </div>
-
-                                    {/* [Mobile] Missed Call Management */}
-                                    {c.status === missedCallStatus && (
-                                        <div className="flex items-center gap-1.5">
-                                            <button
-                                                onClick={(e) => onMissedCall(e, c)}
-                                                className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-bold border transition-all shadow-sm ${isOverdueMissedCall(c, missedCallStatus, missedCallIntervalTiers)
-                                                    ? 'bg-red-50 border-red-200 text-red-600 animate-pulse ring-1 ring-red-100'
-                                                    : 'bg-white border-orange-200 text-orange-600 hover:bg-orange-50'
-                                                    }`}
-                                            >
-                                                <PhoneMissed size={12} />
-                                                <span>부재 +{c.missedCallCount || 0}</span>
-                                            </button>
-                                            <span className="text-xs text-gray-500 font-mono">
-                                                {safeFormat(c.lastMissedCallAt, 'MM.dd HH:mm')}
-                                            </span>
-                                        </div>
-                                    )}
+                                    </AnimatePresence>
                                 </div>
+                                {c.isNew && <span className="h-6 inline-flex items-center text-xs font-bold bg-red-500 text-white px-1.5 rounded-md">신규</span>}
+                                {c.status === '사무장 접수' && onOpenParalegalModal && (
+                                    <button
+                                        type="button"
+                                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); onOpenParalegalModal(c); }}
+                                        className="h-7 px-2 rounded-md text-xs font-bold bg-indigo-600 text-white inline-flex items-center gap-1 active:scale-95"
+                                    >
+                                        <Scale size={11} aria-hidden="true" />
+                                        <span>사무장 심사</span>
+                                    </button>
+                                )}
+                                {isMissedCard && (
+                                    <button
+                                        type="button"
+                                        onClick={(e) => onMissedCall(e, c)}
+                                        className={`h-7 px-2 rounded-md text-xs font-bold border inline-flex items-center gap-1 ${isOverdueMissedCall(c, missedCallStatus, missedCallIntervalTiers)
+                                            ? 'bg-red-50 border-red-200 text-red-600 dark:bg-red-500/15 dark:border-red-500/30 dark:text-red-300'
+                                            : 'bg-card border-orange-200 text-orange-600 dark:border-orange-500/30 dark:text-orange-300'
+                                            }`}
+                                        title={c.lastMissedCallAt ? `마지막 부재 ${safeFormat(c.lastMissedCallAt, 'MM.dd HH:mm')}` : undefined}
+                                    >
+                                        <PhoneMissed size={12} aria-hidden="true" />
+                                        <span>부재 +{c.missedCallCount || 0}</span>
+                                    </button>
+                                )}
+                                {overdue && (
+                                    <span className="h-6 inline-flex items-center text-xs px-1.5 rounded-md bg-red-50 text-red-700 font-semibold dark:bg-red-900/30 dark:text-red-300 tabular-nums">지난 일정 {overdue.datetime.slice(5)}</span>
+                                )}
+                                {upcoming && (
+                                    <span className="h-6 inline-flex items-center gap-1 text-xs px-1.5 rounded-md bg-amber-50 text-amber-800 font-semibold dark:bg-amber-500/15 dark:text-amber-300 tabular-nums">
+                                        ⏰ {upcoming.datetime.slice(5)}{(c.reminders?.length || 0) > 1 ? ` +${(c.reminders?.length || 0) - 1}` : ''}
+                                    </span>
+                                )}
                             </div>
 
-                            {/* [Mobile] 지난 일정 */}
-                            {(() => {
-                                const o = getOverdueReminder(c.reminders);
-                                return o ? <div className="mt-1 w-fit text-xs px-2 py-0.5 rounded bg-red-50 text-red-700 font-semibold dark:bg-red-900/30 dark:text-red-300">지난 일정 {o.datetime.slice(5)}</div> : null;
-                            })()}
-                            {memberName && (
-                                <div className={`text-xs ${c.assignedUserId ? 'text-slate-500' : 'text-orange-500'}`}>{c.assignedUserId ? `담당 ${memberName(c.assignedUserId) || '?'}` : '미배정'}</div>
-                            )}
-
-                            {/* [Mobile] Reminder Info */}
-                            {(() => {
-                                const nextReminder = getNextUpcomingReminder(c.reminders);
-                                if (!nextReminder) return null;
-                                return (
-                                    <div className="mt-1">
-                                        <HoverCheckTooltip
-                                            mobileAlign="left"
-                                            trigger={
-                                                <div className="flex items-center gap-1.5 p-1 px-2 bg-yellow-50 dark:bg-yellow-900/30 rounded border border-yellow-100 dark:border-yellow-900/50 w-fit">
-                                                    {(() => {
-                                                        const rType = nextReminder.type || '통화';
-                                                        if (rType === '통화') return <Phone size={12} className="text-blue-600" />;
-                                                        if (rType === '출장미팅') return <Briefcase size={12} className="text-green-600" />;
-                                                        if (rType === '방문미팅') return <MapPin size={12} className="text-purple-600" />;
-                                                        return <MoreHorizontal size={12} className="text-gray-600" />;
-                                                    })()}
-                                                    <span className="text-xs font-bold text-yellow-800 dark:text-yellow-300">
-                                                        {nextReminder.datetime}
-                                                    </span>
-                                                    {(c.reminders?.length || 0) > 1 && (
-                                                        <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full border border-border">
-                                                            +{((c.reminders?.length || 0) - 1)}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            }
-                                            content={
-                                                <div className="space-y-2 max-h-60 overflow-y-auto">
-                                                    <p className="font-bold text-gray-200 border-b border-gray-600 pb-1 sticky top-0 bg-gray-900/90">리마인더 일정</p>
-                                                    {c.reminders?.map((reminder, idx) => (
-                                                        <div key={idx} className="text-xs border-b border-gray-700 last:border-0 pb-1.5 mb-1.5">
-                                                            <p className="text-gray-600 dark:text-gray-300 font-medium">{reminder.datetime}</p>
-                                                            {reminder.content && (
-                                                                <p className="text-gray-500 dark:text-gray-400 mt-0.5 pl-1 border-l-2 border-gray-600">
-                                                                    {reminder.content}
-                                                                </p>
-                                                            )}
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            }
-                                        />
-                                    </div>
-                                );
-                            })()}
-
-                            <div className="flex justify-between items-center mt-2 pt-2 border-t border-border gap-2">
-                                <div className="text-[11px] text-muted-foreground truncate min-w-0">
+                            {/* 3줄: 유형 · 사무실 · 담당 · 최근 메모 · (휴지통/보관함 버튼) */}
+                            <div className="flex items-center gap-2 min-w-0">
+                                <div className="text-xs text-muted-foreground truncate min-w-0 flex-1">
+                                    <span className="tabular-nums">{safeFormat(c.createdAt, 'MM-dd')} · </span>
                                     <span>{c.caseType}{showInboundPath && c.inboundPath ? ` · ${c.inboundPath}` : ''}</span>
                                     {partner && <span> · {getPartnerDisplayName(partner, showRealPartnerName)}</span>}
+                                    {memberName && (
+                                        <span className={c.assignedUserId ? '' : 'text-orange-500 font-semibold'}> · {c.assignedUserId ? `담당 ${memberName(c.assignedUserId) || '?'}` : '미배정'}</span>
+                                    )}
                                 </div>
-                                <div className="flex gap-1.5 shrink-0">
-                                    <button onClick={(e) => handlePhoneClick(e, c.customerName, c.phone, c.caseId)} className="p-2 bg-primary/10 text-primary rounded-full hover:bg-primary/20 active:scale-95 transition-all">
-                                        <Phone size={15} />
-                                    </button>
-                                    <HoverCheckTooltip
-                                        mobileAlign="right"
-                                        trigger={
-                                            <button className="p-2 bg-muted text-foreground rounded-full hover:bg-muted/80">
-                                                <MessageSquare size={15} />
-                                            </button>
-                                        }
-                                        content={
-                                            <div className="space-y-2 max-h-60 overflow-y-auto">
-                                                <p className="font-bold text-gray-600 dark:text-gray-300 border-b border-gray-600 pb-1">최근 상담 내역</p>
-                                                {c.specialMemo && Array.isArray(c.specialMemo) && c.specialMemo.filter(m => !m.content.startsWith('[상태변경]')).length > 0 ? (
-                                                    c.specialMemo
-                                                        .filter(m => !m.content.startsWith('[상태변경]'))
-                                                        .slice(0, 5)
-                                                        .map((m, i) => (
-                                                            <div key={i} className="text-xs leading-relaxed border-b border-gray-700 last:border-0 pb-1">
-                                                                <span className="text-blue-300 mr-1">[{(m.createdAt || (m as any).datetime)?.split('T')[0]?.split(' ')[0] || ''}]</span>
-                                                                {m.content}
-                                                            </div>
-                                                        ))
-                                                ) : (
-                                                    <span className="text-gray-500 italic">상담 내역 없음</span>
-                                                )}
-                                            </div>
-                                        }
-                                    />
-                                    {viewMode === 'trash' ? (
-                                        <>
-                                            <button
-                                                onClick={(e) => onRestore(c.caseId, e)}
-                                                className="p-2 bg-green-100 text-green-600 rounded-full hover:bg-green-200 transition-colors"
-                                                title="복구"
-                                            >
-                                                <Sparkles size={16} />
-                                            </button>
-                                            <button
-                                                onClick={(e) => onDelete(c.caseId, e)}
-                                                className="p-2 bg-red-100 text-red-600 rounded-full hover:bg-red-200 transition-colors"
-                                                title="영구 삭제"
-                                            >
-                                                <Trash2 size={16} />
-                                            </button>
-                                        </>
-                                    ) : viewMode === 'archived' ? (
-                                        <>
-                                            <button
-                                                onClick={(e) => onRestore(c.caseId, e)}
-                                                className="p-2 bg-purple-100 text-purple-600 rounded-full hover:bg-purple-200 transition-colors"
-                                                title="활성 리드로 복원"
-                                            >
-                                                <Sparkles size={16} />
-                                            </button>
-                                            <button
-                                                onClick={(e) => onDelete(c.caseId, e)}
-                                                className="p-2 bg-red-100 text-red-600 rounded-full hover:bg-red-200 transition-colors"
-                                                title="휴지통으로 이동"
-                                            >
-                                                <Trash2 size={16} />
-                                            </button>
-                                        </>
-                                    ) : null}
-                                </div>
+                                <HoverCheckTooltip
+                                    mobileAlign="right"
+                                    trigger={
+                                        <span role="button" aria-label="최근 상담 메모 보기" className="h-7 px-2 inline-flex items-center gap-1 rounded-md bg-muted text-foreground text-xs font-medium shrink-0 cursor-pointer">
+                                            <StickyNote size={13} aria-hidden="true" /> 메모{memoList.length ? ` ${memoList.length}` : ''}
+                                        </span>
+                                    }
+                                    content={
+                                        <div className="space-y-2 max-h-60 overflow-y-auto">
+                                            <p className="font-bold text-gray-200 border-b border-gray-600 pb-1">최근 상담 메모</p>
+                                            {memoList.length > 0 ? (
+                                                memoList.slice(0, 5).map((m, i) => (
+                                                    <div key={i} className="text-xs leading-relaxed border-b border-gray-700 last:border-0 pb-1">
+                                                        <span className="text-blue-300 mr-1">[{(m.createdAt || (m as any).datetime)?.split('T')[0]?.split(' ')[0] || ''}]</span>
+                                                        {m.content}
+                                                    </div>
+                                                ))
+                                            ) : (
+                                                <span className="text-gray-400 italic">상담 메모 없음</span>
+                                            )}
+                                        </div>
+                                    }
+                                />
+                                {viewMode === 'trash' ? (
+                                    <>
+                                        <button type="button" onClick={(e) => onRestore(c.caseId, e)} className="w-9 h-9 flex items-center justify-center bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300 rounded-full" aria-label="복구">
+                                            <Sparkles size={15} aria-hidden="true" />
+                                        </button>
+                                        <button type="button" onClick={(e) => onDelete(c.caseId, e)} className="w-9 h-9 flex items-center justify-center bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-300 rounded-full" aria-label="영구 삭제">
+                                            <Trash2 size={15} aria-hidden="true" />
+                                        </button>
+                                    </>
+                                ) : viewMode === 'archived' ? (
+                                    <>
+                                        <button type="button" onClick={(e) => onRestore(c.caseId, e)} className="w-9 h-9 flex items-center justify-center bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300 rounded-full" aria-label="활성 리드로 복원">
+                                            <Sparkles size={15} aria-hidden="true" />
+                                        </button>
+                                        <button type="button" onClick={(e) => onDelete(c.caseId, e)} className="w-9 h-9 flex items-center justify-center bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-300 rounded-full" aria-label="휴지통으로 이동">
+                                            <Trash2 size={15} aria-hidden="true" />
+                                        </button>
+                                    </>
+                                ) : null}
                             </div>
                         </div>
                     );
@@ -748,7 +672,7 @@ export const CaseListTable: React.FC<CaseListTableProps> = ({
                                                 <th className="px-2 w-[3%] text-center whitespace-nowrap">
                                                     <Star size={14} strokeWidth={1.75} className="inline text-muted-foreground" />
                                                 </th>
-                                                <th className="px-3.5 w-[14%] whitespace-nowrap">유형/경로/거래처</th>
+                                                <th className="px-3.5 w-[14%] whitespace-nowrap">유형/경로/사무실</th>
                                                 <th className="px-3.5 w-[12%] whitespace-nowrap">고객명</th>
                                                 <th className="px-3.5 w-[13%] whitespace-nowrap">연락처</th>
                                                 <th className="px-3.5 w-[13%] whitespace-nowrap">상태</th>
@@ -813,7 +737,7 @@ export const CaseListTable: React.FC<CaseListTableProps> = ({
                                                                     <span className="truncate max-w-[90px] inline-block align-bottom" title={c.customerName}>
                                                                         {getDisplayName(c.customerName, c.caseId)}
                                                                     </span>
-                                                                    {c.isNew && <span className="text-[10px] font-semibold bg-[#0073ea]/15 text-[#0073ea] border border-[#0073ea]/30 px-1.5 py-0.2 rounded-[4px] flex-shrink-0">NEW</span>}
+                                                                    {c.isNew && <span className="text-xs font-semibold bg-primary/15 text-primary border border-primary/30 px-1.5 py-0.5 rounded-[4px] flex-shrink-0">신규</span>}
                                                                     {c.isArchived && <span className="text-[10px] bg-muted text-muted-foreground border border-border px-1.5 py-0.2 rounded-[4px] flex-shrink-0 font-medium" title={c.archivedReason || '보관됨'}>보관</span>}
                                                                 </Link>
                                                                 <HoverCheckTooltip

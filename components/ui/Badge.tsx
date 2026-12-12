@@ -69,7 +69,7 @@ export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
 );
 Badge.displayName = 'Badge';
 
-/* ── CRM 케이스 상태 → Badge variant 매핑 ── */
+/* ── CRM 리드 상태 → Badge variant 매핑 ── */
 export const STATUS_BADGE_MAP: Record<string, VariantProps<typeof badgeVariants>['variant']> = {
   '계약확정': 'green',
   '상담진행': 'blue',

@@ -337,7 +337,7 @@ const ActiveCallPopup: React.FC = () => {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 20, scale: 0.95 }}
                 transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-                className="fixed bottom-20 md:bottom-6 right-4 z-[9990] bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden w-[380px]"
+                className="fixed bottom-20 md:bottom-6 right-4 z-[9990] bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden w-[min(380px,calc(100vw-2rem))]"
             >
                 {/* 상단 바 */}
                 <div className={`px-4 py-3 flex items-center justify-between ${getHeaderGradient()}`}>

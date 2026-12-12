@@ -63,7 +63,7 @@ export default function AgentPerformancePanel() {
   // 상세 보기 모달 (특정 상담원의 계약 종류별 인센티브 내역)
   const [selectedAgentBreakdown, setSelectedAgentBreakdown] = useState<AgentPerformanceKPI | null>(null);
 
-  // 전체 케이스 데이터 (정밀 계약 종류별 집계용)
+  // 전체 리드 데이터 (정밀 계약 종류별 집계용)
   const { data: allCases = [] } = useQuery({ queryKey: ['cases'], queryFn: fetchCases });
 
   // 현재 정산 회차 정보 계산

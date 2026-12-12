@@ -72,7 +72,7 @@ export const CaseDetailPersonalInfo: React.FC<CaseDetailPersonalInfoProps> = ({
             </div>
 
             <div className={FIELD_GRID}>
-                <Field label="거래처 (법률사무소)" htmlFor={partnerId} className="col-span-1 md:col-span-2">
+                <Field label="사무실" htmlFor={partnerId} className="col-span-1 md:col-span-2">
                     <div className="relative">
                         <LeadSelect
                             id={partnerId}
@@ -82,13 +82,13 @@ export const CaseDetailPersonalInfo: React.FC<CaseDetailPersonalInfoProps> = ({
                             value={c.partnerId}
                             onChange={e => onUpdate('partnerId', e.target.value)}
                         >
-                            <option value="">거래처를 선택하세요</option>
+                            <option value="">사무실을 선택하세요</option>
                             {partners.map(p => <option key={p.partnerId} value={p.partnerId}>{getPartnerDisplayName(p, showRealPartnerName)}</option>)}
                         </LeadSelect>
                         <Building className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" size={15} aria-hidden />
                     </div>
                     {!partnerKnown && c.partnerId && (
-                        <p className="text-xs text-destructive mt-1">⚠️ 등록되지 않은 거래처({c.partnerId})입니다.</p>
+                        <p className="text-xs text-destructive mt-1">⚠️ 등록되지 않은 사무실({c.partnerId})입니다.</p>
                     )}
                 </Field>
 

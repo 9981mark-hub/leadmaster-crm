@@ -1,7 +1,7 @@
 /**
- * AutoDialDashboard.tsx — 차세대 스마트 오토콜(v4.0) 및 배치 통합 대시보드
+ * AutoDialDashboard.tsx — 차세대 자동 전화(v4.0) 및 배치 통합 대시보드
  * 
- * 1. v4.0 메인 탭: 오토콜 캠페인 중앙 관리, 상담원 일일 배정, 실시간 플로어 전광판, 상담원 몰입형 HUD
+ * 1. v4.0 메인 탭: 자동 전화 캠페인 중앙 관리, 상담원 일일 배정, 실시간 플로어 전광판, 상담원 몰입형 HUD
  * 2. v1.0 레거시 탭: 부재건 수집, 엑셀 업로드, OCR 수집 등 수동 배치 목록 호환 보존
  */
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -81,7 +81,7 @@ const AutoDialDashboard: React.FC = () => {
       }
     } catch (error) {
       console.error('Failed to load autodial data:', error);
-      showToast('오토콜 데이터를 불러오는데 실패했습니다.', 'error');
+      showToast('자동 전화 데이터를 불러오는데 실패했습니다.', 'error');
     } finally {
       setLoading(false);
     }
@@ -211,20 +211,16 @@ const AutoDialDashboard: React.FC = () => {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-card text-card-foreground p-5 sm:p-6 rounded-xl border border-border shadow-xs">
         <div>
           <div className="hidden sm:flex items-center gap-2 mb-1.5">
-            <span className="text-2xs px-2 py-0.5 rounded font-semibold tracking-tight bg-primary/10 text-primary border border-primary/20 flex items-center gap-1">
-              <Sparkles size={11} strokeWidth={1.75} className="text-primary" />
-              AUTO-DIALER v4.0
-            </span>
             <span className="text-2xs text-muted-foreground font-medium">
-              관리자 전용 캠페인 배정 & 실시간 플로어 관제탑
+              관리자 전용 · 캠페인 나누기 · 지금 통화 현황
             </span>
           </div>
           <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
             <PhoneCall className="w-5 h-5 sm:w-6 sm:h-6 text-primary shrink-0" strokeWidth={1.75} />
-            <span>오토콜 관제 센터</span>
+            <span>자동 전화</span>
           </h1>
           <p className="hidden sm:block text-muted-foreground mt-0.5 text-xs max-w-xl leading-relaxed">
-            상담원별 일일 타깃 DB 할당, 7초 연속 발신 템포 제어, 플로어 실시간 통화 현황을 중앙에서 관제합니다.
+            상담원별 오늘 걸 리드를 나눠 주고, 통화 사이 쉬는 시간을 정하고, 지금 통화 현황을 봅니다.
           </p>
         </div>
 
@@ -235,22 +231,22 @@ const AutoDialDashboard: React.FC = () => {
             type="button"
             onClick={() => navigate('/lite')}
             className="h-9 sm:h-8 px-2.5 sm:px-3 bg-muted hover:bg-muted/80 text-foreground border border-border rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-            title="상담원 간편 콜 & 오토콜 통합 워크스페이스로 이동"
+            title="상담원 간편 콜 & 자동 전화 통합 워크스페이스로 이동"
           >
             <Zap size={13} strokeWidth={1.75} className="text-amber-500 shrink-0" />
             <span className="sm:hidden">간편콜</span>
             <span className="hidden sm:inline">간편콜 워크스페이스</span>
           </button>
 
-          {/* 상담원: 오토콜 HUD 직접 시작 버튼 */}
+          {/* 상담원: 자동 전화 HUD 직접 시작 버튼 */}
           <button
             type="button"
             onClick={() => setViewMode('agent_hud')}
             className="h-9 sm:h-8 px-2.5 sm:px-3.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-medium shadow-2xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
           >
             <Headphones size={14} strokeWidth={1.75} className="shrink-0" />
-            <span className="sm:hidden">오토콜 실행</span>
-            <span className="hidden sm:inline">나의 오토콜 런타임</span>
+            <span className="sm:hidden">자동 전화 실행</span>
+            <span className="hidden sm:inline">내 자동 전화 시작</span>
           </button>
 
           {/* 관리자: 새 캠페인 생성 모달 버튼 */}
@@ -289,7 +285,7 @@ const AutoDialDashboard: React.FC = () => {
           }`}
         >
           <LayoutDashboard size={14} strokeWidth={1.75} />
-          <span>캠페인 & 플로어 관제 (v4.0)</span>
+          <span>캠페인 · 지금 통화 현황</span>
           {campaigns.length > 0 && (
             <span className="px-1.5 py-0.2 rounded text-2xs font-mono bg-muted text-muted-foreground tabular-nums">
               {campaigns.length}
@@ -376,7 +372,7 @@ const AutoDialDashboard: React.FC = () => {
                 <PhoneCall size={22} strokeWidth={1.75} />
               </div>
               <h3 className="text-sm font-semibold text-foreground">
-                등록된 오토콜 캠페인이 없습니다
+                등록된 자동 전화 캠페인이 없습니다
               </h3>
               <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
                 상단의 <strong>[+ 캠페인 생성]</strong> 버튼을 눌러 오늘 투입할 리드와 상담원별 목표 콜수를 설정하세요.
@@ -404,7 +400,7 @@ const AutoDialDashboard: React.FC = () => {
         </div>
       )}
 
-      {/* 3-A-2. 직원 오토콜 누적 성과 & 평가(히스토리) 탭 */}
+      {/* 3-A-2. 직원 자동 전화 누적 성과 & 평가(히스토리) 탭 */}
       {mainTab === 'analytics_v4' && (
         <AutoDialAnalyticsPanel teamMembers={teamMembers} />
       )}

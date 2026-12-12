@@ -15,7 +15,7 @@ interface TaxRiskDashboardProps {
 export default function TaxRiskDashboardSection({ cases, batches, partners }: TaxRiskDashboardProps) {
     const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
-    // 1. 매출 누락 리스크: 정산(batch)은 되었으나 수임료(contractFee)가 0이거나 미입력된 케이스 (추정)
+    // 1. 매출 누락 리스크: 정산(batch)은 되었으나 수임료(contractFee)가 0이거나 미입력된 리드 (추정)
     const missingFeeCases = cases.filter(c => ['계약 완료', '1차 입금완료', '2차 입금완료'].includes(c.status) && (!c.contractFee || c.contractFee === 0));
 
     // 2. 프리랜서 원천세 누락 의심: 회사별 서버 원천세 기록(settings 'withholdingRecords')

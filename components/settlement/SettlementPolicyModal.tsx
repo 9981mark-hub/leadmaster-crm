@@ -92,7 +92,7 @@ export const SettlementPolicyModal: React.FC<SettlementPolicyModalProps> = ({
                 </span>
               </h2>
               <p className="text-xs text-muted-foreground mt-0.5">
-                거래처 수수료에서 회사 몫을 떼고 상담원에게 지급하는 분배 룰과 지급일을 설정합니다.
+                사무실 수수료에서 회사 몫을 떼고 상담원에게 지급하는 분배 룰과 지급일을 설정합니다.
               </p>
             </div>
           </div>
@@ -146,7 +146,7 @@ export const SettlementPolicyModal: React.FC<SettlementPolicyModalProps> = ({
                   />
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  거래처 수수료 총액에서 회사 N%를 떼고 나머지 (100-N)%를 상담원에게 지급합니다. (표준 정률제)
+                  사무실 수수료 총액에서 회사 N%를 떼고 나머지 (100-N)%를 상담원에게 지급합니다. (표준 정률제)
                 </p>
               </div>
 
@@ -275,7 +275,7 @@ export const SettlementPolicyModal: React.FC<SettlementPolicyModalProps> = ({
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
-                    예: 거래처 수수료가 120만원이면 회사가 30만원을 떼고 나머지 90만원을 상담원에게 지급합니다.
+                    예: 사무실 수수료가 120만원이면 회사가 30만원을 떼고 나머지 90만원을 상담원에게 지급합니다.
                   </p>
                 </div>
               )}
@@ -298,7 +298,7 @@ export const SettlementPolicyModal: React.FC<SettlementPolicyModalProps> = ({
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
-                    예: 거래처 수수료 금액과 관계없이 상담원에게는 수임 성공 1건당 15만원을 지급합니다.
+                    예: 사무실 수수료 금액과 관계없이 상담원에게는 수임 성공 1건당 15만원을 지급합니다.
                   </p>
                 </div>
               )}

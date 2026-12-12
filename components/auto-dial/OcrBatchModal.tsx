@@ -163,7 +163,7 @@ export default function OcrBatchModal({ isOpen, onClose, onCreated }: OcrBatchMo
         }))
       });
       
-      showToast('오토콜 배치가 생성되었습니다.', 'success');
+      showToast('자동 전화 배치가 생성되었습니다.', 'success');
       onCreated();
       onClose();
     } catch (error: any) {

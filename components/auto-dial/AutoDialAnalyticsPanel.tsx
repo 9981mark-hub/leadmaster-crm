@@ -140,7 +140,7 @@ export const AutoDialAnalyticsPanel: React.FC<AutoDialAnalyticsPanelProps> = ({ 
 
   const handleExportAgentExcel = () => {
     if (agentStats.length === 0) {
-      showToast('내보낼 오토콜 평가 데이터가 없습니다.', 'warning');
+      showToast('내보낼 자동 전화 평가 데이터가 없습니다.', 'warning');
       return;
     }
     const rows = agentStats.map(r => {
@@ -168,8 +168,8 @@ export const AutoDialAnalyticsPanel: React.FC<AutoDialAnalyticsPanelProps> = ({ 
         평균연결시간: fmtSec(r.avg_connected_seconds),
       };
     });
-    exportToExcel(`오토콜_직원성과평가_${fromDate}_${toDate}`, rows, '직원평가');
-    showToast('직원 오토콜 평가 엑셀이 다운로드되었습니다.', 'success');
+    exportToExcel(`자동 전화_직원성과평가_${fromDate}_${toDate}`, rows, '직원평가');
+    showToast('직원 자동 전화 평가 엑셀이 다운로드되었습니다.', 'success');
   };
 
   const hourlyMap = useMemo(() => {
@@ -290,12 +290,12 @@ export const AutoDialAnalyticsPanel: React.FC<AutoDialAnalyticsPanelProps> = ({ 
         </div>
       </div>
 
-      {/* 직원별 누적 오토콜 성과 및 평가 테이블 */}
+      {/* 직원별 누적 자동 전화 성과 및 평가 테이블 */}
       <div className="bg-card border border-border rounded-xl overflow-hidden">
         <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm font-bold text-foreground">
             <Users size={16} className="text-primary" />
-            <span>직원별 오토콜 누적 성과 & 평가 ({agentStats.length}명)</span>
+            <span>직원별 자동 전화 누적 성과 & 평가 ({agentStats.length}명)</span>
           </div>
           <span className="text-xs text-muted-foreground">완료율 · 연결률 · 수임 전환 기준</span>
         </div>
@@ -374,7 +374,7 @@ export const AutoDialAnalyticsPanel: React.FC<AutoDialAnalyticsPanelProps> = ({ 
               {!loading && agentStats.length === 0 && (
                 <tr>
                   <td colSpan={8} className="py-10 text-center text-muted-foreground">
-                    선택한 기간에 누적된 오토콜 평가 데이터가 없습니다.
+                    선택한 기간에 누적된 자동 전화 평가 데이터가 없습니다.
                   </td>
                 </tr>
               )}

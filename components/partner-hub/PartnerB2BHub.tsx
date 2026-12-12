@@ -55,7 +55,7 @@ export const PartnerB2BHub: React.FC<PartnerB2BHubProps> = ({
             });
         }
 
-        // 거래처 필터
+        // 사무실 필터
         if (selectedPartnerId !== 'all') {
             base = base.filter(c => c.partnerId === selectedPartnerId);
         }
@@ -68,7 +68,7 @@ export const PartnerB2BHub: React.FC<PartnerB2BHubProps> = ({
         return base;
     }, [cases, periodFilter, selectedPartnerId, selectedCaseType]);
 
-    // 거래처별 집계 매트릭스 데이터 생성
+    // 사무실별 집계 매트릭스 데이터 생성
     const partnerStats = useMemo(() => {
         const statsMap: Record<string, {
             partner: Partner;
@@ -95,7 +95,7 @@ export const PartnerB2BHub: React.FC<PartnerB2BHubProps> = ({
             };
         });
 
-        // 케이스 순회
+        // 리드 순회
         filteredCases.forEach(c => {
             const pid = c.partnerId;
             if (!pid || !statsMap[pid]) return;
@@ -172,7 +172,7 @@ export const PartnerB2BHub: React.FC<PartnerB2BHubProps> = ({
         };
     }, [partnerStats]);
 
-    // 차트 데이터 (상위 거래처 6개)
+    // 차트 데이터 (상위 사무실 6개)
     const chartData = useMemo(() => {
         return partnerStats.slice(0, 6).map(st => ({
             name: st.partner.name,
@@ -205,7 +205,7 @@ export const PartnerB2BHub: React.FC<PartnerB2BHubProps> = ({
                         <span>제휴 법률사무소 B2B 통합 실적 & 인센티브 관제</span>
                     </h2>
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                        거래처별 인계 건수, 수임 성공률(실력), TM 수령 인센티브 및 미수금을 한눈에 비교 분석합니다.
+                        사무실별 인계 건수, 수임 성공률(실력), TM 수령 인센티브 및 미수금을 한눈에 비교 분석합니다.
                     </p>
                 </div>
 
@@ -232,7 +232,7 @@ export const PartnerB2BHub: React.FC<PartnerB2BHubProps> = ({
                         ))}
                     </div>
 
-                    {/* 거래처 선택 */}
+                    {/* 사무실 선택 */}
                     <LeadSelect
                         value={selectedPartnerId}
                         onChange={(e) => setSelectedPartnerId(e.target.value)}
@@ -345,7 +345,7 @@ export const PartnerB2BHub: React.FC<PartnerB2BHubProps> = ({
                 </div>
             </div>
 
-            {/* 거래처별 종합 성적표 & 인센티브 랭킹 매트릭스 그리드 */}
+            {/* 사무실별 종합 성적표 & 인센티브 랭킹 매트릭스 그리드 */}
             <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
                 <div className="p-5 border-b border-gray-100 dark:border-gray-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                     <div>
@@ -538,7 +538,7 @@ export const PartnerB2BHub: React.FC<PartnerB2BHubProps> = ({
                                                                     {st.cases.filter(c => c.contractAt).length === 0 && (
                                                                         <tr>
                                                                             <td colSpan={6} className="py-6 text-center text-gray-500 dark:text-gray-400">
-                                                                                수임 완료된 케이스가 없습니다.
+                                                                                수임 완료된 리드가 없습니다.
                                                                             </td>
                                                                         </tr>
                                                                     )}
@@ -555,7 +555,7 @@ export const PartnerB2BHub: React.FC<PartnerB2BHubProps> = ({
                             {partnerStats.length === 0 && (
                                 <tr>
                                     <td colSpan={9} className="py-12 text-center text-gray-500 dark:text-gray-400">
-                                        등록된 제휴 법률사무소가 없습니다. 설정에서 거래처를 등록해주세요.
+                                        등록된 제휴 법률사무소가 없습니다. 설정에서 사무실을 등록해주세요.
                                     </td>
                                 </tr>
                             )}
@@ -564,16 +564,16 @@ export const PartnerB2BHub: React.FC<PartnerB2BHubProps> = ({
                 </div>
             </div>
 
-            {/* 비교 인터랙티브 차트 (상위 거래처 인계건 vs 수임건 vs 성공률) */}
+            {/* 비교 인터랙티브 차트 (상위 사무실 인계건 vs 수임건 vs 성공률) */}
             {chartData.length > 0 && (
                 <div className="bg-white dark:bg-gray-800 p-5 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
                     <h3 className="text-sm font-bold text-gray-800 dark:text-gray-100 mb-4 flex items-center justify-between">
                         <span className="flex items-center gap-2">
                             <TrendingUp size={18} className="text-indigo-600" />
-                            거래처별 인계 건수 대비 수임 전환율(성공률) 비교
+                            사무실별 인계 건수 대비 수임 전환율(성공률) 비교
                         </span>
                         <span className="text-xs text-gray-500 dark:text-gray-400 font-normal">
-                            성공률(선 그래프)이 높을수록 리드를 계약으로 잘 이끄는 우량 거래처입니다.
+                            성공률(선 그래프)이 높을수록 리드를 계약으로 잘 이끄는 우량 사무실입니다.
                         </span>
                     </h3>
 

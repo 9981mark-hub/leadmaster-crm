@@ -217,7 +217,7 @@ export default function IntegratedPnLTab({
               {periodLabel} 표준 경영 손익계산서 (P&L Waterfall)
             </h3>
             <p className="text-xs text-muted-foreground mt-1 font-mono">
-              거래처 수수료 매출에서 DB 구매 원가, 상담원 인센티브, 판매관리비를 단계별로 차감한 최종 손익 대장입니다.
+              사무실 수수료 매출에서 DB 구매 원가, 상담원 인센티브, 판매관리비를 단계별로 차감한 최종 손익 대장입니다.
             </p>
           </div>
           <button
@@ -238,7 +238,7 @@ export default function IntegratedPnLTab({
               </span>
               <div>
                 <div className="font-semibold text-foreground font-sans text-xs">총 수수료 매출 (Gross Revenue)</div>
-                <div className="text-2xs text-muted-foreground font-sans mt-0.5">이 기간에 지급 사유가 생긴 거래처 수수료 공급가 (부가세 ₩ {(s.totalVatWon || 0).toLocaleString()}원 별도 · 청구액 ₩ {(s.totalBilledWon || 0).toLocaleString()}원 · 이 기간 입금 ₩ {(s.collectedRevenueWon || 0).toLocaleString()}원 · 미수 ₩ {(s.outstandingRevenueWon || 0).toLocaleString()}원)</div>
+                <div className="text-2xs text-muted-foreground font-sans mt-0.5">이 기간에 지급 사유가 생긴 사무실 수수료 공급가 (부가세 ₩ {(s.totalVatWon || 0).toLocaleString()}원 별도 · 청구액 ₩ {(s.totalBilledWon || 0).toLocaleString()}원 · 이 기간 입금 ₩ {(s.collectedRevenueWon || 0).toLocaleString()}원 · 미수 ₩ {(s.outstandingRevenueWon || 0).toLocaleString()}원)</div>
               </div>
             </div>
             <div className="text-sm font-bold text-foreground font-mono tabular-nums shrink-0 ml-2">

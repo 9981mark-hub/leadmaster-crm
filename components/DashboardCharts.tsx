@@ -35,7 +35,7 @@ export const MonthlyTrendChart: React.FC<ChartProps> = ({ cases, isDark }) => {
             };
         });
 
-        // 휴지통 케이스 제외
+        // 휴지통 리드 제외
         const activeCases = cases.filter(c => c.status !== '휴지통');
 
         activeCases.forEach(c => {
@@ -105,7 +105,7 @@ export const MonthlyTrendChart: React.FC<ChartProps> = ({ cases, isDark }) => {
 export const StatusPieChart: React.FC<ChartProps> = ({ cases, isDark }) => {
     const data = useMemo(() => {
         const statusCounts: Record<string, number> = {};
-        // 휴지통 케이스 제외
+        // 휴지통 리드 제외
         const activeCases = cases.filter(c => c.status !== '휴지통');
         activeCases.forEach(c => {
             const status = c.status || '미분류';
