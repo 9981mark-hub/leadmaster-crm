@@ -159,6 +159,21 @@ export async function testMicrophone(deviceId: string | undefined, seconds: numb
   return { peak, label: track.label || '' };
 }
 
+/**
+ * 받아 적은 글자 정리: 중국어 감탄사(呃·嗯·啊…)는 한국어 소리로 바꾸고,
+ * 그래도 한자만 남은 줄은 버린다 (한국어 통화에 한자 줄이 나오지 않게).
+ */
+const FILLER_MAP: Record<string, string> = { '呃': '어', '嗯': '음', '啊': '아', '哦': '오', '唉': '아이고', '诶': '에', '欸': '에', '喂': '여보세요', '哎': '아', '嘿': '헤', '哈': '하', '嗯嗯': '음음' };
+export function cleanKoreanTranscript(text: string): string {
+  let t = String(text || '');
+  for (const [zh, ko] of Object.entries(FILLER_MAP)) t = t.split(zh).join(ko);
+  t = t.replace(/[。，、！？]/g, (m) => ({ '。': '.', '，': ',', '、': ',', '！': '!', '？': '?' } as Record<string, string>)[m] || m);
+  const han = (t.match(/[\u4e00-\u9fff]/g) || []).length;
+  const hangul = (t.match(/[\uac00-\ud7a3]/g) || []).length;
+  if (han > 0 && hangul === 0) return '';      // 한자만 있는 줄은 버림
+  return t.replace(/[\u4e00-\u9fff]+/g, '').replace(/\s{2,}/g, ' ').trim();
+}
+
 export class QwenRealtimeCall {
   private pc: RTCPeerConnection | null = null;
   private localStream: MediaStream | null = null;
@@ -361,7 +376,8 @@ export class QwenRealtimeCall {
           ? { format: { type: 'pcm', sample_rate: 24000 } }
           : { format: { type: 'pcm', sample_rate: 24000 }, voice: o.voice },
       },
-      input_audio_transcription: { model: 'qwen3-asr-flash-realtime' },
+      // 12-12: 언어를 안 주면 "어"를 중국어 "呃"로 받아 적음 → 한국어 고정
+      input_audio_transcription: { model: 'qwen3-asr-flash-realtime', language: 'ko' },
       turn_detection: o.vad === 'semantic_vad'
         ? { type: 'semantic_vad' }
         : { type: 'server_vad', threshold: 0.5, prefix_padding_ms: 300, silence_duration_ms: 800 },
@@ -455,12 +471,12 @@ export class QwenRealtimeCall {
       return;
     }
     if (/input_audio_transcription\.completed$/.test(type)) {
-      const t = String(ev?.transcript || '').trim();
+      const t = cleanKoreanTranscript(String(ev?.transcript || '').trim());
       if (t) this.cb.onTranscript?.({ speaker: 'agent', text: t, at: this.lastStopWall || Date.now() });
       return;
     }
     if (/^response\.(output_)?audio_transcript\.done$/.test(type) || type === 'response.text.done') {
-      const t = String(ev?.transcript ?? ev?.text ?? '').trim();
+      const t = cleanKoreanTranscript(String(ev?.transcript ?? ev?.text ?? '').trim());
       if (t) this.cb.onTranscript?.({ speaker: 'customer', text: t.replace(/^\s*\[[^\]]{1,6}\]\s*/, ''), at: this.responseStartWall || Date.now() });
       this.responseStartWall = 0;
       return;
