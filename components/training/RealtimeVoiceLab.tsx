@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PhoneCall, PhoneOff, RefreshCw, X, Radio, Mic, Volume2, Eye, EyeOff, Award, ChevronDown, ChevronUp } from 'lucide-react';
 import {
   QwenRealtimeCall, QWEN_VOICES, QwenVad, QwenUsage, QwenTranscriptLine, QwenDiag, estimateQwenCostUsd,
-  ClonedVoice, listClonedVoices, matchClonedVoice,
+  ClonedVoice, listClonedVoices, matchClonedVoice, testMicrophone,
 } from '../../services/qwenRealtime';
 import {
   TrainingPersona, TrainingMessage, TrainingReport, TrainingSessionRecord,
@@ -51,6 +51,22 @@ export const RealtimeVoiceLab: React.FC<Props> = ({ onClose }) => {
     } catch { /* 무시 */ }
   };
   useEffect(() => { void loadMics(); }, []);
+  const [micTesting, setMicTesting] = useState(false);
+  const [micTestResult, setMicTestResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const runMicTest = async () => {
+    setMicTesting(true); setMicTestResult(null);
+    try {
+      const r = await testMicrophone(micId || undefined, 5, setMicLevel);
+      await loadMics();
+      setMicTestResult(r.peak >= 0.02
+        ? { ok: true, text: `정상: ${r.label || '마이크'}에서 소리가 들어옵니다 (최대 ${r.peak.toFixed(3)})` }
+        : { ok: false, text: `소리가 거의 안 들어옵니다 (최대 ${r.peak.toFixed(3)}, ${r.label || '마이크'}). 마이크 목록에서 다른 장치를 고르거나, 윈도우 설정 → 소리 → 입력 장치·음량, 헤드셋 음소거 버튼을 확인해 주세요.` });
+    } catch (e: any) {
+      setMicTestResult({ ok: false, text: e?.name === 'NotAllowedError' ? '마이크 권한이 막혀 있습니다. 주소창 왼쪽 자물쇠 → 마이크 허용' : `마이크를 열 수 없습니다: ${e?.name || e}` });
+    } finally {
+      setMicTesting(false);
+    }
+  };
   const [showText, setShowText] = useState(true);
   const [customerFirst, setCustomerFirst] = useState(true);
 
@@ -270,6 +286,12 @@ export const RealtimeVoiceLab: React.FC<Props> = ({ onClose }) => {
               <div className="mt-1 h-2 rounded-full bg-muted overflow-hidden">
                 <div className="h-full bg-emerald-500 transition-[width] duration-100" style={{ width: `${Math.round(micLevel * 100)}%` }} />
               </div>
+              {!busy && (
+                <button type="button" disabled={micTesting} onClick={runMicTest} className="mt-1.5 w-full py-1.5 rounded-lg border border-border text-[11px] font-semibold text-foreground hover:bg-muted disabled:opacity-60">
+                  {micTesting ? '🎤 5초 동안 "하나 둘 셋" 말해 보세요…' : '🎤 마이크 시험 (통화 전에 5초)'}
+                </button>
+              )}
+              {micTestResult && <div className={`mt-1 text-[11px] ${micTestResult.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>{micTestResult.text}</div>}
             </div>
             <label className="block text-xs font-semibold text-foreground">말 끝 판단 방식
               <select className={sel} disabled={busy} value={vad} onChange={(e) => setVad(e.target.value as QwenVad)}>

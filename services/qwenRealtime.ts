@@ -127,6 +127,38 @@ export function matchClonedVoice(voices: ClonedVoice[], gender: 'male' | 'female
   return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
 }
 
+/** 통화 전 마이크 시험: 고른 장치로 seconds초 동안 소리 크기를 재서 최대값(0~1)을 돌려준다 */
+export async function testMicrophone(deviceId: string | undefined, seconds: number, onLevel: (lv: number) => void): Promise<{ peak: number; label: string }> {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: { ...(deviceId ? { deviceId: { exact: deviceId } } : {}), echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+  });
+  const track = stream.getAudioTracks()[0];
+  const AC = window.AudioContext || (window as any).webkitAudioContext;
+  const ctx: AudioContext = new AC();
+  try { await ctx.resume(); } catch { /* 무시 */ }
+  const an = ctx.createAnalyser(); an.fftSize = 512;
+  ctx.createMediaStreamSource(stream).connect(an);
+  const buf = new Uint8Array(an.fftSize);
+  let peak = 0;
+  const end = performance.now() + seconds * 1000;
+  await new Promise<void>((resolve) => {
+    const tick = () => {
+      an.getByteTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
+      const rms = Math.sqrt(sum / buf.length);
+      peak = Math.max(peak, rms);
+      onLevel(Math.min(1, rms * 8));
+      if (performance.now() < end) requestAnimationFrame(tick); else resolve();
+    };
+    requestAnimationFrame(tick);
+  });
+  stream.getTracks().forEach((t) => t.stop());
+  try { await ctx.close(); } catch { /* 무시 */ }
+  onLevel(0);
+  return { peak, label: track.label || '' };
+}
+
 export class QwenRealtimeCall {
   private pc: RTCPeerConnection | null = null;
   private localStream: MediaStream | null = null;
@@ -463,6 +495,7 @@ export class QwenRealtimeCall {
         .catch((e) => { this.diag.errors.push(`마이크 연결 실패 ${String(e?.message || e).slice(0, 80)}`); this.emitDiag(); });
     }
     // 5초·15초 뒤 실제로 마이크 소리가 서버로 나가는지 확인
+    setTimeout(() => this.checkMicSending(3), 3000);
     setTimeout(() => this.checkMicSending(5), 5000);
     setTimeout(() => this.checkMicSending(15), 15000);
     this.cb.onStatus?.('통화 중');
@@ -559,6 +592,13 @@ export class QwenRealtimeCall {
   async stop(): Promise<{ durationSec: number; turns: number; usage: QwenUsage }> {
     const result = { durationSec: this.durationSec, turns: this.turns, usage: this.currentUsage };
     if (this.closed) return result;
+    // 끝내기 전에 마이크 진단 한 줄 (짧게 끊어도 원인을 볼 수 있게)
+    try {
+      let bytes = 0;
+      const stats = await this.pc?.getStats();
+      stats?.forEach((r: any) => { if (r.type === 'outbound-rtp' && (r.kind === 'audio' || r.mediaType === 'audio')) bytes += Number(r.bytesSent || 0); });
+      this.diag.connStates.push(`end@${this.durationSec}s sent=${Math.round(bytes / 1024)}KB peak=${this.micPeak.toFixed(3)} speech=${this.speechCount} track=${this.micTrack?.readyState || '?'}${this.micTrack?.muted ? '-muted' : ''}${this.micTrack?.enabled === false ? '-disabled' : ''}`);
+    } catch { /* 무시 */ }
     this.closed = true;
     cancelAnimationFrame(this.rafId);
     cancelAnimationFrame(this.micRaf);
