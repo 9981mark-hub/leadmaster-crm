@@ -44,6 +44,8 @@ export interface QwenCallbacks {
   /** 통화가 저절로 끝났을 때 (연결 끊김·서버 종료) */
   onEnded?: (reason: string) => void;
   onDiag?: (d: QwenDiag) => void;
+  /** 내 마이크 소리 크기 0~1 */
+  onMicLevel?: (level: number) => void;
 }
 
 export interface QwenDiag {
@@ -64,6 +66,8 @@ export interface QwenStartOptions {
   phoneFilter: boolean;
   /** 고객이 먼저 "여보세요?" 하고 받게 한다 */
   customerSpeaksFirst: boolean;
+  /** 고른 마이크 장치 (없으면 기본 장치) */
+  micDeviceId?: string;
 }
 
 export function estimateQwenCostUsd(u: QwenUsage): number {
@@ -126,6 +130,11 @@ export class QwenRealtimeCall {
   private phoneFilter = false;
   private diag: QwenDiag = { interruptions: 0, cancelled: 0, connStates: [], errors: [], endReason: '', firstEvents: [] };
   private responding = false;
+  private micTrack: MediaStreamTrack | null = null;
+  private micSender: RTCRtpSender | null = null;
+  private micPeak = 0;
+  private micRaf = 0;
+  private speechCount = 0;
 
   constructor(private cb: QwenCallbacks = {}) {}
 
@@ -144,17 +153,26 @@ export class QwenRealtimeCall {
 
     try {
       this.localStream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+        audio: {
+          ...(opts.micDeviceId ? { deviceId: { exact: opts.micDeviceId } } : {}),
+          echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1,
+        },
       });
     } catch (e: any) {
       throw new Error(e?.name === 'NotAllowedError' ? '마이크 권한이 꺼져 있습니다. 브라우저(앱) 설정에서 마이크를 허용해 주세요' : `마이크를 열 수 없습니다 (${e?.name || e})`);
     }
     const micTrack = this.localStream.getAudioTracks()[0];
-    micTrack.enabled = false; // 세션이 만들어지기 전에는 소리를 보내지 않는다
+    this.micTrack = micTrack;
+    this.diag.connStates.push(`mic:${(micTrack.label || '?').slice(0, 40)} ${micTrack.readyState}${micTrack.muted ? ' muted' : ''}`);
+    micTrack.onmute = () => { this.diag.connStates.push(`mic-muted@${this.durationSec}s`); this.emitDiag(); };
+    micTrack.onended = () => { this.diag.connStates.push(`mic-ended@${this.durationSec}s`); this.emitDiag(); this.cb.onError?.('마이크가 꺼졌습니다 (다른 프로그램이 마이크를 가져갔거나 장치가 빠짐)'); };
+    this.startMicMeter();
 
     const pc = new RTCPeerConnection();
     this.pc = pc;
-    pc.addTrack(micTrack, this.localStream);
+    // 12-12: track.enabled=false로 막아 두던 방식 대신 공식 예제처럼 보낼 트랙을 비워 두었다가(replaceTrack) 세션이 준비되면 넣는다
+    this.micSender = pc.addTrack(micTrack, this.localStream);
+    await this.micSender.replaceTrack(null);
 
     this.audioEl = new Audio();
     this.audioEl.autoplay = true;
@@ -208,6 +226,44 @@ export class QwenRealtimeCall {
     if (this.closed) return;
     await pc.setRemoteDescription({ type: 'answer', sdp: normalizeSdp(res.sdp) });
     this.cb.onStatus?.('세션 준비 중…');
+  }
+
+  /** 내 마이크 소리 크기 (0~1) — 화면 막대와 진단용 */
+  private startMicMeter() {
+    if (!this.ctx || !this.localStream) return;
+    try {
+      const src = this.ctx.createMediaStreamSource(this.localStream);
+      const an = this.ctx.createAnalyser(); an.fftSize = 512;
+      src.connect(an); // 스피커로는 안 보냄
+      const buf = new Uint8Array(an.fftSize);
+      const tick = () => {
+        if (this.closed) return;
+        an.getByteTimeDomainData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
+        const rms = Math.sqrt(sum / buf.length);
+        if (rms > this.micPeak) this.micPeak = rms;
+        this.cb.onMicLevel?.(Math.min(1, rms * 8));
+        this.micRaf = requestAnimationFrame(tick);
+      };
+      this.micRaf = requestAnimationFrame(tick);
+    } catch { /* 측정 실패는 무시 */ }
+  }
+
+  private async checkMicSending(atSec: number) {
+    if (this.closed || !this.pc) return;
+    let bytes = 0;
+    try {
+      const stats = await this.pc.getStats(this.micSender?.track ? this.micSender.track : null);
+      stats.forEach((r: any) => { if (r.type === 'outbound-rtp' && (r.kind === 'audio' || r.mediaType === 'audio')) bytes += Number(r.bytesSent || 0); });
+    } catch { /* 무시 */ }
+    this.diag.connStates.push(`send@${atSec}s=${Math.round(bytes / 1024)}KB peak=${this.micPeak.toFixed(3)} speech=${this.speechCount}`);
+    this.emitDiag();
+    if (atSec >= 15 && this.speechCount === 0) {
+      if (this.micPeak < 0.01) this.cb.onError?.('마이크에 소리가 거의 안 들어옵니다. 윈도우 소리 설정·이어폰 마이크·음소거 버튼을 확인하고 아래 "마이크" 목록에서 다른 장치를 골라 보세요');
+      else if (bytes < 5000) this.cb.onError?.('마이크 소리는 들어오는데 서버로 안 나갑니다. 끊고 다시 걸어 주세요');
+      else this.cb.onError?.('마이크 소리는 서버로 가는데 말소리로 인식이 안 됩니다. 조금 더 크게 말하거나 "말 끝 판단 방식"을 바꿔 보세요');
+    }
   }
 
   private onChannelClosed(label: string) {
@@ -327,6 +383,7 @@ export class QwenRealtimeCall {
       return;
     }
     if (type === 'input_audio_buffer.speech_started') {
+      this.speechCount += 1;
       if (this.customerSpeaking || this.responding) { this.diag.interruptions += 1; this.emitDiag(); }
       this.cb.onAgentSpeaking?.(true);
       return;
@@ -371,7 +428,15 @@ export class QwenRealtimeCall {
   private beginCall(greet: boolean) {
     if (this.updated || this.closed) return;
     this.updated = true;
-    this.localStream?.getAudioTracks().forEach((t) => { t.enabled = true; });
+    if (this.micTrack) {
+      this.micTrack.enabled = true;
+      this.micSender?.replaceTrack(this.micTrack)
+        .then(() => { this.diag.connStates.push(`mic-on@${this.durationSec}s`); })
+        .catch((e) => { this.diag.errors.push(`마이크 연결 실패 ${String(e?.message || e).slice(0, 80)}`); this.emitDiag(); });
+    }
+    // 5초·15초 뒤 실제로 마이크 소리가 서버로 나가는지 확인
+    setTimeout(() => this.checkMicSending(5), 5000);
+    setTimeout(() => this.checkMicSending(15), 15000);
     this.cb.onStatus?.('통화 중');
     if (greet) this.greet();
   }
@@ -468,6 +533,7 @@ export class QwenRealtimeCall {
     if (this.closed) return result;
     this.closed = true;
     cancelAnimationFrame(this.rafId);
+    cancelAnimationFrame(this.micRaf);
     try { this.localStream?.getTracks().forEach((t) => t.stop()); } catch { /* 무시 */ }
     try { this.pc?.close(); } catch { /* 무시 */ }
     try { if (this.audioEl) { this.audioEl.pause(); this.audioEl.srcObject = null; } } catch { /* 무시 */ }
@@ -479,9 +545,9 @@ export class QwenRealtimeCall {
         inputTokens: u.textIn + u.audioIn, outputTokens: u.textOut + u.audioOut,
         diag: JSON.stringify({
           end: this.diag.endReason || 'user', intr: this.diag.interruptions, cancel: this.diag.cancelled,
-          conn: this.diag.connStates.slice(-8), err: this.diag.errors.slice(-3),
+          conn: this.diag.connStates.slice(-14), err: this.diag.errors.slice(-3),
           ev: this.diag.firstEvents.slice(0, 10).map((e) => e.replace(/^(conversation|response|input_audio_buffer|session)\./, '')),
-        }).slice(0, 480),
+        }).slice(0, 1400),
       }).catch(() => { /* 기록 실패는 무시 */ });
     }
     return result;

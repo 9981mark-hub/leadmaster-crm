@@ -62,6 +62,16 @@ export const RealtimeVoiceLab: React.FC<Props> = ({ onClose }) => {
   // 켜면 고객 소리가 WebAudio로 나가 크롬 메아리 제거가 약해짐 → 기본 끔 (12-12 끊김 원인 후보)
   const [phoneFilter, setPhoneFilter] = useState(false);
   const [diag, setDiag] = useState<QwenDiag | null>(null);
+  const [micLevel, setMicLevel] = useState(0);
+  const [mics, setMics] = useState<MediaDeviceInfo[]>([]);
+  const [micId, setMicId] = useState<string>(() => localStorage.getItem('lm_voice_lab_mic') || '');
+  const loadMics = async () => {
+    try {
+      const all = await navigator.mediaDevices.enumerateDevices();
+      setMics(all.filter((d) => d.kind === 'audioinput'));
+    } catch { /* 무시 */ }
+  };
+  useEffect(() => { void loadMics(); }, []);
   const [showText, setShowText] = useState(true);
   const [customerFirst, setCustomerFirst] = useState(true);
 
@@ -124,6 +134,7 @@ export const RealtimeVoiceLab: React.FC<Props> = ({ onClose }) => {
       onAgentSpeaking: setAgentTalking,
       onCustomerSpeaking: setCustomerTalking,
       onDiag: setDiag,
+      onMicLevel: (lv) => setMicLevel((prev) => (Math.abs(prev - lv) > 0.04 ? lv : prev)),
       onEnded: (reason) => { setError(`통화가 끊겼습니다: ${reason}`); void handleEnd(reason); },
     });
     setDiag(null);
@@ -132,7 +143,8 @@ export const RealtimeVoiceLab: React.FC<Props> = ({ onClose }) => {
       // 신호음과 연결을 동시에 진행 → 둘 다 끝나면 고객이 받는다
       const ring = speechService.playRingbackTone(1).catch(() => undefined);
       await Promise.all([
-        call.start({ instructions: buildInstructions(persona), voice, vad, phoneFilter, customerSpeaksFirst: customerFirst }),
+        call.start({ instructions: buildInstructions(persona), voice, vad, phoneFilter, customerSpeaksFirst: customerFirst, micDeviceId: micId || undefined })
+          .then(() => loadMics()),
         ring,
       ]);
     } catch (e: any) {
@@ -149,6 +161,7 @@ export const RealtimeVoiceLab: React.FC<Props> = ({ onClose }) => {
     if (!call) return;
     callRef.current = null;
     const r = await call.stop();
+    setMicLevel(0);
     setUsage(r.usage);
     setElapsed(r.durationSec || elapsed);
     setPhase('ended');
@@ -231,6 +244,21 @@ export const RealtimeVoiceLab: React.FC<Props> = ({ onClose }) => {
                 {QWEN_VOICES.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
               </select>
             </label>
+            <label className="block text-xs font-semibold text-foreground">마이크
+              <select className={sel} disabled={busy} value={micId} onChange={(e) => { setMicId(e.target.value); localStorage.setItem('lm_voice_lab_mic', e.target.value); }}>
+                <option value="">기본 마이크</option>
+                {mics.map((m, i) => <option key={m.deviceId || i} value={m.deviceId}>{m.label || `마이크 ${i + 1} (이름은 한 번 걸면 보임)`}</option>)}
+              </select>
+            </label>
+            <div>
+              <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                <span>내 마이크 소리 {busy ? '' : '(통화 중에 움직임)'}</span>
+                <span>{busy ? (micLevel > 0.05 ? '들림' : '조용함') : ''}</span>
+              </div>
+              <div className="mt-1 h-2 rounded-full bg-muted overflow-hidden">
+                <div className="h-full bg-emerald-500 transition-[width] duration-100" style={{ width: `${Math.round(micLevel * 100)}%` }} />
+              </div>
+            </div>
             <label className="block text-xs font-semibold text-foreground">말 끝 판단 방식
               <select className={sel} disabled={busy} value={vad} onChange={(e) => setVad(e.target.value as QwenVad)}>
                 <option value="server_vad">소리 기준 (침묵 0.5초면 차례 넘김)</option>
