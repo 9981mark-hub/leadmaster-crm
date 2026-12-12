@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Zap,
   X,
@@ -32,9 +32,101 @@ const OPACITY_PRESETS = [
   { label: '70%', value: 0.70 },
 ];
 
+/**
+ * 2026-12-12 [KIRO] 대표님 요청: [업무 퀵툴] 버튼을 끌어서 옮길 수 있게.
+ * - 화면 오른쪽·아래에서 떨어진 거리(px)로 저장 → 창 크기가 바뀌어도 같은 모서리 기준으로 남는다.
+ * - 5px 넘게 움직이면 옮기기, 아니면 열기(클릭). 화면 밖으로는 못 나간다.
+ * - 퀵툴 창 머리의 [위치 되돌리기] 버튼을 누르면 창과 이 버튼이 함께 오른쪽 아래로 돌아간다.
+ */
+const FAB_POS_KEY = 'quick_desk_fab_pos';
+const FAB_DEFAULT = { right: 24, bottom: 24 };
+const FAB_MARGIN = 8;
+
+const readFabPos = (): { right: number; bottom: number } => {
+  try {
+    const raw = localStorage.getItem(FAB_POS_KEY);
+    if (!raw) return FAB_DEFAULT;
+    const p = JSON.parse(raw);
+    if (typeof p?.right === 'number' && typeof p?.bottom === 'number') return p;
+  } catch {}
+  return FAB_DEFAULT;
+};
+
+const useDraggableFab = () => {
+  const [pos, setPos] = useState(readFabPos);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const drag = useRef<{ startX: number; startY: number; right: number; bottom: number; moved: boolean } | null>(null);
+  const justDragged = useRef(false);
+
+  const clamp = useCallback((p: { right: number; bottom: number }) => {
+    const el = btnRef.current;
+    const w = el?.offsetWidth || 120;
+    const h = el?.offsetHeight || 40;
+    const maxRight = Math.max(FAB_MARGIN, window.innerWidth - w - FAB_MARGIN);
+    const maxBottom = Math.max(FAB_MARGIN, window.innerHeight - h - FAB_MARGIN);
+    return {
+      right: Math.min(maxRight, Math.max(FAB_MARGIN, p.right)),
+      bottom: Math.min(maxBottom, Math.max(FAB_MARGIN, p.bottom)),
+    };
+  }, []);
+
+  // 창 크기가 줄어 버튼이 화면 밖에 있게 되면 안으로 당긴다
+  useEffect(() => {
+    const onResize = () => setPos(p => clamp(p));
+    onResize();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [clamp]);
+
+  const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0) return;
+    drag.current = { startX: e.clientX, startY: e.clientY, right: pos.right, bottom: pos.bottom, moved: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const onPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.startX;
+    const dy = e.clientY - d.startY;
+    if (!d.moved && Math.hypot(dx, dy) < 5) return;
+    d.moved = true;
+    setPos(clamp({ right: d.right - dx, bottom: d.bottom - dy }));
+  };
+
+  const onPointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const d = drag.current;
+    drag.current = null;
+    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
+    if (d?.moved) {
+      justDragged.current = true; // 바로 뒤에 오는 click은 열기로 치지 않음
+      setPos(p => {
+        try { localStorage.setItem(FAB_POS_KEY, JSON.stringify(p)); } catch {}
+        return p;
+      });
+    }
+  };
+
+  const consumeDragClick = () => {
+    if (justDragged.current) {
+      justDragged.current = false;
+      return true;
+    }
+    return false;
+  };
+
+  const resetPos = () => {
+    setPos(FAB_DEFAULT);
+    try { localStorage.removeItem(FAB_POS_KEY); } catch {}
+  };
+
+  return { pos, btnRef, onPointerDown, onPointerMove, onPointerUp, consumeDragClick, resetPos };
+};
+
 export const ConsultationQuickDesk: React.FC = () => {
   const { showToast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
+  const fab = useDraggableFab();
   const [activeTab, setActiveTab] = useState<TabType>(() => {
     try {
       return (localStorage.getItem('quick_desk_tab') as TabType) || 'age';
@@ -143,9 +235,17 @@ export const ConsultationQuickDesk: React.FC = () => {
       {/* 1. 플로팅 런처 FAB 버튼 (창이 닫혀 있을 때 표시) */}
       {!isOpen && (
         <button
-          onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 z-40 flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-primary text-primary-foreground font-semibold shadow-xl hover:shadow-primary/30 hover:scale-105 active:scale-95 transition-all duration-200 border border-primary/40 group"
-          title="상담 업무 퀵툴 열기 (단축키: Alt + Q)"
+          ref={fab.btnRef}
+          type="button"
+          onPointerDown={fab.onPointerDown}
+          onPointerMove={fab.onPointerMove}
+          onPointerUp={fab.onPointerUp}
+          onPointerCancel={fab.onPointerUp}
+          onClick={() => { if (!fab.consumeDragClick()) setIsOpen(true); }}
+          style={{ right: `${fab.pos.right}px`, bottom: `${fab.pos.bottom}px`, touchAction: 'none' }}
+          className="fixed z-40 flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-primary text-primary-foreground font-semibold shadow-xl hover:shadow-primary/30 active:scale-95 transition-[box-shadow,transform] duration-200 border border-primary/40 group cursor-grab active:cursor-grabbing select-none"
+          title="상담 업무 퀵툴 열기 (단축키: Alt + Q) · 끌어서 옮길 수 있습니다"
+          aria-label="업무 퀵툴 열기 (Alt + Q). 끌어서 위치를 옮길 수 있습니다"
         >
           <Zap className="w-4 h-4 fill-current group-hover:rotate-12 transition-transform" />
           <span className="text-xs font-bold tracking-tight">업무 퀵툴</span>
@@ -224,9 +324,11 @@ export const ConsultationQuickDesk: React.FC = () => {
 
               {/* 위치 리셋 */}
               <button
-                onClick={resetPosition}
+                type="button"
+                onClick={() => { resetPosition(); fab.resetPos(); }}
                 className="p-1 text-muted-foreground hover:text-foreground hover:bg-muted rounded-md transition-colors"
-                title="기본 우측 하단 위치로 리셋"
+                title="창과 [업무 퀵툴] 버튼을 기본 위치(오른쪽 아래)로 되돌리기"
+                aria-label="창과 버튼 위치 되돌리기"
               >
                 <RotateCcw className="w-3 h-3" />
               </button>
