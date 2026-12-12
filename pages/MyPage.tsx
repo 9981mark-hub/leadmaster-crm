@@ -124,13 +124,15 @@ export default function MyPage() {
     // -------------------------------------------------------------
     const [prefs, setPrefs] = useState<UserPreferences>(() => loadUserPreferences());
 
-    const updatePref = (patch: Partial<UserPreferences>) => {
+    // 2026-12-12 [KIRO] 대표님 지적: "저장되었습니다"만 떠서 무엇이 골라졌는지 알 수 없음
+    // → 고른 항목 이름을 알림에 쓰고, 이 PC(브라우저)에만 저장된다는 것도 알린다
+    const updatePref = (patch: Partial<UserPreferences>, label?: string) => {
         setPrefs((prev) => {
             const next = { ...prev, ...patch };
             saveUserPreferences(next);
             return next;
         });
-        showToast('설정이 저장되었습니다.');
+        showToast(label ? `${label} (이 PC에 저장)` : '설정을 저장했습니다. (이 PC에 저장)');
     };
 
     // 벨소리 미리듣기
@@ -284,7 +286,7 @@ export default function MyPage() {
         if (permission === 'granted') {
             updatePref({ desktopNotification: true });
             new Notification('LeadMaster 알림 활성화', {
-                body: '신규 리드 및 주요 업무 알림을 바탕화면에서 실시간 수신합니다.',
+                body: '일정 10분 전 알림을 바탕화면에 띄웁니다.',
                 icon: '/favicon.ico'
             });
             showToast('바탕화면 푸시 알림이 활성화되었습니다.');
@@ -538,17 +540,27 @@ export default function MyPage() {
 
                             {/* 발신 방식 3종 세로 카드 (가로로 길어지지 않고 500px에 꽉 참) */}
                             <div className="space-y-2 mb-4">
-                                <label className="block text-xs font-bold text-muted-foreground">
-                                    기본 통화 발신 수단
-                                </label>
+                                <div className="flex items-center justify-between gap-2">
+                                    <label className="block text-xs font-bold text-muted-foreground">
+                                        기본 통화 발신 수단
+                                    </label>
+                                    <span className="text-xs font-semibold text-primary">
+                                        ✓ 지금 선택: {prefs.callMethod === 'android_bridge' ? '스마트폰 앱 연동' : prefs.callMethod === 'webrtc' ? 'PC 헤드셋 웹 다이얼' : '간편 클릭 다이얼'}
+                                    </span>
+                                </div>
+                                {/* 사실대로: 이 값은 아직 실제 전화 거는 방식에 쓰이지 않는다 (2026-12-12 확인) */}
+                                <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5 leading-relaxed">
+                                    ⚠️ 아직 준비 중인 설정입니다. 지금은 어떤 것을 골라도 전화는 같은 방식으로 걸립니다 (앱에서는 그 폰으로, PC에서는 내 폰으로 전화 요청).
+                                </p>
 
                                 <button
                                     type="button"
-                                    onClick={() => updatePref({ callMethod: 'android_bridge' })}
-                                    className={`btn-tactile w-full p-3 rounded-xl border text-left transition-all ${
+                                    onClick={() => updatePref({ callMethod: 'android_bridge' }, '기본 통화 발신 수단: 스마트폰 앱 연동')}
+                                    aria-pressed={prefs.callMethod === 'android_bridge'}
+                                    className={`btn-tactile w-full p-3 rounded-xl text-left transition-all ${
                                         prefs.callMethod === 'android_bridge'
-                                            ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/20'
-                                            : 'border-border bg-card hover:bg-muted/50 text-foreground'
+                                            ? 'border-2 border-primary bg-primary/10 text-foreground ring-2 ring-primary/20'
+                                            : 'border border-border bg-card hover:bg-muted/50 text-foreground'
                                     }`}
                                 >
                                     <div className="flex items-center justify-between">
@@ -556,9 +568,9 @@ export default function MyPage() {
                                             <Smartphone size={15} strokeWidth={1.75} className="text-primary" />
                                             <span>스마트폰 앱 연동 (추천)</span>
                                         </div>
-                                        {prefs.callMethod === 'android_bridge' && (
-                                            <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-primary text-primary-foreground">선택됨</span>
-                                        )}
+                                        <span aria-hidden="true" className={`shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center ${prefs.callMethod === 'android_bridge' ? 'border-primary' : 'border-muted-foreground/40'}`}>
+                                            {prefs.callMethod === 'android_bridge' && <span className="w-2.5 h-2.5 rounded-full bg-primary" />}
+                                        </span>
                                     </div>
                                     <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
                                         안드로이드 앱을 통해 전용 업무폰으로 안전하게 자동 발신
@@ -567,11 +579,12 @@ export default function MyPage() {
 
                                 <button
                                     type="button"
-                                    onClick={() => updatePref({ callMethod: 'webrtc' })}
-                                    className={`btn-tactile w-full p-3 rounded-xl border text-left transition-all ${
+                                    onClick={() => updatePref({ callMethod: 'webrtc' }, '기본 통화 발신 수단: PC 헤드셋 웹 다이얼')}
+                                    aria-pressed={prefs.callMethod === 'webrtc'}
+                                    className={`btn-tactile w-full p-3 rounded-xl text-left transition-all ${
                                         prefs.callMethod === 'webrtc'
-                                            ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/20'
-                                            : 'border-border bg-card hover:bg-muted/50 text-foreground'
+                                            ? 'border-2 border-primary bg-primary/10 text-foreground ring-2 ring-primary/20'
+                                            : 'border border-border bg-card hover:bg-muted/50 text-foreground'
                                     }`}
                                 >
                                     <div className="flex items-center justify-between">
@@ -579,9 +592,9 @@ export default function MyPage() {
                                             <Headphones size={15} strokeWidth={1.75} className="text-primary" />
                                             <span>PC 헤드셋 웹 다이얼</span>
                                         </div>
-                                        {prefs.callMethod === 'webrtc' && (
-                                            <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-primary text-primary-foreground">선택됨</span>
-                                        )}
+                                        <span aria-hidden="true" className={`shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center ${prefs.callMethod === 'webrtc' ? 'border-primary' : 'border-muted-foreground/40'}`}>
+                                            {prefs.callMethod === 'webrtc' && <span className="w-2.5 h-2.5 rounded-full bg-primary" />}
+                                        </span>
                                     </div>
                                     <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
                                         PC 브라우저 마이크/헤드셋으로 컴퓨터에서 즉시 통화
@@ -590,11 +603,12 @@ export default function MyPage() {
 
                                 <button
                                     type="button"
-                                    onClick={() => updatePref({ callMethod: 'click_dial' })}
-                                    className={`btn-tactile w-full p-3 rounded-xl border text-left transition-all ${
+                                    onClick={() => updatePref({ callMethod: 'click_dial' }, '기본 통화 발신 수단: 간편 클릭 다이얼')}
+                                    aria-pressed={prefs.callMethod === 'click_dial'}
+                                    className={`btn-tactile w-full p-3 rounded-xl text-left transition-all ${
                                         prefs.callMethod === 'click_dial'
-                                            ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/20'
-                                            : 'border-border bg-card hover:bg-muted/50 text-foreground'
+                                            ? 'border-2 border-primary bg-primary/10 text-foreground ring-2 ring-primary/20'
+                                            : 'border border-border bg-card hover:bg-muted/50 text-foreground'
                                     }`}
                                 >
                                     <div className="flex items-center justify-between">
@@ -602,9 +616,9 @@ export default function MyPage() {
                                             <MousePointer size={15} strokeWidth={1.75} className="text-muted-foreground" />
                                             <span>간편 클릭 다이얼</span>
                                         </div>
-                                        {prefs.callMethod === 'click_dial' && (
-                                            <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-primary text-primary-foreground">선택됨</span>
-                                        )}
+                                        <span aria-hidden="true" className={`shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center ${prefs.callMethod === 'click_dial' ? 'border-primary' : 'border-muted-foreground/40'}`}>
+                                            {prefs.callMethod === 'click_dial' && <span className="w-2.5 h-2.5 rounded-full bg-primary" />}
+                                        </span>
                                     </div>
                                     <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
                                         고객 전화번호 클립보드 복사 및 팝업창 수동 확인
@@ -707,13 +721,13 @@ export default function MyPage() {
                                         <span className="text-xs font-semibold text-foreground">
                                             신규 고객 배정 벨소리
                                         </span>
-                                        <p className="text-2xs text-muted-foreground font-mono">새로운 리드가 배정되었을 때 울릴 사운드입니다.</p>
+                                        <p className="text-xs text-muted-foreground">새 리드가 배정되면 울릴 소리입니다. <span className="text-amber-700 dark:text-amber-300 font-semibold">(준비 중: 지금은 [재생]으로 미리 듣기만 됩니다)</span></p>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <LeadSelect
                                             className="flex-1 p-2 text-xs bg-card border border-border text-foreground rounded-lg font-mono outline-none focus:ring-1 focus:ring-primary"
                                             value={prefs.soundType}
-                                            onChange={(e) => updatePref({ soundType: e.target.value as SoundType })}
+                                            onChange={(e) => updatePref({ soundType: e.target.value as SoundType }, `벨소리: ${e.target.selectedOptions[0]?.text || e.target.value}`)}
                                         >
                                             <option value="dingdong">딩동 (기본 2단 화음)</option>
                                             <option value="bell">맑은 종소리 (Bell)</option>
@@ -742,7 +756,9 @@ export default function MyPage() {
                                         max="100"
                                         className="w-32 sm:w-40 accent-primary cursor-pointer"
                                         value={prefs.soundVolume}
-                                        onChange={(e) => updatePref({ soundVolume: Number(e.target.value) })}
+                                        onChange={(e) => { const v = Number(e.target.value); setPrefs(p => { const n = { ...p, soundVolume: v }; saveUserPreferences(n); return n; }); }}
+                                        onPointerUp={() => showToast(`볼륨: ${prefs.soundVolume}% (이 PC에 저장)`)}
+                                        aria-label="알림 볼륨"
                                     />
                                 </div>
 
@@ -752,7 +768,7 @@ export default function MyPage() {
                                         <span className="text-xs font-semibold text-foreground block">
                                             바탕화면 푸시 알림
                                         </span>
-                                        <p className="text-2xs text-muted-foreground font-mono">다른 작업 중에도 팝업 알림을 수신합니다.</p>
+                                        <p className="text-xs text-muted-foreground">일정 10분 전 알림을 다른 창을 보고 있어도 바탕화면에 띄웁니다.</p>
                                     </div>
                                     <button
                                         type="button"
@@ -771,7 +787,7 @@ export default function MyPage() {
                                 {isAdmin && (
                                     <div className="p-3 bg-muted/40 border border-border rounded-xl space-y-2.5">
                                         <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                                            <AlertCircle size={14} strokeWidth={1.75} className="text-primary" /> 관리자 맞춤 관제 알림
+                                            <AlertCircle size={14} strokeWidth={1.75} className="text-primary" /> 관리자 알림 <span className="text-amber-700 dark:text-amber-300 font-semibold">(준비 중: 켜도 아직 알림이 오지 않습니다)</span>
                                         </div>
                                         <div className="flex items-center justify-between">
                                             <span className="text-xs text-muted-foreground">
@@ -779,12 +795,13 @@ export default function MyPage() {
                                             </span>
                                             <button
                                                 type="button"
-                                                onClick={() => updatePref({ notifyUnanswered: !prefs.notifyUnanswered })}
+                                                onClick={() => updatePref({ notifyUnanswered: !prefs.notifyUnanswered }, `배정 후 10분 지체 알림: ${!prefs.notifyUnanswered ? '켬' : '끔'}`)}
+                                                aria-pressed={prefs.notifyUnanswered}
                                                 className={`btn-tactile px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
                                                     prefs.notifyUnanswered ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground border border-border'
                                                 }`}
                                             >
-                                                {prefs.notifyUnanswered ? 'ON' : 'OFF'}
+                                                {prefs.notifyUnanswered ? '켬' : '끔'}
                                             </button>
                                         </div>
                                         <div className="flex items-center justify-between">
@@ -793,12 +810,13 @@ export default function MyPage() {
                                             </span>
                                             <button
                                                 type="button"
-                                                onClick={() => updatePref({ notifyAbsenceLimit: !prefs.notifyAbsenceLimit })}
+                                                onClick={() => updatePref({ notifyAbsenceLimit: !prefs.notifyAbsenceLimit }, `부재 3회 누적 알림: ${!prefs.notifyAbsenceLimit ? '켬' : '끔'}`)}
+                                                aria-pressed={prefs.notifyAbsenceLimit}
                                                 className={`btn-tactile px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
                                                     prefs.notifyAbsenceLimit ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground border border-border'
                                                 }`}
                                             >
-                                                {prefs.notifyAbsenceLimit ? 'ON' : 'OFF'}
+                                                {prefs.notifyAbsenceLimit ? '켬' : '끔'}
                                             </button>
                                         </div>
                                     </div>
@@ -832,30 +850,33 @@ export default function MyPage() {
 
                                 <div className="p-3 bg-muted/50 border border-border rounded-xl flex items-center justify-between">
                                     <div className="text-xs font-bold text-foreground">
-                                        <span>리드 목록 행 간격 밀도</span>
+                                        <span>리드 목록 줄 간격</span>
+                                        <span className="block text-xs font-normal text-amber-700 dark:text-amber-300">준비 중: 아직 목록에 반영되지 않습니다</span>
                                     </div>
                                     <div className="flex gap-1">
                                         <button
                                             type="button"
-                                            onClick={() => updatePref({ tableDensity: 'normal' })}
+                                            onClick={() => updatePref({ tableDensity: 'normal' }, '리드 목록 간격: 기본형')}
+                                            aria-pressed={prefs.tableDensity === 'normal'}
                                             className={`btn-tactile px-2.5 py-1 rounded-lg text-xs font-bold ${
                                                 prefs.tableDensity === 'normal'
                                                     ? 'bg-primary text-primary-foreground shadow-2xs'
                                                     : 'bg-card border border-border text-foreground'
                                             }`}
                                         >
-                                            기본형
+                                            {prefs.tableDensity === 'normal' ? '✓ ' : ''}기본형
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => updatePref({ tableDensity: 'compact' })}
+                                            onClick={() => updatePref({ tableDensity: 'compact' }, '리드 목록 간격: 좁게')}
+                                            aria-pressed={prefs.tableDensity === 'compact'}
                                             className={`btn-tactile px-2.5 py-1 rounded-lg text-xs font-bold ${
                                                 prefs.tableDensity === 'compact'
                                                     ? 'bg-primary text-primary-foreground shadow-2xs'
                                                     : 'bg-card border border-border text-foreground'
                                             }`}
                                         >
-                                            좁게
+                                            {prefs.tableDensity === 'compact' ? '✓ ' : ''}좁게
                                         </button>
                                     </div>
                                 </div>
