@@ -119,6 +119,7 @@ export class QwenRealtimeCall {
   private sessionReady = false;
   private updated = false;
   private greetPending = false;
+  private greetTries = 0;
   private voiceRetry = false;
   private opts: QwenStartOptions | null = null;
   private closed = false;
@@ -280,19 +281,15 @@ export class QwenRealtimeCall {
           this.emitDiag();
           // 설정 확인을 못 받았어도 마이크는 연다. 첫마디는 "전화 연결됨" 글을 대화에 넣고 요청한다.
           this.beginCall(false);
-          if (this.opts?.customerSpeaksFirst) {
-            this.send({
-              type: 'conversation.item.create',
-              item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: '(전화가 연결됐습니다. 고객으로서 짧게 전화를 받으세요.)' }] },
-            });
-            this.greet();
-          }
+          if (this.opts?.customerSpeaksFirst) this.greet();
         }, 4000);
       }, 4000);
       return;
     }
     if (type === 'session.updated') {
-      this.diag.connStates.push(`updated@${this.durationSec}s`);
+      // 설정이 실제로 붙었는지 확인용: 서버가 돌려준 지시문 길이·목소리
+      const s = ev?.session || {};
+      this.diag.connStates.push(`updated@${this.durationSec}s ins=${String(s.instructions || '').length} voice=${s.voice || s?.audio?.output?.voice || '?'}`);
       if (!this.updated) this.beginCall(!!this.opts?.customerSpeaksFirst);
       else if (this.greetPending) this.greet();
       return;
@@ -301,9 +298,16 @@ export class QwenRealtimeCall {
     if (type === 'error') {
       const msg = String(ev?.error?.message || ev?.message || JSON.stringify(ev).slice(0, 200));
       if (/without input, history, or instructions/i.test(msg)) {
-        // 설정이 붙기 전에 고객 첫마디를 요청한 경우 → 설정이 붙으면 다시 요청
-        this.greetPending = true;
         this.diag.connStates.push(`greet-retry@${this.durationSec}s`);
+        if (this.updated && this.greetTries < 3) {
+          setTimeout(() => this.greet(), 600);
+        } else if (!this.updated) {
+          this.greetPending = true;
+        } else {
+          this.diag.errors.push(`@${this.durationSec}s 첫마디 3번 거절: ${msg.slice(0, 80)}`);
+          this.emitDiag();
+          this.cb.onError?.('고객이 먼저 받지 못했습니다. 먼저 "여보세요, OOO 고객님 되시죠?"라고 말해 보세요');
+        }
         return;
       }
       if (!this.voiceRetry && /voice/i.test(msg)) {
@@ -372,11 +376,23 @@ export class QwenRealtimeCall {
     if (greet) this.greet();
   }
 
+  /**
+   * 12-12: 설정이 적용된 뒤에도 response.create만 보내면 Qwen이 "입력·대화·지시 없음"으로 거절함
+   * (이 모델은 대화에 들어온 내용이 있어야 답을 만든다) → "전화 연결됨" 글을 대화에 먼저 넣는다.
+   */
   private greet() {
     if (this.closed) return;
     this.greetPending = false;
+    this.greetTries += 1;
     this.speechStoppedAt = performance.now();
-    this.send({ type: 'response.create' });
+    this.send({
+      type: 'conversation.item.create',
+      item: {
+        type: 'message', role: 'user',
+        content: [{ type: 'input_text', text: '(전화벨이 울려서 방금 전화를 받았습니다. 고객으로서 "여보세요?"처럼 짧게 받으세요.)' }],
+      },
+    });
+    setTimeout(() => { if (!this.closed) this.send({ type: 'response.create' }); }, 150);
   }
 
   /** 수화기 필터(300~3,400Hz) + 소리 크기 측정(응답 지연 계산용) */
