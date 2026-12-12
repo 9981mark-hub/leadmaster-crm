@@ -40,6 +40,22 @@ const fail = (status: number, error: string) => json({ error }, status);
 
 const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 
+const HQ_ORG_ID = '00000000-0000-0000-0000-000000000001';
+const VOICE_KEY = 'platformClonedVoices';
+const MAX_AUDIO_B64 = 11_000_000; // 디코딩 약 8MB
+interface ClonedVoice { voice: string; label: string; gender: string; ageBand: string; createdAt: string; createdBy: string }
+
+async function loadVoices(): Promise<ClonedVoice[]> {
+  const { data } = await admin.from('settings').select('value').eq('org_id', HQ_ORG_ID).eq('key', VOICE_KEY).maybeSingle();
+  const v = (data as any)?.value;
+  const arr = typeof v === 'string' ? (() => { try { return JSON.parse(v); } catch { return []; } })() : v;
+  return Array.isArray(arr) ? arr : [];
+}
+async function saveVoices(list: ClonedVoice[]) {
+  const { error } = await admin.from('settings').upsert({ org_id: HQ_ORG_ID, key: VOICE_KEY, value: list }, { onConflict: 'org_id,key' });
+  if (error) throw new Error(`목소리 등록부 저장 실패: ${error.message}`);
+}
+
 /** 업체 오류 문구에서 키처럼 보이는 값을 가린다 */
 function scrub(s: string): string {
   return s.replace(/sk-[A-Za-z0-9_-]{6,}/g, 'sk-***').slice(0, 300);
@@ -82,6 +98,67 @@ Deno.serve(async (req: Request) => {
       })
       .eq('id', logId).eq('user_id', user.id).eq('task', 'training_voice');
     if (error) console.error('[training-voice] log_end', error.message);
+    return json({ ok: true });
+  }
+
+  // ── 목소리 복제 (2026-12-12) ─────────────────────────────────────────────
+  // 등록부: 본사 settings 'platformClonedVoices' (플랫폼 공용, 서버만 씀). 대화·녹음 파일은 저장하지 않음.
+  if (action === 'voice_list') {
+    return json({ voices: await loadVoices() });
+  }
+  if (action === 'voice_create') {
+    if (!DASHSCOPE_API_KEY || !DASHSCOPE_WORKSPACE_ID) return fail(500, '서버에 Qwen 키가 등록되지 않았습니다');
+    const mime = String(body?.mime || '');
+    const data = String(body?.data || '');
+    const label = String(body?.label || '').trim().slice(0, 30);
+    const gender = body?.gender === 'female' ? 'female' : body?.gender === 'male' ? 'male' : '';
+    const ageBand = ['20', '30', '40', '50', '60', '70'].includes(String(body?.ageBand)) ? String(body.ageBand) : '';
+    if (body?.consent !== true) return fail(400, '목소리 주인의 동의 확인이 필요합니다');
+    if (!label || !gender || !ageBand) return fail(400, '이름표·성별·나이대를 모두 골라 주세요');
+    if (!/^audio\/(mpeg|mp3|wav|x-wav|wave|mp4|x-m4a|m4a|aac)$/.test(mime)) return fail(400, 'MP3·WAV·M4A 파일만 됩니다');
+    if (!/^[A-Za-z0-9+/=]+$/.test(data.slice(0, 200)) || data.length > MAX_AUDIO_B64) return fail(400, '파일이 너무 크거나 형식이 이상합니다 (최대 약 8MB)');
+    const voices = await loadVoices();
+    if (voices.length >= 300) return fail(400, '등록 목소리가 너무 많습니다 (최대 300개)');
+    const preferred = `lm${ageBand}${gender === 'female' ? 'f' : 'm'}${Math.random().toString(36).slice(2, 8)}`;
+    const audioMime = mime === 'audio/mp3' ? 'audio/mpeg' : mime === 'audio/x-wav' || mime === 'audio/wave' ? 'audio/wav' : mime === 'audio/x-m4a' || mime === 'audio/m4a' ? 'audio/mp4' : mime;
+    let res: Response;
+    try {
+      res = await fetch(`https://${DASHSCOPE_WORKSPACE_ID}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/audio/tts/customization`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${DASHSCOPE_API_KEY}` },
+        body: JSON.stringify({
+          model: 'qwen-voice-enrollment',
+          parameters: { voice_clone_mode: 'normal' },
+          input: { action: 'create', target_model: QWEN_MODEL, preferred_name: preferred, audio: { data: `data:${audioMime};base64,${data}` } },
+        }),
+        signal: AbortSignal.timeout(60_000),
+      });
+    } catch (e) {
+      return fail(502, `목소리 만들기 실패: ${(e as Error)?.name === 'TimeoutError' ? '업체 응답 시간 초과' : scrub(String(e))}`);
+    }
+    const txt = await res.text();
+    let voiceId = '';
+    try { voiceId = String(JSON.parse(txt)?.output?.voice || ''); } catch { /* 아래에서 처리 */ }
+    if (!res.ok || !voiceId) return fail(502, `목소리 만들기 거절: HTTP ${res.status} ${scrub(txt)}`);
+    const entry = { voice: voiceId, label, gender, ageBand, createdAt: new Date().toISOString(), createdBy: user.email || user.id };
+    await saveVoices([...voices, entry]);
+    await admin.from('ai_usage_logs').insert({ org_id: orgId, user_id: user.id, task: 'training_voice_clone', model: 'qwen-voice-enrollment', ok: true, bytes_in: Math.round(data.length * 0.75) });
+    return json({ voice: entry });
+  }
+  if (action === 'voice_delete') {
+    const voiceId = String(body?.voice || '');
+    const voices = await loadVoices();
+    if (!voices.some((v) => v.voice === voiceId)) return fail(404, '등록된 목소리가 아닙니다');
+    await saveVoices(voices.filter((v) => v.voice !== voiceId));
+    // 업체 쪽 삭제는 시도만 (실패해도 1년 안 쓰면 업체가 자동 삭제)
+    if (DASHSCOPE_API_KEY && DASHSCOPE_WORKSPACE_ID) {
+      fetch(`https://${DASHSCOPE_WORKSPACE_ID}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/audio/tts/customization`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${DASHSCOPE_API_KEY}` },
+        body: JSON.stringify({ model: 'qwen-voice-enrollment', input: { action: 'delete', voice: voiceId } }),
+        signal: AbortSignal.timeout(15_000),
+      }).catch(() => undefined);
+    }
     return json({ ok: true });
   }
 

@@ -99,6 +99,34 @@ async function invokeVoice(body: Record<string, unknown>): Promise<any> {
   return data;
 }
 
+// ── 복제 목소리 (2026-12-12) ────────────────────────────────────────────────
+export interface ClonedVoice { voice: string; label: string; gender: 'male' | 'female'; ageBand: string; createdAt: string; createdBy: string }
+
+export async function listClonedVoices(): Promise<ClonedVoice[]> {
+  const d = await invokeVoice({ action: 'voice_list' });
+  return Array.isArray(d?.voices) ? d.voices : [];
+}
+export async function createClonedVoice(input: { file: File; label: string; gender: 'male' | 'female'; ageBand: string; consent: boolean }): Promise<ClonedVoice> {
+  if (input.file.size > 8 * 1024 * 1024) throw new Error('파일이 8MB를 넘습니다. 10~20초 길이로 잘라 주세요');
+  const buf = new Uint8Array(await input.file.arrayBuffer());
+  let bin = '';
+  for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  const ext = input.file.name.split('.').pop()?.toLowerCase() || '';
+  const mime = input.file.type || (ext === 'mp3' ? 'audio/mpeg' : ext === 'wav' ? 'audio/wav' : ext === 'm4a' ? 'audio/mp4' : '');
+  const d = await invokeVoice({ action: 'voice_create', data: btoa(bin), mime, label: input.label, gender: input.gender, ageBand: input.ageBand, consent: input.consent });
+  return d.voice;
+}
+export async function deleteClonedVoice(voice: string): Promise<void> {
+  await invokeVoice({ action: 'voice_delete', voice });
+}
+/** 고객 나이대·성별에 맞는 복제 목소리 (같은 나이대 → ±10살 → 없음) */
+export function matchClonedVoice(voices: ClonedVoice[], gender: 'male' | 'female', ageBand: string): ClonedVoice | null {
+  const same = voices.filter((v) => v.gender === gender && v.ageBand === ageBand);
+  const near = voices.filter((v) => v.gender === gender && Math.abs(Number(v.ageBand) - Number(ageBand)) === 10);
+  const pool = same.length ? same : near;
+  return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+}
+
 export class QwenRealtimeCall {
   private pc: RTCPeerConnection | null = null;
   private localStream: MediaStream | null = null;

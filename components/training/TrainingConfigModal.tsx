@@ -535,6 +535,31 @@ export const TrainingConfigModal: React.FC<Props> = ({ onClose, onSaved }) => {
           {/* TAB 3: 공통 품질 & 금지어 관리 */}
           {activeTab === 'compliance' && (
             <div className="space-y-4 animate-in fade-in duration-150">
+              {/* [2026-12-12 KIRO] 회사가 실제로 약속하는 조건만 교육·채점에 쓴다 (빈칸이면 "사무장 상담에서 안내"로 가르침) */}
+              <div className="p-4 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 space-y-2.5">
+                <h4 className="font-bold text-amber-900 dark:text-amber-300 text-xs">📜 우리 회사가 실제로 안내하는 조건 (준법)</h4>
+                <p className="text-[11px] text-amber-900/80 dark:text-amber-200/80 leading-relaxed">
+                  여기 적은 내용만 모의콜 모범 답변·채점 기준에 들어갑니다. 비워 두면 상담원에게 "자세한 조건은 담당 사무장이 안내드립니다"라고 말하도록 가르칩니다.
+                  "100% 환불", "최대 90% 탕감", "정부 지원" 같은 표현은 실제 계약 조건이 아니면 적지 마세요.
+                </p>
+                {([
+                  ['refundPolicy', '수임료 환불 조건', '예: 개시 결정 전 기각 시 착수금 일부 환불 (계약서 기준)'],
+                  ['installmentPolicy', '수임료 분납 조건', '예: 최대 6회 분납 가능 (사무장 상담 후 확정)'],
+                  ['privacyPolicy', '비밀 보장 방법', '예: 송달 장소를 사무실로 지정 가능, 가족에게 연락하지 않음'],
+                  ['serviceDescription', '우리 회사 소개 한 줄', '예: 개인회생·파산 무료 상담을 연결해 드리는 상담센터'],
+                ] as Array<[keyof NonNullable<CompanyTrainingConfig['compliance']>, string, string]>).map(([key, lbl, ph]) => (
+                  <label key={key} className="block text-[11px] font-semibold text-foreground">{lbl}
+                    <input
+                      type="text"
+                      value={config.compliance?.[key] || ''}
+                      placeholder={ph}
+                      maxLength={120}
+                      onChange={(e) => setConfig(prev => ({ ...prev, compliance: { ...(prev.compliance || {}), [key]: e.target.value } }))}
+                      className="mt-1 w-full px-2.5 py-1.5 rounded-lg bg-background border border-border text-xs text-foreground"
+                    />
+                  </label>
+                ))}
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* 필수 키워드 */}
                 <div className="p-4 rounded-2xl bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/50 space-y-2.5">

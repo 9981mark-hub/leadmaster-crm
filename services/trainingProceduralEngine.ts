@@ -62,28 +62,28 @@ export const REAL_CUSTOMER_QUESTIONS_AND_OBJECTIONS: RealCustomerQuestion[] = [
     id: 'q_credit_01',
     category: 'credit_life',
     questionText: '개인회생 하면 신용점수 완전 0점 바닥 되는 거 아니에요?',
-    recommendedDefense: '신용도가 바닥나는 게 아니라 3년간 멈추는 것입니다. 36개월 변제가 끝나면 고3 졸업생이 사회에 첫발을 디딜 때처럼 신용점수 700점대로 완전히 깨끗하게 리셋됩니다.',
+    recommendedDefense: '변제 기간 동안은 신용 거래가 제한되지만, 성실히 마치고 면책을 받으면 다시 신용을 쌓아 갈 수 있습니다. 회복 시기는 사람마다 달라서 담당 사무장님이 정확히 안내드립니다.',
     contextHint: '고3 리셋 비유'
   },
   {
     id: 'q_credit_02',
     category: 'credit_life',
     questionText: '지금 쓰고 있는 체크카드나 급여 통장도 다 거래 정지되나요?',
-    recommendedDefense: '신용카드와 신규 대출 딱 두 가지만 멈추고, 체크카드, 카카오페이, 급여 통장 사용은 100% 정상적으로 자유롭게 쓰실 수 있습니다.',
+    recommendedDefense: '신용카드와 새 대출은 제한되지만, 체크카드나 급여 통장처럼 생활에 필요한 건 대부분 그대로 쓰실 수 있습니다. 자세한 건 사무장님이 확인해 드립니다.',
     contextHint: '단점 2가지 한정 화법'
   },
   {
     id: 'q_credit_03',
     category: 'credit_life',
     questionText: '가족이나 배우자한테 법원에서 우편물 날아가나요? 가족 몰래 해야 하는데요.',
-    recommendedDefense: '모든 법원 송달 서류는 담당 대리인 사무실로 대리 수령되므로 자택이나 직장으로 우편물이 일절 날아가지 않아 가족 비밀이 100% 보장됩니다.',
+    recommendedDefense: '송달 장소를 사무실 등으로 지정하는 방법이 있어서 가족 모르게 진행하려는 분들도 많이 상담받으십니다. 가능한 방법은 사무장님이 사정에 맞게 안내드립니다.',
     contextHint: '100% 비밀 보장'
   },
   {
     id: 'q_credit_04',
     category: 'credit_life',
     questionText: '직장 상사나 회사 총무과에서 제가 회생 신청한 걸 알게 되나요?',
-    recommendedDefense: '개인회생은 법원과 금융사 간의 비밀 절차이므로 직장에 일절 통보되지 않으며, 공무원이나 전문직도 신분상 불이익이 법적으로 전혀 없습니다.',
+    recommendedDefense: '개인회생은 법원과 채권자 사이의 절차라 회사에 따로 통보하는 절차는 없습니다. 다만 급여 압류가 이미 있으면 사정이 달라서 사무장님이 확인해 드립니다.',
     contextHint: '직장 비밀 보장'
   },
   {
@@ -97,14 +97,14 @@ export const REAL_CUSTOMER_QUESTIONS_AND_OBJECTIONS: RealCustomerQuestion[] = [
     id: 'q_credit_06',
     category: 'credit_life',
     questionText: '보험 들어둔 게 있는데 보험 해약환급금도 다 법원에 뺏기나요?',
-    recommendedDefense: '압류금지 재산 한도(150만 원) 내의 생계형 보장성 보험은 안전하게 보호되며, 무리하게 해약하지 않도록 법률적으로 방어해 드립니다.',
+    recommendedDefense: '보험은 해약환급금이 얼마인지에 따라 처리가 달라서, 무조건 해약하실 필요는 없습니다. 사무장님이 보험 내역을 보고 안내드립니다.',
     contextHint: '보험 압류금지 방어'
   },
   {
     id: 'q_credit_07',
     category: 'credit_life',
     questionText: '전세 대출 연장해야 되는데 회생 들어가면 집에서 쫓겨나나요?',
-    recommendedDefense: 'HUG나 질권설정 전세대출의 경우 별제권 처리 및 임대차 승계 법률 방어로 현재 거주하시는 집에서 쫓겨나지 않도록 조치해 드립니다.',
+    recommendedDefense: '전세대출이 있어도 지금 사시는 집 문제는 계약 내용에 따라 달라서, 사무장님이 계약서를 보고 정확히 안내드립니다.',
     contextHint: '주거권 보호'
   },
   {
@@ -118,14 +118,14 @@ export const REAL_CUSTOMER_QUESTIONS_AND_OBJECTIONS: RealCustomerQuestion[] = [
     id: 'q_credit_09',
     category: 'credit_life',
     questionText: '면책받고 나면 대출이나 신용카드 다시 만들 수 있긴 한 건가요?',
-    recommendedDefense: '36개월 면책 결정 즉시 공공기록이 완전히 삭제되므로, 6개월~1년 내에 정상 신용카드 발급과 1금융권 은행 거래가 재개됩니다.',
+    recommendedDefense: '면책 뒤 신용 회복은 사람마다 걸리는 기간이 다릅니다. 정확한 내용은 담당 사무장님이 안내드립니다.',
     contextHint: '면책 후 정상화'
   },
   {
     id: 'q_credit_10',
     category: 'credit_life',
     questionText: '해외여행이나 여권 발급에 출국금지 같은 제한이 생기나요?',
-    recommendedDefense: '형사 사건이 아니므로 출국금지는 전혀 없으며, 여권 발급 및 해외 출입국에 0.1%의 제한도 없습니다.',
+    recommendedDefense: '개인회생은 형사 절차가 아니라서 보통 출국에 문제가 되지 않습니다. 특별한 사정이 있으면 사무장님이 확인해 드립니다.',
     contextHint: '출국 제한 0%'
   },
 
@@ -134,70 +134,70 @@ export const REAL_CUSTOMER_QUESTIONS_AND_OBJECTIONS: RealCustomerQuestion[] = [
     id: 'q_cost_01',
     category: 'cost_rejection',
     questionText: '거기 변호사 수임료가 총 얼마예요? 분납 되나요?',
-    recommendedDefense: '수임료는 채권자 수에 따라 합리적으로 책정되며, 목돈 부담을 덜어드리기 위해 최대 3~6회 무이자 자체 분납이 가능하십니다.',
+    recommendedDefense: '{비용안내}',
     contextHint: '무이자 분납 안내'
   },
   {
     id: 'q_cost_02',
     category: 'cost_rejection',
     questionText: '수임료 먼저 다 냈는데 만약 법원에서 기각되면 어떻게 돼요? 환불해 주나요?',
-    recommendedDefense: '저희는 1차 가심사 단계에서 기각될 사건은 아예 진행하지 않으며, 만약 귀책으로 기각 시 수임료 100% 전액 환불 특약을 서면 보증해 드립니다.',
+    recommendedDefense: '{환불안내}',
     contextHint: '기각 시 100% 환불 보증'
   },
   {
     id: 'q_cost_03',
     category: 'cost_rejection',
     questionText: '법원에서 1년 치 통장 거래내역을 다 털어본다는데 사실인가요?',
-    recommendedDefense: '최근 1~2년 입출금 내역을 제출하지만, 생활비나 정상 거래는 전혀 문제 되지 않으며 소명하기 까다로운 내역은 사무실에서 사전에 소명서를 완벽히 작성해 드립니다.',
+    recommendedDefense: '최근 입출금 내역을 내야 하지만 생활비나 정상적인 거래는 크게 걱정하지 않으셔도 됩니다. 설명이 필요한 내역은 사무장님이 함께 정리해 드립니다.',
     contextHint: '거래내역 소명 대행'
   },
   {
     id: 'q_cost_04',
     category: 'cost_rejection',
     questionText: '최근에 대출받은 게 많은데 이거 사기죄로 고소당하는 거 아니에요?',
-    recommendedDefense: '최근 채무 비중이 높아도 1회 이상 성실히 이자를 납부하셨고 사용처가 생활비나 돌려막기임이 입증되면 사기죄가 성립하지 않도록 법리적으로 방어해 드립니다.',
+    recommendedDefense: '최근에 생긴 빚이 많으면 법원이 사용처를 자세히 봅니다. 어디에 쓰셨는지 솔직히 말씀해 주시면 사무장님이 가능성을 정확히 봐 드립니다.',
     contextHint: '사기죄 법리 방어'
   },
   {
     id: 'q_cost_05',
     category: 'cost_rejection',
     questionText: '주식이나 코인으로 날린 돈도 빚 탕감이 되나요? 법원에서 혼나지 않나요?',
-    recommendedDefense: '서울/수원/대전 등 회생법원 준칙 제408호에 따라 주식·가상화폐 손실금은 재산가치에서 전액 제외되어 원금 최대 90%까지 합법 탕감받으실 수 있습니다.',
+    recommendedDefense: '주식·코인 손실을 법원이 어떻게 반영하는지는 법원과 사건마다 다릅니다. 손실 내역을 준비해 두시면 사무장님이 정확히 확인해 드립니다.',
     contextHint: '준칙 408호 손실금 제외'
   },
   {
     id: 'q_cost_06',
     category: 'cost_rejection',
     questionText: '도박이나 사설 토토 빚인데 파산이나 회생이 진짜 돼요?',
-    recommendedDefense: '도박 빚은 파산 면책은 불가하지만, 개인회생은 법률상 변제 계획을 세우면 합법 인가를 받아 독촉과 압류를 완벽히 끊어낼 수 있습니다.',
+    recommendedDefense: '도박으로 생긴 빚은 절차에 불리할 수 있어서 솔직하게 말씀해 주시는 게 중요합니다. 가능한 방법은 사무장님이 사건을 보고 안내드립니다.',
     contextHint: '도박 회생 인가 가능'
   },
   {
     id: 'q_cost_07',
     category: 'cost_rejection',
     questionText: '자가 아파트가 있는데 집을 경매로 날려야만 회생이 되나요?',
-    recommendedDefense: '주택 담보대출을 연체 없이 성실히 갚으시면 집을 경매 처분하지 않고 보유한 상태로 신용대출만 분할 변제하는 계획이 가능합니다.',
+    recommendedDefense: '집 담보대출을 계속 잘 갚고 계시면 집을 유지하면서 진행하는 방법도 검토할 수 있습니다. 가능 여부는 사무장님이 확인해 드립니다.',
     contextHint: '자가 주택 보존'
   },
   {
     id: 'q_cost_08',
     category: 'cost_rejection',
     questionText: '배우자 명의로 된 재산도 제 빚 갚는 데 다 털어 넣어야 하나요?',
-    recommendedDefense: '대법원 및 회생법원 실무준칙에 따라 배우자의 특유재산은 원칙적으로 신청인의 재산으로 보지 않으므로 배우자 재산을 안전하게 지킬 수 있습니다.',
+    recommendedDefense: '배우자 재산이 어떻게 반영되는지는 명의와 사정에 따라 달라서, 사무장님이 정확히 확인해 드립니다.',
     contextHint: '배우자 재산 미반영'
   },
   {
     id: 'q_cost_09',
     category: 'cost_rejection',
     questionText: '소득을 가족 통장으로 쪼개서 받으면 변제금을 낮출 수 있나요?',
-    recommendedDefense: '법원에서 건강보험공단 및 국세청 소득 내역을 대조하므로 불법 통장 분산은 기각 위험이 큽니다. 대신 부양가족 인정과 추가 생계비 신청 등 합법적인 절세 방어로 변제금을 낮춰 드립니다.',
+    recommendedDefense: '법원은 소득 자료를 확인하기 때문에 소득을 숨기면 오히려 불리합니다. 부양가족이나 생계비 사정은 있는 그대로 말씀해 주시면 사무장님이 반영해 드립니다.',
     contextHint: '합법 생계비 증액 안내'
   },
   {
     id: 'q_cost_10',
     category: 'cost_rejection',
     questionText: '지인한테 빌린 개인 돈이나 사채도 회생에 다 포함시킬 수 있나요?',
-    recommendedDefense: '차용증이나 계좌 이체 내역이 있으면 지인 채무와 대부업 사채까지 100% 채권자 목록에 포함하여 독촉을 일체 차단할 수 있습니다.',
+    recommendedDefense: '지인 빚이나 대부업 빚도 차용증·이체 내역이 있으면 채권자 목록에 넣을 수 있는지 확인할 수 있습니다. 자세한 건 사무장님이 봐 드립니다.',
     contextHint: '개인사채 포함 가능'
   },
 
@@ -206,7 +206,7 @@ export const REAL_CUSTOMER_QUESTIONS_AND_OBJECTIONS: RealCustomerQuestion[] = [
     id: 'q_cold_01',
     category: 'cold_db',
     questionText: '근데 거기가 어디라고요? 제가 신청한 기억이 없는데요?',
-    recommendedDefense: '갑작스러운 연락에 당황하셨죠! 저희는 일전에 이용하셨던 안심 금융 조회 제휴 채널에서 법률 채무 감면 혜택 대상자로 확인되어 무료 자격 안내차 연락드렸습니다.',
+    recommendedDefense: '갑자기 연락드려 당황하셨죠. 일전에 이용하셨던 금융 조회 제휴 채널에서 동의해 주신 정보로 연락드렸고, 빚 부담을 줄일 수 있는 제도 무료 안내차 전화드렸습니다.',
     contextHint: '제휴 채널 환기 및 안심'
   },
   {
@@ -220,14 +220,14 @@ export const REAL_CUSTOMER_QUESTIONS_AND_OBJECTIONS: RealCustomerQuestion[] = [
     id: 'q_cold_03',
     category: 'cold_db',
     questionText: '요즘 보이스피싱 하도 많아서 그런데, 믿을 수 있는 회사 맞아요?',
-    recommendedDefense: '의심하시는 것이 너무나 당연합니다! 저희는 금전을 일절 요구하지 않으며, 대한민국 법원 정식 등록 법률사무소의 100% 무료 자격 진단 정보만 안내해 드리는 곳입니다.',
+    recommendedDefense: '의심하시는 게 당연합니다. 저희는 {회사소개}이고, 상담 단계에서 돈을 요구하지 않습니다. 궁금하시면 대표번호로 다시 확인하셔도 됩니다.',
     contextHint: '금전요구 0원 강조'
   },
   {
     id: 'q_cold_04',
     category: 'cold_db',
     questionText: '지금 일하느라 바쁜데 용건만 딱 10초 안에 말해보세요.',
-    recommendedDefense: '바쁘신 시간 죄송합니다! 고객님께서 현재 보유하신 고금리 채무 원금을 법원에서 최대 90%까지 탕감받으실 수 있는 자격이 되는지 무료 확인차 연락드렸습니다.',
+    recommendedDefense: '바쁘신데 죄송합니다. 지금 갚고 계신 빚을 줄일 수 있는 제도가 있는지 무료로 확인해 드리려고 연락드렸습니다. 1~2분만 괜찮으실까요?',
     contextHint: '10초 퀵 혜택 브리핑'
   },
   {
@@ -241,35 +241,35 @@ export const REAL_CUSTOMER_QUESTIONS_AND_OBJECTIONS: RealCustomerQuestion[] = [
     id: 'q_cold_06',
     category: 'cold_db',
     questionText: '신용회복위원회 워크아웃 하고 있는데 왜 또 전화해요?',
-    recommendedDefense: '워크아웃 중이시군요! 워크아웃은 원금 감면이 거의 없거나 이자만 유예되는 경우가 많은데, 개인회생으로 갈아타시면 원금 자체를 최대 90% 탕감받으실 수 있어 비교 안내차 연락드렸습니다.',
+    recommendedDefense: '워크아웃 중이시군요. 상황에 따라 개인회생이 더 맞는 분도 있어서 비교해 보시라고 연락드렸습니다. 어느 쪽이 나은지는 사무장님이 정확히 봐 드립니다.',
     contextHint: '워크아웃 vs 회생 원금감면 비교'
   },
   {
     id: 'q_cold_07',
     category: 'cold_db',
     questionText: '다른 법무법인에 이미 상담받아봤는데 거긴 안 된다던데요?',
-    recommendedDefense: '일반 법률사무소는 도산 전문 준칙을 잘 몰라 기각된다고 하는 경우가 많습니다. 저희는 도산 전담 재판부 최신 준칙을 적용하여 타사 부결 건도 다수 인가시킨 경험이 있습니다.',
+    recommendedDefense: '예전에 안 된다고 들으셨어도 그때와 지금 사정이 다를 수 있습니다. 담당 사무장님이 다시 꼼꼼히 봐 드립니다.',
     contextHint: '타사 부결 건 전문성 강조'
   },
   {
     id: 'q_cold_08',
     category: 'cold_db',
     questionText: '돈 드는 거면 전 안 할래요. 무료 상담 맞아요?',
-    recommendedDefense: '네, 고객님! 1차 자격 가심사와 상담은 1원도 들지 않는 100% 무료입니다. 조건이 안 맞으시면 진행하지 않으셔도 비용은 전혀 없습니다.',
+    recommendedDefense: '네, 상담은 무료입니다. 조건이 안 맞거나 원치 않으시면 진행하지 않으셔도 됩니다.',
     contextHint: '100% 무료 가심사 확약'
   },
   {
     id: 'q_cold_09',
     category: 'cold_db',
     questionText: '문자로 내용 먼저 보내주시면 제가 읽어보고 전화할게요.',
-    recommendedDefense: '네, 문자 요약본도 함께 발송해 드리겠습니다. 단, 고객님의 직업과 대략적인 채무 조건 1가지만 확인되면 더 정확한 감면 예상표를 문자로 넣어드릴 수 있는데 30초만 시간 괜찮으실까요?',
+    recommendedDefense: '네, 문자로도 안내드리겠습니다. 직업이나 대략적인 상황 한 가지만 알려 주시면 더 맞는 안내를 드릴 수 있는데, 30초만 괜찮으실까요?',
     contextHint: '문자 발송 + 30초 조건 문진'
   },
   {
     id: 'q_cold_10',
     category: 'cold_db',
     questionText: '인터넷 보니까 회생하면 인생 망한다던데 사기 치지 마세요.',
-    recommendedDefense: '인터넷의 잘못된 루머 때문에 오해하시는 분들이 많습니다! 개인회생은 대한민국 헌법과 채무자회생법에 따라 국가 법원이 빚을 공식 탕감해 주는 가장 강력하고 합법적인 재기 제도입니다.',
+    recommendedDefense: '인터넷에 잘못된 이야기가 많아서 걱정하시는 분이 많습니다. 개인회생은 법원이 정한 절차에 따라 소득에 맞게 갚고 나머지를 정리하는 합법적인 제도입니다. 자세한 건 사무장님이 안내드립니다.',
     contextHint: '채무자회생법 법적 근거 제시'
   }
 ];
@@ -536,7 +536,7 @@ const REAL_DEBTS: DebtSeed[] = [
     totalDebt: 68000000,
     debtSummary: '신복위 협약 채무 5,500만 (원금 감면 0원), 비협약 대부 1,300만 (총 6,800만 원)',
     storyDetail: '신복위에서 원금 탕감 없이 상환 유예만 2번 받았으나, 다음 달부터 월 110만 원씩 원금을 갚아야 해 도저히 감당 불가.',
-    specialNote: '"신복위 하고 있는데 회생으로 갈아탈 수 있나요?"라고 직접 묻는 케이스. 원금 최대 90% 탕감 가능한 회생의 이점을 비교 설명.',
+    specialNote: '"신복위 하고 있는데 회생으로 갈아탈 수 있나요?"라고 직접 묻는 케이스. 신복위와 회생의 차이를 쉽게 비교 설명하고, 어느 쪽이 맞는지는 사무장 상담으로 연결.',
   },
   {
     causeType: 'workout_shift',
@@ -898,7 +898,7 @@ export const calculateLegalDiagnosis = (
   } else if (debtCause === 'recent_debt') {
     recommendedLegalHook = '💡 [최근 채무 소명 대비 후킹]: "최근 1~2개월 내 대출 비중이 높으시면 법원에서 사기 대출 의심과 엄격한 소명 요구가 나오지만, 저희 사무실의 금융 거래내역 정밀 소명 노하우로 기각 없이 안전하게 인가받을 수 있도록 방어해 드립니다!"';
   } else if (debtCause === 'gambling') {
-    recommendedLegalHook = '💡 [도박채무 회생 준칙 후킹]: "도박이나 사설 토토 채무는 법률상 개인파산은 100% 면책 불허가로 기각되지만, 개인회생은 성실 변제 계획안을 제출하면 법원 인가를 받아 독촉을 끊어낼 수 있습니다!"';
+    recommendedLegalHook = '💡 [도박채무 회생 준칙 후킹]: "도박으로 생긴 빚은 절차에 불리할 수 있어서 솔직하게 말씀해 주시는 게 가장 중요합니다. 가능한 방법은 사무장님이 정확히 봐 드립니다."';
   } else if (debtCause === 'tax_heavy') {
     recommendedLegalHook = '💡 [세금 우선변제 18개월 후킹]: "세금 체납은 탕감 대상은 아니지만, 회생을 통해 최대 18개월간 무이자 분할 납부로 유예받고 홈택스 발급 제한과 통장 압류를 즉시 해제할 수 있습니다!"';
   } else if (suitability === '개인파산') {
@@ -906,7 +906,7 @@ export const calculateLegalDiagnosis = (
   } else if (housingText.includes('배우자') || (court.isSpecialized && housingText.includes('빌라'))) {
     recommendedLegalHook = `💡 [배우자 재산 미반영 후킹]: "회생법원은 실무준칙상 배우자 명의의 재산을 신청인의 재산으로 보지 않기 때문에 회생 인가 확률과 탕감률이 훨씬 높아집니다!"`;
   } else if (debtCause === 'crypto' || debtCause.includes('코인')) {
-    recommendedLegalHook = `💡 [코인·주식 준칙 후킹]: "${court.isSpecialized ? court.courtName : '회생법원'} 준칙 제408호에 따라 코인·주식으로 잃으신 손실금은 재산에 잡히지 않아 전액 탕감 대상으로 인정받으실 수 있습니다!"`;
+    recommendedLegalHook = `💡 [코인·주식 준칙 후킹]: "${court.isSpecialized ? court.courtName : '회생법원'} 에서 코인·주식 손실을 어떻게 보는지는 사건마다 달라서, 손실 내역을 준비해 두시면 사무장님이 정확히 확인해 드립니다."`;
   } else if (age <= 30) {
     recommendedLegalHook = '💡 [청년 단축 특례 후킹]: "고객님은 만 30세 이하 청년 특례 대상이실 수 있어, 36개월 대신 24개월 안팎으로 변제기간을 줄여 조기 졸업하실 수 있습니다!"';
   } else if (debtCause === 'business') {
