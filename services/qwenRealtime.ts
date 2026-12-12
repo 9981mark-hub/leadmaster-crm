@@ -304,7 +304,7 @@ export class QwenRealtimeCall {
       input_audio_transcription: { model: 'qwen3-asr-flash-realtime' },
       turn_detection: o.vad === 'semantic_vad'
         ? { type: 'semantic_vad' }
-        : { type: 'server_vad', threshold: 0.5, prefix_padding_ms: 300, silence_duration_ms: 500 },
+        : { type: 'server_vad', threshold: 0.5, prefix_padding_ms: 300, silence_duration_ms: 800 },
       smooth_output: false,
       temperature: 0.8,
     };
