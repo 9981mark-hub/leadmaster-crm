@@ -9,6 +9,7 @@
 
 import { createClient, SupabaseClient, RealtimeChannel } from '@supabase/supabase-js';
 import { Case, Partner, CommunicationLog, SmsTemplate, PendingSms } from '../types';
+import { getPcCallSimSlot } from './userPrefs';
 
 // Environment Variables
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || '';
@@ -1005,8 +1006,13 @@ export const getCurrentUserId = async (): Promise<string | null> => {
 export const ownPendingCallFilter = (userId: string | null) =>
     userId ? `requested_by.eq.${userId},requested_by.is.null` : 'requested_by.is.null';
 
-export const enqueuePendingCall = async (phoneNumber: string, customerName: string, caseId?: string): Promise<boolean> => {
+/**
+ * PC → 폰 전화 요청.
+ * simSlot: 0 = SIM 1, 1 = SIM 2, null = 폰 기본 설정, 생략하면 마이페이지 "PC에서 걸 때 쓸 유심" 값 (2026-12-12, DB 077)
+ */
+export const enqueuePendingCall = async (phoneNumber: string, customerName: string, caseId?: string, simSlot?: number | null): Promise<boolean> => {
     if (!supabase) return false;
+    const sim = simSlot === undefined ? getPcCallSimSlot() : simSlot;
     try {
         const cleanPhone = phoneNumber.replace(/[^0-9]/g, '');
         const userId = await getCurrentUserId();
@@ -1036,7 +1042,8 @@ export const enqueuePendingCall = async (phoneNumber: string, customerName: stri
                 phone_number: cleanPhone,
                 customer_name: customerName,
                 case_id: caseId || null,
-                status: 'pending'
+                status: 'pending',
+                ...(sim === 0 || sim === 1 ? { sim_slot: sim } : {}),
             }]);
         if (error) throw error;
         console.log(`[PendingCall] Enqueued call to ${customerName} (${cleanPhone}), caseId: ${caseId || 'none'}`);

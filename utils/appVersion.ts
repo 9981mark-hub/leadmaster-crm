@@ -1,3 +1,3 @@
 // 웹 버전 한 곳 (2026-12-07 [KIRO]): 배포할 때마다 여기만 올린다.
 // App.tsx는 이 값으로 캐시 강제 새로고침, 사이드바는 이 값을 표시한다.
-export const APP_VERSION = '4.6.2';
+export const APP_VERSION = '4.7.0';

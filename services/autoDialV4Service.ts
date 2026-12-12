@@ -901,6 +901,8 @@ export type PhoneCallPhase = 'sent' | 'received' | 'calling' | 'ended' | 'cancel
 export interface PhoneCallRequestState {
   phase: PhoneCallPhase;
   dialedAt?: string | null;
+  /** 폰 앱(1.9.3+)이 실제로 지정해 건 유심 (0/1). null = 폰 기본 또는 확인 안 됨 (DB 077) */
+  simSlotUsed?: number | null;
 }
 
 export const phoneCallPhaseOf = (row: { status?: string; customer_name?: string | null } | null | undefined): PhoneCallPhase => {
@@ -918,6 +920,8 @@ export async function sendAutoDialCallToPhone(params: {
   customerName: string;
   phone: string;
   autoPlace: boolean;
+  /** 0 = SIM 1, 1 = SIM 2, null = 폰 기본 */
+  simSlot?: number | null;
 }): Promise<string> {
   if (!supabase) throw new Error('서버에 연결되어 있지 않습니다.');
   const digits = (params.phone || '').replace(/[^0-9]/g, '');
@@ -930,6 +934,8 @@ export async function sendAutoDialCallToPhone(params: {
       status: 'pending',
       auto_dial_queue_id: params.queueItemId,
       auto_place: params.autoPlace,
+      // 2026-12-12 [KIRO] DB 077: 어느 유심으로 걸지 (null = 폰 기본). 폰 앱 1.9.3+만 따른다
+      ...(params.simSlot === 0 || params.simSlot === 1 ? { sim_slot: params.simSlot } : {}),
     })
     .select('id')
     .single();
@@ -943,9 +949,9 @@ export async function sendAutoDialCallToPhone(params: {
 /** 폰 요청 상태 한 번 읽기 (실시간 알림이 늦을 때 보조 확인) */
 export async function fetchPhoneCallRequest(id: string): Promise<PhoneCallRequestState | null> {
   if (!supabase || !id) return null;
-  const { data } = await supabase.from('pending_calls').select('status, customer_name, dialed_at').eq('id', id).maybeSingle();
+  const { data } = await supabase.from('pending_calls').select('status, customer_name, dialed_at, sim_slot_used').eq('id', id).maybeSingle();
   if (!data) return null;
-  return { phase: phoneCallPhaseOf(data), dialedAt: data.dialed_at };
+  return { phase: phoneCallPhaseOf(data), dialedAt: data.dialed_at, simSlotUsed: (data as any).sim_slot_used ?? null };
 }
 
 /** 아직 폰이 걸지 않은 요청 취소 (건너뛰기·휴식·나가기) */

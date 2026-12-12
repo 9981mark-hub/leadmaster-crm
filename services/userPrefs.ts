@@ -6,6 +6,8 @@
 export type CallMethodType = 'android_bridge' | 'webrtc' | 'click_dial';
 export type SoundType = 'dingdong' | 'bell' | 'marimba' | 'chime';
 export type TableDensityType = 'normal' | 'compact';
+/** 'default' = 폰 기본 설정, 'sim1' = SIM 1(슬롯 0), 'sim2' = SIM 2(슬롯 1) */
+export type PcCallSim = 'default' | 'sim1' | 'sim2';
 
 export interface UserPreferences {
   // 통화 및 발신 환경
@@ -21,6 +23,9 @@ export interface UserPreferences {
 
   // 화면 및 편의
   tableDensity: TableDensityType;
+
+  /** 2026-12-12 [KIRO]: PC에서 폰으로 전화 요청을 보낼 때 쓸 유심 (폰 앱 1.9.3+ 필요, DB 077) */
+  pcCallSim: PcCallSim;
 
   // 대표(Owner) 전용 공식 직인 및 서명
   officialSealUrl?: string;
@@ -38,6 +43,7 @@ export const DEFAULT_USER_PREFS: UserPreferences = {
   notifyUnanswered: true,
   notifyAbsenceLimit: true,
   tableDensity: 'normal',
+  pcCallSim: 'default',
   officialSealUrl: '',
   officialTitle: '대표'
 };
@@ -63,6 +69,17 @@ export function saveUserPreferences(updates: Partial<UserPreferences>): UserPref
     console.error('[UserPrefs] 저장 실패:', err);
   }
   return merged;
+}
+
+/** PC 전화 요청에 넣을 유심 슬롯 (null = 폰 기본 설정) */
+export function pcCallSimToSlot(sim: PcCallSim | undefined | null): number | null {
+  if (sim === 'sim1') return 0;
+  if (sim === 'sim2') return 1;
+  return null;
+}
+
+export function getPcCallSimSlot(): number | null {
+  return pcCallSimToSlot(loadUserPreferences().pcCallSim);
 }
 
 /**

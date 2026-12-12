@@ -5,6 +5,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { enqueuePendingCall } from '../services/supabase';
 import { useActiveCall } from '../contexts/ActiveCallContext';
 import { useToast } from '../contexts/ToastContext';
+import { loadUserPreferences, pcCallSimToSlot, PcCallSim } from '../services/userPrefs';
+import { fetchMySimCards, MySimInfo, simLabel, SIM_SELECT_MIN_VERSION_CODE } from '../services/simCards';
 
 interface CallConfirmPopupProps {
     isOpen: boolean;
@@ -28,12 +30,17 @@ const CallConfirmPopup: React.FC<CallConfirmPopupProps> = ({
     const [sent, setSent] = useState(false);
     const { startCall } = useActiveCall();
     const { showToast } = useToast();
+    // 2026-12-12 [KIRO] 듀얼 유심: PC에서 보낼 때 이번 통화에 쓸 유심 (기본값 = 마이페이지 설정)
+    const [sim, setSim] = useState<PcCallSim>('default');
+    const [simInfo, setSimInfo] = useState<MySimInfo | null>(null);
 
     // Reset state when popup opens
     useEffect(() => {
         if (isOpen) {
             setSending(false);
             setSent(false);
+            setSim(loadUserPreferences().pcCallSim || 'default');
+            fetchMySimCards().then(setSimInfo);
         }
     }, [isOpen]);
 
@@ -71,7 +78,7 @@ const CallConfirmPopup: React.FC<CallConfirmPopupProps> = ({
         if (!(await confirmNightManualCall())) return;
         setSending(true);
         try {
-            const success = await enqueuePendingCall(phoneNumber, customerName, caseId);
+            const success = await enqueuePendingCall(phoneNumber, customerName, caseId, pcCallSimToSlot(sim));
             if (success) {
                 setSent(true);
                 // ActiveCallPopup으로 이어받기
@@ -145,8 +152,35 @@ const CallConfirmPopup: React.FC<CallConfirmPopupProps> = ({
                                     className="mt-4 flex items-center justify-center gap-1.5 text-primary font-semibold text-xs font-mono"
                                 >
                                     <Check size={15} />
-                                    <span>핸드폰 앱으로 1초 전송 완료!</span>
+                                    <span>폰으로 전화 요청을 보냈습니다{sim !== 'default' ? ` (${sim === 'sim1' ? 'SIM 1' : 'SIM 2'})` : ''}</span>
                                 </motion.div>
+                            )}
+
+                            {/* PC: 어느 유심으로 걸지 (폰에 유심이 2개일 때) */}
+                            {!sent && !isMobile && (
+                                <div className="mt-4 text-left">
+                                    <p className="text-xs font-semibold text-muted-foreground mb-1.5">📱 폰에서 쓸 유심</p>
+                                    <div role="radiogroup" aria-label="폰에서 쓸 유심" className="grid grid-cols-3 gap-1.5">
+                                        {(['default', 'sim1', 'sim2'] as PcCallSim[]).map(v => (
+                                            <button
+                                                key={v}
+                                                type="button"
+                                                role="radio"
+                                                aria-checked={sim === v}
+                                                onClick={() => setSim(v)}
+                                                className={`h-10 px-1.5 rounded-lg border text-xs font-semibold leading-tight transition-colors ${sim === v ? 'border-2 border-primary bg-primary/10 text-primary' : 'border-border bg-card text-foreground hover:bg-muted'}`}
+                                                title={v === 'default' ? '폰에 정해 둔 기본 유심' : simLabel(v === 'sim1' ? 0 : 1, simInfo)}
+                                            >
+                                                {sim === v ? '✓ ' : ''}{v === 'default' ? '폰 기본' : simLabel(v === 'sim1' ? 0 : 1, simInfo)}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    {sim !== 'default' && (simInfo?.appVersionCode ?? 0) < SIM_SELECT_MIN_VERSION_CODE && (
+                                        <p className="text-xs text-amber-700 dark:text-amber-300 mt-1.5 leading-relaxed">
+                                            폰 앱 1.9.3 이상에서 고른 유심으로 겁니다. 그 전 버전은 폰 기본 유심으로 걸립니다.
+                                        </p>
+                                    )}
+                                </div>
                             )}
 
                             {!sent && isMobile && (
@@ -193,7 +227,7 @@ const CallConfirmPopup: React.FC<CallConfirmPopupProps> = ({
                                         {sending ? (
                                             <>
                                                 <div className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                                                전송 중...
+                                                보내는 중…
                                             </>
                                         ) : (
                                             <>

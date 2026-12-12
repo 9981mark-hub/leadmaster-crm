@@ -35,6 +35,7 @@ import {
   phoneCallPhaseOf,
   PhoneCallPhase,
 } from '../../services/autoDialV4Service';
+import { getPcCallSimSlot } from '../../services/userPrefs';
 import { NightCallBlockedError, NIGHT_AUTODIAL_MESSAGE } from '../../utils/nightCall';
 import { waitForNativeCallStart } from '../../utils/nativeCallSignal';
 
@@ -101,6 +102,8 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
     try { return localStorage.getItem(autoPlaceKey) === '1'; } catch { return false; }
   });
   const [remotePhase, setRemotePhase] = useState<PhoneCallPhase | null>(null);
+  // 2026-12-12 [KIRO] DB 077: PC 원격 모드에서 요청한 유심과 폰이 실제로 지정한 유심
+  const [remoteSim, setRemoteSim] = useState<{ requested: number | null; used: number | null }>({ requested: null, used: null });
   const [remoteWaitSec, setRemoteWaitSec] = useState<number>(0);
   const remoteCallIdRef = useRef<string | null>(null);
   const remoteChannelRef = useRef<any>(null);
@@ -133,12 +136,17 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
       remoteChannelRef.current = supabase
         .channel(`autodial-remote-${id}`)
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'pending_calls', filter: `id=eq.${id}` },
-          (payload: any) => remoteHandlerRef.current(phoneCallPhaseOf(payload?.new)))
+          (payload: any) => {
+            const used = payload?.new?.sim_slot_used;
+            if (used === 0 || used === 1) setRemoteSim(s => ({ ...s, used }));
+            remoteHandlerRef.current(phoneCallPhaseOf(payload?.new));
+          })
         .subscribe();
     }
     // 실시간 알림이 늦거나 끊겨도 3초마다 한 번 확인
     remotePollRef.current = setInterval(async () => {
       const st = await fetchPhoneCallRequest(id);
+      if (st && (st.simSlotUsed === 0 || st.simSlotUsed === 1)) setRemoteSim(s => ({ ...s, used: st.simSlotUsed as number }));
       if (st && remoteCallIdRef.current === id) remoteHandlerRef.current(st.phase);
     }, 3000);
     setRemoteWaitSec(0);
@@ -256,12 +264,16 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
       callStartTimeRef.current = 0;
       actualDurationRef.current = 0;
       try {
+        // 유심: 캠페인 "듀얼 SIM 교차"가 켜져 있으면 건마다 정해진 유심, 아니면 마이페이지 "PC에서 걸 때 쓸 유심"
+        const requestedSim = campaign.pacingSettings.dualSimRotation ? simSlot : getPcCallSimSlot();
+        setRemoteSim({ requested: requestedSim, used: null });
         const id = await sendAutoDialCallToPhone({
           queueItemId: nextItem.id,
           caseId: nextItem.caseId,
           customerName: nextItem.customerName,
           phone: nextItem.phone,
           autoPlace: phoneAutoPlace,
+          simSlot: requestedSim,
         });
         remoteCallIdRef.current = id;
         setRemotePhase('sent');
@@ -733,6 +745,19 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
     );
   }
 
+  // 화면에 보이는 유심 표시는 실제와 같아야 한다 (2026-12-12 대표님 확인)
+  // - 폰 앱 안: 앱이 그 유심을 지정해 건다 → "SIM n 발신"
+  // - PC 원격: 폰이 지정해 걸었다고 알려 주면 "SIM n으로 걸림", 아직이면 "SIM n 요청", 지정 안 하면 "폰 기본 유심"
+  const simBadgeText = !isRemoteMode
+    ? `SIM ${currentQueueItem ? currentQueueItem.simSlot + 1 : 1} 발신`
+    : remoteSim.requested === null
+      ? '폰 기본 유심'
+      : remoteSim.used !== null
+        ? `SIM ${remoteSim.used + 1}로 걸림`
+        : (remotePhase === 'received' || remotePhase === 'calling')
+          ? `SIM ${remoteSim.requested + 1} 요청 (폰 앱 1.9.3 이상에서 적용)`
+          : `SIM ${remoteSim.requested + 1} 요청`;
+
   const progressPercent = allocation.targetCount > 0
     ? Math.round((allocation.completedCount / allocation.targetCount) * 100)
     : 0;
@@ -756,7 +781,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
             </span>
             <span className="hidden sm:inline-flex text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-800 items-center gap-1 shrink-0">
               <Smartphone size={12} />
-              SIM {currentQueueItem ? currentQueueItem.simSlot + 1 : 1} 발신
+              {simBadgeText}
             </span>
           </div>
 
@@ -785,7 +810,7 @@ export const AutoDialAgentHUD: React.FC<AutoDialAgentHUDProps> = ({
         <div className="flex sm:hidden items-center justify-between gap-2 bg-gray-900 px-2.5 py-1.5 rounded-lg border border-gray-800 text-[11px]">
           <span className="text-indigo-300 font-bold flex items-center gap-1 shrink-0">
             <Smartphone size={11} />
-            SIM {currentQueueItem ? currentQueueItem.simSlot + 1 : 1}
+            {simBadgeText}
           </span>
           <div className="flex-1 bg-gray-800 h-1.5 rounded-full overflow-hidden">
             <div className="bg-indigo-500 h-1.5 rounded-full transition-all" style={{ width: `${progressPercent}%` }} />

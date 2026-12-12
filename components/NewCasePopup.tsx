@@ -3,11 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { subscribe, fetchCases } from '../services/api';
 import { Case } from '../types';
 import { Sparkles, X, ArrowRight, BellRing } from 'lucide-react';
+import { loadUserPreferences, playNotificationSound } from '../services/userPrefs';
 
 const NewCasePopup: React.FC = () => {
     const [newCases, setNewCases] = useState<Case[]>([]);
     const [visible, setVisible] = useState(false);
     const lastCountRef = useRef(0);
+    const checkedOnceRef = useRef(false);
     const navigate = useNavigate();
 
     const checkForNewCases = useCallback(async () => {
@@ -23,6 +25,11 @@ const NewCasePopup: React.FC = () => {
             // Count changed (new ones arrived) or first load with actual items
             if (count !== lastCountRef.current) {
                 setVisible(true);
+                // 2026-12-12 [KIRO] 마이페이지 "새 리드 알림 소리" (새 리드가 늘었을 때만, 볼륨 0이면 안 울림)
+                if (count > lastCountRef.current && checkedOnceRef.current) {
+                    const p = loadUserPreferences();
+                    if (p.soundEnabled !== false && p.soundVolume > 0) playNotificationSound(p.soundType, p.soundVolume);
+                }
             }
         } else {
             // No new cases → hide immediately
@@ -30,6 +37,7 @@ const NewCasePopup: React.FC = () => {
         }
 
         lastCountRef.current = count;
+        checkedOnceRef.current = true; // 화면을 처음 열 때(이미 있던 신규 리드)는 소리를 내지 않는다
     }, []);
 
     useEffect(() => {
